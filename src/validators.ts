@@ -1,0 +1,1161 @@
+import type {
+  CheckFinding,
+  ExtractedDocumentFields,
+  TaxIdType,
+  VerificationSlotSpec,
+} from "./types";
+
+const GSTIN_CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const VALID_INDIAN_STATE_CODES = new Set([
+  "01", "02", "03", "04", "05", "06", "07", "08", "09", "10",
+  "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
+  "21", "22", "23", "24", "25", "26", "27", "28", "29", "30",
+  "31", "32", "33", "34", "35", "36", "37", "38", "97", "99",
+]);
+
+const VALID_EIN_PREFIXES = new Set([
+  "01", "02", "03", "04", "05", "06",
+  "10", "11", "12", "13", "14", "15", "16",
+  "20", "21", "22", "23", "24", "25", "26", "27",
+  "30", "31", "32", "33", "34", "35", "36", "37", "38", "39",
+  "40", "41", "42", "43", "44", "45", "46", "47", "48",
+  "50", "51", "52", "53", "54", "55", "56", "57", "58", "59",
+  "60", "61", "62", "63", "64", "65", "66", "67", "68",
+  "71", "72", "73", "74", "75", "76", "77",
+  "80", "81", "82", "83", "84", "85", "86", "87", "88",
+  "90", "91", "92", "93", "94", "95", "98", "99",
+]);
+
+const IBAN_COUNTRY_LENGTHS: Record<string, number> = {
+  AE: 23, AT: 20, BE: 16, BG: 22, CH: 21, CY: 28, CZ: 24, DE: 22,
+  DK: 18, EE: 20, ES: 24, FI: 18, FR: 27, GB: 22, GI: 23, GR: 27,
+  HR: 21, HU: 28, IE: 22, IL: 23, IS: 26, IT: 27, LI: 21, LT: 20,
+  LU: 20, LV: 21, MC: 27, MT: 31, NL: 18, NO: 15, PL: 28, PT: 25,
+  RO: 24, SA: 24, SE: 24, SI: 19, SK: 24, TR: 26,
+};
+
+const MONTH_NAME_MAP: Record<string, number> = {
+  jan: 1, january: 1,
+  feb: 2, february: 2,
+  mar: 3, march: 3,
+  apr: 4, april: 4,
+  may: 5,
+  jun: 6, june: 6,
+  jul: 7, july: 7,
+  aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10,
+  nov: 11, november: 11,
+  dec: 12, december: 12,
+};
+
+const SHORT_MONTH_NAMES = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+export interface TaxIdValidationResult {
+  valid: boolean;
+  type: TaxIdType;
+  normalized: string;
+  reason: string;
+}
+
+/**
+ * Indian Permanent Account Number (PAN)
+ * Structure: AAA[ABCFGHLJPTK]A9999A
+ */
+export function validatePAN(raw: string): TaxIdValidationResult {
+  const normalized = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalized)) {
+    return {
+      valid: false,
+      type: "PAN",
+      normalized,
+      reason: "Indian PAN must be 10 characters in format AAAAA9999A.",
+    };
+  }
+  const holderType = normalized[3]!;
+  if (!"ABCFGHLJPTK".includes(holderType)) {
+    return {
+      valid: false,
+      type: "PAN",
+      normalized,
+      reason: `Indian PAN 4th character '${holderType}' is not a valid taxpayer status code (expected P, C, H, F, A, T, B, L, J, G, or K).`,
+    };
+  }
+  if (normalized.slice(5, 9) === "0000") {
+    return {
+      valid: false,
+      type: "PAN",
+      normalized,
+      reason: "Indian PAN serial digits cannot be 0000.",
+    };
+  }
+  return {
+    valid: true,
+    type: "PAN",
+    normalized,
+    reason: `Valid Indian PAN (${holderType === "C" ? "Company" : holderType === "F" ? "Firm/LLP" : holderType === "P" ? "Individual" : "Registered Entity"}).`,
+  };
+}
+
+export function computeGstinCheckChar(first14: string): string {
+  const upper = first14.toUpperCase();
+  if (upper.length !== 14) {
+    throw new Error("GSTIN check digit requires exactly 14 leading characters.");
+  }
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const codePoint = GSTIN_CHARSET.indexOf(upper[i]!);
+    if (codePoint < 0) {
+      throw new Error(`Invalid alphanumeric character '${upper[i]}' in GSTIN.`);
+    }
+    const factor = i % 2 === 0 ? 1 : 2;
+    const product = factor * codePoint;
+    sum += Math.floor(product / 36) + (product % 36);
+  }
+  const checkIndex = (36 - (sum % 36)) % 36;
+  return GSTIN_CHARSET[checkIndex]!;
+}
+
+/**
+ * Indian GSTIN (15 characters) with official Mod-36 weighted checksum verification.
+ */
+export function validateGSTIN(raw: string): TaxIdValidationResult {
+  const normalized = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (normalized.length !== 15 || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) {
+    return {
+      valid: false,
+      type: "GSTIN",
+      normalized,
+      reason: "Indian GSTIN must be 15 characters matching SS + 10-char PAN + EntityCode + Z + CheckDigit.",
+    };
+  }
+  const stateCode = normalized.slice(0, 2);
+  if (!VALID_INDIAN_STATE_CODES.has(stateCode)) {
+    return {
+      valid: false,
+      type: "GSTIN",
+      normalized,
+      reason: `GSTIN state prefix '${stateCode}' is not a valid Indian GST state/UT code.`,
+    };
+  }
+  const embeddedPan = validatePAN(normalized.slice(2, 12));
+  if (!embeddedPan.valid) {
+    return {
+      valid: false,
+      type: "GSTIN",
+      normalized,
+      reason: `Embedded PAN inside GSTIN failed validation: ${embeddedPan.reason}`,
+    };
+  }
+  const expectedCheck = computeGstinCheckChar(normalized.slice(0, 14));
+  const actualCheck = normalized[14]!;
+  if (actualCheck !== expectedCheck) {
+    return {
+      valid: false,
+      type: "GSTIN",
+      normalized,
+      reason: `GSTIN Mod-36 checksum mismatch: expected trailing check character '${expectedCheck}' but found '${actualCheck}'.`,
+    };
+  }
+  return {
+    valid: true,
+    type: "GSTIN",
+    normalized,
+    reason: `Valid 15-character Indian GSTIN (State ${stateCode}, Mod-36 checksum '${actualCheck}' verified).`,
+  };
+}
+
+/**
+ * US Employer Identification Number (EIN): XX-XXXXXXX with IRS campus prefix check.
+ */
+export function validateEIN(raw: string): TaxIdValidationResult {
+  const digits = raw.trim().replace(/[\s-]/g, "");
+  if (!/^[0-9]{9}$/.test(digits)) {
+    return {
+      valid: false,
+      type: "EIN",
+      normalized: raw.trim(),
+      reason: "US EIN must contain exactly 9 digits (format XX-XXXXXXX).",
+    };
+  }
+  const prefix = digits.slice(0, 2);
+  const serial = digits.slice(2);
+  const normalized = `${prefix}-${serial}`;
+  if (!VALID_EIN_PREFIXES.has(prefix)) {
+    return {
+      valid: false,
+      type: "EIN",
+      normalized,
+      reason: `US EIN prefix '${prefix}' is not an assigned IRS campus prefix.`,
+    };
+  }
+  if (serial === "0000000") {
+    return {
+      valid: false,
+      type: "EIN",
+      normalized,
+      reason: "US EIN serial suffix cannot be all zeros.",
+    };
+  }
+  return {
+    valid: true,
+    type: "EIN",
+    normalized,
+    reason: `Valid US IRS EIN (${normalized}).`,
+  };
+}
+
+/**
+ * EU / UK VAT Registration Number with country format + Mod-97/Luhn checksums where applicable.
+ */
+export function validateVAT(raw: string): TaxIdValidationResult {
+  const normalized = raw.trim().toUpperCase().replace(/[\s.-]/g, "");
+  if (normalized.length < 8 || normalized.length > 14 || !/^[A-Z]{2}[A-Z0-9]{6,12}$/.test(normalized)) {
+    return {
+      valid: false,
+      type: "VAT",
+      normalized,
+      reason: "VAT number must start with a 2-letter country prefix followed by 6–12 characters.",
+    };
+  }
+  const cc = normalized.slice(0, 2);
+  const body = normalized.slice(2);
+
+  const countryPatterns: Record<string, RegExp> = {
+    AT: /^U[0-9]{8}$/,
+    BE: /^[01][0-9]{9}$/,
+    DE: /^[0-9]{9}$/,
+    DK: /^[0-9]{8}$/,
+    ES: /^[A-Z0-9][0-9]{7}[A-Z0-9]$/,
+    FI: /^[0-9]{8}$/,
+    FR: /^[A-HJ-NP-Z0-9]{2}[0-9]{9}$/,
+    GB: /^([0-9]{9}|[0-9]{12}|GD[0-9]{3}|HA[0-9]{3})$/,
+    IE: /^[0-9]{7}[A-W][A-I]?$/,
+    IT: /^[0-9]{11}$/,
+    LU: /^[0-9]{8}$/,
+    NL: /^[0-9]{9}B[0-9]{2}$/,
+    PL: /^[0-9]{10}$/,
+    PT: /^[0-9]{9}$/,
+    SE: /^[0-9]{12}$/,
+    XI: /^([0-9]{9}|[0-9]{12})$/,
+  };
+
+  const pattern = countryPatterns[cc];
+  if (!pattern) {
+    return {
+      valid: false,
+      type: "VAT",
+      normalized,
+      reason: `Unsupported or unrecognized EU/UK VAT country code '${cc}'.`,
+    };
+  }
+  if (!pattern.test(body)) {
+    return {
+      valid: false,
+      type: "VAT",
+      normalized,
+      reason: `VAT body '${body}' does not match country '${cc}' structural format.`,
+    };
+  }
+
+  // Country-specific mathematical checksums
+  if (cc === "BE") {
+    const base = Number.parseInt(body.slice(0, 8), 10);
+    const check = Number.parseInt(body.slice(8, 10), 10);
+    const expected = 97 - (base % 97);
+    if (check !== expected) {
+      return {
+        valid: false,
+        type: "VAT",
+        normalized,
+        reason: `Belgian VAT Mod-97 checksum failed: expected '${String(expected).padStart(2, "0")}' but got '${body.slice(8, 10)}'.`,
+      };
+    }
+  } else if (cc === "FR" && /^[0-9]{2}$/.test(body.slice(0, 2))) {
+    const key = Number.parseInt(body.slice(0, 2), 10);
+    const siren = Number.parseInt(body.slice(2), 10);
+    const expected = (12 + 3 * (siren % 97)) % 97;
+    if (key !== expected) {
+      return {
+        valid: false,
+        type: "VAT",
+        normalized,
+        reason: `French VAT Mod-97 SIREN key mismatch: expected '${String(expected).padStart(2, "0")}' but got '${body.slice(0, 2)}'.`,
+      };
+    }
+  } else if (cc === "IT") {
+    let sum = 0;
+    for (let i = 0; i < 10; i++) {
+      const digit = Number.parseInt(body[i]!, 10);
+      if (i % 2 === 0) {
+        sum += digit;
+      } else {
+        const doubled = digit * 2;
+        sum += doubled > 9 ? doubled - 9 : doubled;
+      }
+    }
+    const expected = (10 - (sum % 10)) % 10;
+    const actual = Number.parseInt(body[10]!, 10);
+    if (actual !== expected) {
+      return {
+        valid: false,
+        type: "VAT",
+        normalized,
+        reason: `Italian VAT Luhn check digit failed: expected '${expected}' but got '${actual}'.`,
+      };
+    }
+  }
+
+  return {
+    valid: true,
+    type: "VAT",
+    normalized,
+    reason: `Valid ${cc} VAT registration number (${normalized}).`,
+  };
+}
+
+/**
+ * ISO 13616 / ISO 7064 Mod-97-10 IBAN Checksum Validator.
+ */
+export function validateIBAN(raw: string): TaxIdValidationResult {
+  const normalized = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (normalized.length < 15 || normalized.length > 34 || !/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(normalized)) {
+    return {
+      valid: false,
+      type: "IBAN",
+      normalized,
+      reason: "IBAN must be 15–34 alphanumeric characters starting with 2 country letters and 2 check digits.",
+    };
+  }
+  const cc = normalized.slice(0, 2);
+  const expectedLen = IBAN_COUNTRY_LENGTHS[cc];
+  if (expectedLen !== undefined && normalized.length !== expectedLen) {
+    return {
+      valid: false,
+      type: "IBAN",
+      normalized,
+      reason: `IBAN for country '${cc}' must be ${expectedLen} characters long (found ${normalized.length}).`,
+    };
+  }
+  const rearranged = normalized.slice(4) + normalized.slice(0, 4);
+  let numericExpanded = "";
+  for (let i = 0; i < rearranged.length; i++) {
+    const ch = rearranged[i]!;
+    const code = ch.charCodeAt(0);
+    if (code >= 65 && code <= 90) {
+      numericExpanded += String(code - 55);
+    } else {
+      numericExpanded += ch;
+    }
+  }
+  const remainder = BigInt(numericExpanded) % 97n;
+  if (remainder !== 1n) {
+    return {
+      valid: false,
+      type: "IBAN",
+      normalized,
+      reason: `IBAN ISO-7064 Mod-97 checksum failed (remainder ${remainder.toString()}, expected 1).`,
+    };
+  }
+  return {
+    valid: true,
+    type: "IBAN",
+    normalized,
+    reason: `Valid ${cc} IBAN (${normalized}, Mod-97 checksum verified).`,
+  };
+}
+
+export interface ExtractedTaxIdCandidate {
+  raw: string;
+  validation: TaxIdValidationResult;
+}
+
+/**
+ * Scans free text for PAN, GSTIN, EIN, VAT, and IBAN candidates, returning both valid
+ * matches and near-miss invalid checksum candidates so clients get pinpoint error guidance!
+ */
+export function extractAndValidateTaxIds(
+  text: string,
+  allowedTypes?: TaxIdType[],
+): {
+  validMatches: TaxIdValidationResult[];
+  invalidCandidates: TaxIdValidationResult[];
+} {
+  const allowed = allowedTypes && allowedTypes.length > 0
+    ? new Set<TaxIdType>(allowedTypes)
+    : new Set<TaxIdType>(["GSTIN", "PAN", "EIN", "VAT", "IBAN"]);
+
+  const validMatches: TaxIdValidationResult[] = [];
+  const invalidCandidates: TaxIdValidationResult[] = [];
+  const seen = new Set<string>();
+
+  const recordResult = (res: TaxIdValidationResult) => {
+    const key = `${res.type}:${res.normalized}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (res.valid) {
+      validMatches.push(res);
+    } else {
+      invalidCandidates.push(res);
+    }
+  };
+
+  // 1. GSTIN (15 chars: 2 digits + 5 letters + 4 digits + 1 letter + 1 alnum + Z + 1 alnum, including bad check digits)
+  if (allowed.has("GSTIN")) {
+    const gstinRegex = /\b([0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z])\b/gi;
+    for (const match of text.matchAll(gstinRegex)) {
+      recordResult(validateGSTIN(match[1]!));
+    }
+  }
+
+  // 2. PAN (10 chars: 5 letters + 4 digits + 1 letter, avoiding substrings inside 15-char GSTINs)
+  if (allowed.has("PAN")) {
+    const panRegex = /(?<![A-Z0-9])([A-Z]{5}[0-9]{4}[A-Z])(?![A-Z0-9])/gi;
+    for (const match of text.matchAll(panRegex)) {
+      recordResult(validatePAN(match[1]!));
+    }
+  }
+
+  // 3. US EIN: explicit label or hyphenated XX-XXXXXXX (avoid matching YYYY-MM-DD dates)
+  if (allowed.has("EIN")) {
+    const labeledEinRegex = /\b(?:EIN|Employer\s+Identification(?:\s+Number)?|Tax\s*ID|FEIN)\s*[:#-]?\s*([0-9]{2}-[0-9]{7}|[0-9]{9})\b/gi;
+    for (const match of text.matchAll(labeledEinRegex)) {
+      recordResult(validateEIN(match[1]!));
+    }
+    const hyphenEinRegex = /(?<![0-9-])([0-9]{2}-[0-9]{7})(?![0-9-])/g;
+    for (const match of text.matchAll(hyphenEinRegex)) {
+      recordResult(validateEIN(match[1]!));
+    }
+  }
+
+  // 4. IBAN: labeled IBAN or ISO country prefix + 2 digits + grouped/contiguous alnum
+  if (allowed.has("IBAN")) {
+    const labeledIbanRegex = /\bIBAN\s*[:#-]?\s*([A-Z]{2}[0-9]{2}(?:[\s-]?[A-Z0-9]{2,4}){3,8})/gi;
+    for (const match of text.matchAll(labeledIbanRegex)) {
+      recordResult(validateIBAN(match[1]!));
+    }
+    const bareIbanRegex = /\b([A-Z]{2}[0-9]{2}[A-Z0-9]{12,30})\b/g;
+    for (const match of text.matchAll(bareIbanRegex)) {
+      const candidate = match[1]!;
+      if (IBAN_COUNTRY_LENGTHS[candidate.slice(0, 2)] !== undefined) {
+        recordResult(validateIBAN(candidate));
+      }
+    }
+  }
+
+  // 5. EU/UK VAT: labeled VAT or known prefix + digits
+  if (allowed.has("VAT")) {
+    const labeledVatRegex = /\bVAT(?:\s*(?:ID|No|Number|Reg))?\s*[:#-]?\s*([A-Z]{2}[\s.-]?[A-Z0-9]{7,12})\b/gi;
+    for (const match of text.matchAll(labeledVatRegex)) {
+      recordResult(validateVAT(match[1]!));
+    }
+    const bareVatRegex = /\b((?:ATU|BE[01]|DE|DK|ES|FI|FR|GB|IE|IT|LU|NL|PL|PT|SE|XI)[A-Z0-9]{7,11})\b/g;
+    for (const match of text.matchAll(bareVatRegex)) {
+      const candidate = match[1]!;
+      // Skip if already matched as an IBAN
+      if (seen.has(`IBAN:${candidate}`)) continue;
+      if (IBAN_COUNTRY_LENGTHS[candidate.slice(0, 2)] === candidate.length) continue;
+      recordResult(validateVAT(candidate));
+    }
+  }
+
+  return { validMatches, invalidCandidates };
+}
+
+/**
+ * Month helpers (`YYYY-MM`)
+ */
+export function formatYearMonth(year: number, month: number): string {
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`;
+}
+
+export function parseYearMonth(ym: string): { year: number; month: number } | null {
+  const m = /^([0-9]{4})-(0[1-9]|1[0-2])$/.exec(ym.trim());
+  if (!m) return null;
+  return { year: Number.parseInt(m[1]!, 10), month: Number.parseInt(m[2]!, 10) };
+}
+
+export function humanizeYearMonth(ym: string): string {
+  const parsed = parseYearMonth(ym);
+  if (!parsed) return ym;
+  return `${SHORT_MONTH_NAMES[parsed.month - 1]} ${parsed.year}`;
+}
+
+export function expandMonthRange(startYm: string, endYm: string): string[] {
+  const start = parseYearMonth(startYm);
+  const end = parseYearMonth(endYm);
+  if (!start || !end) return [];
+  const startTotal = start.year * 12 + (start.month - 1);
+  const endTotal = end.year * 12 + (end.month - 1);
+  if (endTotal < startTotal || endTotal - startTotal > 120) {
+    return [];
+  }
+  const months: string[] = [];
+  for (let idx = startTotal; idx <= endTotal; idx++) {
+    const y = Math.floor(idx / 12);
+    const m = (idx % 12) + 1;
+    months.push(formatYearMonth(y, m));
+  }
+  return months;
+}
+
+function normalizeTwoDigitYear(yearStr: string): number {
+  const num = Number.parseInt(yearStr, 10);
+  if (yearStr.length === 2) {
+    return num >= 70 ? 1900 + num : 2000 + num;
+  }
+  return num;
+}
+
+/**
+ * Extracts all covered statement months (`YYYY-MM`) from document text,
+ * including explicit period ranges like "Apr 2026 – Jun 2026", "01 Apr 2026 to 30 Jun 2026",
+ * "2026-04-01 through 2026-06-30", and individual month/transaction dates.
+ */
+export function extractCoveredMonths(text: string): string[] {
+  const covered = new Set<string>();
+
+  const monthToken = "(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+
+  // 1. Month-name range with shared or separate years:
+  // e.g. "Apr 2026 – Jun 2026", "Apr–Jun 2026", "01 Apr 2026 to 30 Jun 2026", "April 1, 2026 - June 30, 2026"
+  const namedRangeRegex = new RegExp(
+    `(?:\\b[0-3]?[0-9]\\s+)?\\b${monthToken}(?:\\s+[0-3]?[0-9],?)?(?:[\\s,-]+(20[0-9]{2}))?\\s*(?:–|—|-|to|through|thru)\\s*(?:[0-3]?[0-9]\\s+)?\\b${monthToken}(?:\\s+[0-3]?[0-9],?)?[\\s,-]+(20[0-9]{2})\\b`,
+    "gi",
+  );
+  for (const match of text.matchAll(namedRangeRegex)) {
+    const m1 = MONTH_NAME_MAP[match[1]!.toLowerCase()];
+    const endYear = Number.parseInt(match[4]!, 10);
+    const startYear = match[2] ? Number.parseInt(match[2], 10) : endYear;
+    const m2 = MONTH_NAME_MAP[match[3]!.toLowerCase()];
+    if (m1 && m2) {
+      for (const ym of expandMonthRange(formatYearMonth(startYear, m1), formatYearMonth(endYear, m2))) {
+        covered.add(ym);
+      }
+    }
+  }
+
+  // 2. ISO date range: "2026-04-01 to 2026-06-30" or "2026-04 – 2026-06"
+  const isoRangeRegex = /\b(20[0-9]{2})-(0[1-9]|1[0-2])(?:-[0-3][0-9])?\s*(?:–|—|-|to|through|thru)\s*(20[0-9]{2})-(0[1-9]|1[0-2])(?:-[0-3][0-9])?\b/gi;
+  for (const match of text.matchAll(isoRangeRegex)) {
+    const startYm = `${match[1]}-${match[2]}`;
+    const endYm = `${match[3]}-${match[4]}`;
+    for (const ym of expandMonthRange(startYm, endYm)) {
+      covered.add(ym);
+    }
+  }
+
+  // 3. Individual named month + year: "Apr 2026", "April 2026", "15 May 2026", "May 15, 2026", "Apr-26"
+  const singleNamedRegex = new RegExp(
+    `\\b${monthToken}(?:\\s+[0-3]?[0-9],?)?[\\s/-]+(20[0-9]{2}|[0-9]{2})\\b`,
+    "gi",
+  );
+  for (const match of text.matchAll(singleNamedRegex)) {
+    const m = MONTH_NAME_MAP[match[1]!.toLowerCase()];
+    const y = normalizeTwoDigitYear(match[2]!);
+    if (m && y >= 2000 && y <= 2099) {
+      covered.add(formatYearMonth(y, m));
+    }
+  }
+
+  // 4. ISO YYYY-MM-DD or YYYY-MM dates
+  const isoDateRegex = /\b(20[0-9]{2})-(0[1-9]|1[0-2])(?:-(?:0[1-9]|[12][0-9]|3[01]))?\b/g;
+  for (const match of text.matchAll(isoDateRegex)) {
+    covered.add(`${match[1]}-${match[2]}`);
+  }
+
+  // 5. Slash MM/YYYY dates: "04/2026"
+  const slashMonthYearRegex = /(?<![0-9/])(0[1-9]|1[0-2])\/(20[0-9]{2})(?![0-9/])/g;
+  for (const match of text.matchAll(slashMonthYearRegex)) {
+    covered.add(`${match[2]}-${match[1]}`);
+  }
+
+  return Array.from(covered).sort();
+}
+
+/**
+ * Formats an array of sorted missing `YYYY-MM` months into crisp contiguous ranges,
+ * e.g. ["2026-07", "2026-08", "2026-09"] -> "Jul–Sep 2026 missing".
+ */
+export function summarizeMissingMonths(missingMonths: string[]): string | null {
+  if (missingMonths.length === 0) return null;
+  const sorted = [...new Set(missingMonths)].sort();
+  const parsed = sorted
+    .map((ym) => ({ ym, p: parseYearMonth(ym) }))
+    .filter((item): item is { ym: string; p: { year: number; month: number } } => item.p !== null);
+
+  if (parsed.length === 0) return null;
+
+  const groups: Array<{ start: { year: number; month: number }; end: { year: number; month: number } }> = [];
+  for (const item of parsed) {
+    const prev = groups[groups.length - 1];
+    if (!prev) {
+      groups.push({ start: item.p, end: item.p });
+      continue;
+    }
+    const prevIdx = prev.end.year * 12 + prev.end.month;
+    const currIdx = item.p.year * 12 + item.p.month;
+    if (currIdx === prevIdx + 1) {
+      prev.end = item.p;
+    } else {
+      groups.push({ start: item.p, end: item.p });
+    }
+  }
+
+  const parts = groups.map(({ start, end }) => {
+    const sName = SHORT_MONTH_NAMES[start.month - 1]!;
+    const eName = SHORT_MONTH_NAMES[end.month - 1]!;
+    if (start.year === end.year && start.month === end.month) {
+      return `${sName} ${start.year}`;
+    }
+    if (start.year === end.year) {
+      return `${sName}–${eName} ${start.year}`;
+    }
+    return `${sName} ${start.year}–${eName} ${end.year}`;
+  });
+
+  if (parts.length === 1) {
+    return `${parts[0]} missing`;
+  }
+  if (parts.length === 2) {
+    return `${parts[0]} and ${parts[1]} missing`;
+  }
+  return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]} missing`;
+}
+
+export function summarizeCoveredMonths(coveredMonths: string[]): string {
+  const summary = summarizeMissingMonths(coveredMonths);
+  if (!summary) return "none";
+  return summary.replace(/\s+missing$/, "");
+}
+
+export function verifyMonthCoverage(params: {
+  requiredMonths: string[];
+  coveredMonths: string[];
+}): {
+  passed: boolean;
+  coveredRequired: string[];
+  missingMonths: string[];
+  missingSummary: string | null;
+  finding: CheckFinding;
+} {
+  const coveredSet = new Set(params.coveredMonths);
+  const coveredRequired = params.requiredMonths.filter((m) => coveredSet.has(m));
+  const missingMonths = params.requiredMonths.filter((m) => !coveredSet.has(m));
+  const missingSummary = summarizeMissingMonths(missingMonths);
+
+  if (missingMonths.length === 0) {
+    const rangeLabel = summarizeCoveredMonths(params.requiredMonths);
+    return {
+      passed: true,
+      coveredRequired,
+      missingMonths: [],
+      missingSummary: null,
+      finding: {
+        check: "month_coverage",
+        passed: true,
+        summary: `All ${params.requiredMonths.length} required contiguous months verified (${rangeLabel}).`,
+        details: {
+          requiredMonths: params.requiredMonths,
+          coveredMonths: coveredRequired,
+          missingMonths: [],
+        },
+      },
+    };
+  }
+
+  const verifiedLabel = coveredRequired.length > 0 ? summarizeCoveredMonths(coveredRequired) : "0 required months";
+  return {
+    passed: false,
+    coveredRequired,
+    missingMonths,
+    missingSummary,
+    finding: {
+      check: "month_coverage",
+      passed: false,
+      summary: `Verified ${verifiedLabel} (${coveredRequired.length}/${params.requiredMonths.length} months), but ${missingSummary}.`,
+      details: {
+        requiredMonths: params.requiredMonths,
+        coveredMonths: coveredRequired,
+        missingMonths,
+        missingSummary,
+      },
+    },
+  };
+}
+
+/**
+ * File legibility & page count checks.
+ */
+export function estimatePageCount(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+
+  // Explicit "Page X of Y" marker
+  let maxPage = 1;
+  for (const m of trimmed.matchAll(/\bPage\s+([0-9]{1,3})\s+of\s+([0-9]{1,3})\b/gi)) {
+    const total = Number.parseInt(m[2]!, 10);
+    if (total > maxPage && total <= 500) maxPage = total;
+  }
+  const formFeeds = trimmed.split("\f").length;
+  if (formFeeds > maxPage) maxPage = formFeeds;
+
+  const pageHeaders = Array.from(trimmed.matchAll(/(?:^|\n)\s*(?:---\s*)?Page\s+([0-9]{1,3})(?:\s*---)?(?:\s|$)/gi));
+  for (const h of pageHeaders) {
+    const num = Number.parseInt(h[1]!, 10);
+    if (num > maxPage && num <= 500) maxPage = num;
+  }
+
+  // Approximate by word count if single continuous text (> 320 words ~ 2+ pages)
+  const wordCount = trimmed.split(/\s+/).length;
+  const wordEstimated = Math.max(1, Math.ceil(wordCount / 300));
+  return Math.max(maxPage, wordEstimated);
+}
+
+export function verifyLegibility(text: string): CheckFinding {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) {
+    return {
+      check: "legibility",
+      passed: false,
+      summary: "Uploaded file contains no readable text. Upload a searchable PDF/statement or paste the readable text.",
+    };
+  }
+  const replacementChars = (trimmed.match(/\uFFFD/g) ?? []).length;
+  const nonPrintable = (trimmed.match(/[\x00-\x08\x0E-\x1F]/g) ?? []).length;
+  const badRatio = (replacementChars + nonPrintable) / trimmed.length;
+  if (badRatio > 0.08) {
+    return {
+      check: "legibility",
+      passed: false,
+      summary: "Document appears corrupted or binary-encoded without a readable text layer. Export a text-searchable PDF or CSV.",
+      details: { corruptedRatio: Number(badRatio.toFixed(3)) },
+    };
+  }
+  const alphaNumCount = (trimmed.match(/[A-Za-z0-9]/g) ?? []).length;
+  if (alphaNumCount < 20) {
+    return {
+      check: "legibility",
+      passed: false,
+      summary: `Document text is too short to verify (${alphaNumCount} alphanumeric characters found; minimum 20 required).`,
+      details: { alphaNumCount },
+    };
+  }
+  return {
+    check: "legibility",
+    passed: true,
+    summary: `Readable document text verified (${alphaNumCount} alphanumeric characters across ~${estimatePageCount(trimmed)} page(s)).`,
+    details: { alphaNumCount },
+  };
+}
+
+/**
+ * Legal entity name normalization & matching across documents.
+ */
+const LEGAL_SUFFIX_TOKENS = new Set([
+  "pvt", "private", "ltd", "limited", "llc", "inc", "incorporated",
+  "corp", "corporation", "co", "company", "llp", "gmbh", "ag", "plc",
+  "bv", "nv", "sa", "sarl", "pty", "the", "and",
+]);
+
+export function normalizeEntityCoreTokens(name: string): string[] {
+  return name
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((tok) => tok.length > 0 && !LEGAL_SUFFIX_TOKENS.has(tok));
+}
+
+export function extractDetectedEntityName(text: string): string | undefined {
+  const patterns = [
+    /(?:Account\s+Holder|Entity\s+Name|Legal\s+Name|Company\s+Name|Taxpayer\s+Name|Vendor\s+Name|Client\s+Name|Business\s+Name|Name\s+of\s+Assessee|Registered\s+Name)\s*[:#-]\s*([^\n\r|]{3,90})/i,
+    /\bbetween\s+[^\n\r,]{2,60}\s+and\s+([A-Z][A-Za-z0-9&.,' -]{2,70}?(?:Pvt\.?\s*Ltd\.?|Private\s+Limited|LLC|Inc\.?|Corp\.?|LLP|GmbH|Limited))\b/i,
+    /\b([A-Z][A-Za-z0-9&' -]{2,55}\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited|LLC|L\.L\.C\.|Inc\.?|Incorporated|Corporation|Corp\.?|LLP|GmbH))\b/,
+  ];
+  for (const regex of patterns) {
+    const m = regex.exec(text);
+    if (m?.[1]) {
+      return m[1].trim().replace(/[.,;]+$/, "");
+    }
+  }
+  return undefined;
+}
+
+export function verifyEntityNameMatch(params: {
+  text: string;
+  expectedEntityName: string;
+  detectedEntityName?: string;
+}): {
+  passed: boolean;
+  detectedEntityName?: string;
+  finding: CheckFinding;
+} {
+  const expectedTrimmed = params.expectedEntityName.trim();
+  if (!expectedTrimmed) {
+    return {
+      passed: true,
+      detectedEntityName: params.detectedEntityName,
+      finding: {
+        check: "entity_name_match",
+        passed: true,
+        summary: "No target client entity restriction configured on this portal.",
+      },
+    };
+  }
+
+  const coreTokens = normalizeEntityCoreTokens(expectedTrimmed);
+  const textLower = params.text.toLowerCase().replace(/[^a-z0-9\s]/g, " ");
+  const textTokenSet = new Set(textLower.split(/\s+/).filter(Boolean));
+  const detected = params.detectedEntityName ?? extractDetectedEntityName(params.text);
+
+  if (detected) {
+    const detectedCore = normalizeEntityCoreTokens(detected);
+    const matchedCount = coreTokens.filter((t) => detectedCore.includes(t)).length;
+    const overlapRatio = coreTokens.length > 0 ? matchedCount / coreTokens.length : 1;
+    if (overlapRatio >= 0.75 && matchedCount > 0) {
+      return {
+        passed: true,
+        detectedEntityName: detected,
+        finding: {
+          check: "entity_name_match",
+          passed: true,
+          summary: `Entity name '${detected}' matches client record '${expectedTrimmed}'.`,
+          details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected },
+        },
+      };
+    }
+    // Check if the full expected entity still explicitly appears elsewhere in the document (e.g., dual-party agreement where 'between Firm and Client' picked Firm first)
+    const allCoreInText = coreTokens.length > 0 && coreTokens.every((t) => textTokenSet.has(t));
+    if (allCoreInText) {
+      return {
+        passed: true,
+        detectedEntityName: expectedTrimmed,
+        finding: {
+          check: "entity_name_match",
+          passed: true,
+          summary: `Client entity '${expectedTrimmed}' verified inside document body.`,
+          details: { expectedEntityName: expectedTrimmed, alsoMentioned: detected },
+        },
+      };
+    }
+    return {
+      passed: false,
+      detectedEntityName: detected,
+      finding: {
+        check: "entity_name_match",
+        passed: false,
+        summary: `Entity mismatch: document belongs to '${detected}', which does not match expected client record '${expectedTrimmed}'.`,
+        details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected },
+      },
+    };
+  }
+
+  const matchedInBody = coreTokens.filter((t) => textTokenSet.has(t)).length;
+  const bodyRatio = coreTokens.length > 0 ? matchedInBody / coreTokens.length : 1;
+  if (bodyRatio >= 0.8 && matchedInBody > 0) {
+    return {
+      passed: true,
+      detectedEntityName: expectedTrimmed,
+      finding: {
+        check: "entity_name_match",
+        passed: true,
+        summary: `Client entity '${expectedTrimmed}' verified in document text.`,
+        details: { expectedEntityName: expectedTrimmed },
+      },
+    };
+  }
+
+  return {
+    passed: false,
+    detectedEntityName: undefined,
+    finding: {
+      check: "entity_name_match",
+      passed: false,
+      summary: `Expected client entity '${expectedTrimmed}' was not found on this document. Upload a document issued to '${expectedTrimmed}' or explain any DBA/subsidiary name in chat.`,
+      details: { expectedEntityName: expectedTrimmed },
+    },
+  };
+}
+
+export function verifySignature(text: string): {
+  passed: boolean;
+  signedDate?: string;
+  signatoryName?: string;
+  finding: CheckFinding;
+} {
+  const sigMatch =
+    /(?:Signed\s+by|Digitally\s+signed\s+by|Authorized\s+Signatory|Signature|Executed\s+by)\s*[:#-]\s*([^\n\r]{2,70})/i.exec(text) ??
+    /\/s\/\s*([A-Z][A-Za-z .'-]{2,60})/.exec(text);
+
+  const docusignOrCert = /\b(?:DocuSign\s+Envelope\s+ID|Adobe\s+Sign|Certificate\s+of\s+Completion|Electronically\s+Signed)\b/i.test(text);
+
+  const dateMatch =
+    /(?:Date\s+Signed|Signed\s+Date|Effective\s+Date|Executed\s+on|Date)\s*[:#-]\s*(20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])|[A-Z][a-z]{2,8}\s+[0-3]?[0-9],\s*20[0-9]{2}|[0-3]?[0-9]\s+[A-Z][a-z]{2,8}\s+20[0-9]{2})/i.exec(
+      text,
+    );
+
+  const normalizedSignedDate = dateMatch?.[1] ? normalizeToIsoDate(dateMatch[1]) : undefined;
+  const signatoryName = sigMatch?.[1]?.trim().replace(/^\/s\/\s*/i, "");
+
+  if (sigMatch || docusignOrCert) {
+    return {
+      passed: true,
+      signedDate: normalizedSignedDate,
+      signatoryName,
+      finding: {
+        check: "signature",
+        passed: true,
+        summary: signatoryName
+          ? `Execution signature verified (${signatoryName}${normalizedSignedDate ? ` on ${normalizedSignedDate}` : ""}).`
+          : "Electronic execution signature marker verified.",
+        details: { signatoryName, signedDate: normalizedSignedDate },
+      },
+    };
+  }
+
+  return {
+    passed: false,
+    finding: {
+      check: "signature",
+      passed: false,
+      summary: "No execution signature block found (expected 'Signed by:', '/s/', 'Authorized Signatory:', or e-signature envelope ID). Upload the executed copy.",
+    },
+  };
+}
+
+function normalizeToIsoDate(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+  const m1 = /^([A-Za-z]+)\s+([0-3]?[0-9]),\s*(20[0-9]{2})$/.exec(trimmed);
+  if (m1) {
+    const mm = MONTH_NAME_MAP[m1[1]!.toLowerCase()];
+    if (mm) {
+      return `${m1[3]}-${String(mm).padStart(2, "0")}-${m1[2]!.padStart(2, "0")}`;
+    }
+  }
+  const m2 = /^([0-3]?[0-9])\s+([A-Za-z]+)\s+(20[0-9]{2})$/.exec(trimmed);
+  if (m2) {
+    const mm = MONTH_NAME_MAP[m2[2]!.toLowerCase()];
+    if (mm) {
+      return `${m2[3]}-${String(mm).padStart(2, "0")}-${m2[1]!.padStart(2, "0")}`;
+    }
+  }
+  return trimmed;
+}
+
+export function extractClosingBalance(text: string): { amount?: number; currency?: string } {
+  const patterns = [
+    /(?:Total\s+Closing\s+Balance|Closing\s+Balance|Ending\s+Balance|Total\s+Historical\s+Spend|Total\s+Ad\s+Spend|Total\s+Spend|Net\s+Balance)\s*[:#-]?\s*(INR|USD|EUR|GBP|₹|\$|€|£)?\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/gi,
+  ];
+  let lastAmount: number | undefined;
+  let lastCurrency: string | undefined;
+
+  for (const regex of patterns) {
+    for (const m of text.matchAll(regex)) {
+      const rawCurr = m[1]?.trim();
+      const rawNum = m[2]!.replace(/,/g, "");
+      const parsed = Number.parseFloat(rawNum);
+      if (!Number.isNaN(parsed)) {
+        lastAmount = parsed;
+        if (rawCurr) {
+          lastCurrency =
+            rawCurr === "₹" ? "INR"
+            : rawCurr === "$" ? "USD"
+            : rawCurr === "€" ? "EUR"
+            : rawCurr === "£" ? "GBP"
+            : rawCurr.toUpperCase();
+        }
+      }
+    }
+  }
+  return { amount: lastAmount, currency: lastCurrency };
+}
+
+export interface DeterministicDocumentEvaluation {
+  passedSingleDocChecks: boolean;
+  checks: CheckFinding[];
+  extracted: ExtractedDocumentFields;
+}
+
+/**
+ * Evaluates a single uploaded document against a slot specification.
+ * Note: For `monthCoverage`, multi-upload aggregation across all uploads in the slot
+ * is evaluated immediately after combining coveredMonths from prior uploads in the slot.
+ */
+export function evaluateDocumentAgainstSlot(params: {
+  slot: VerificationSlotSpec;
+  text: string;
+  expectedEntityName: string;
+  priorSlotCoveredMonths?: string[];
+}): DeterministicDocumentEvaluation {
+  const checks: CheckFinding[] = [];
+  const extracted: ExtractedDocumentFields = {};
+
+  // 1. Legibility check
+  const legibility = verifyLegibility(params.text);
+  checks.push(legibility);
+  if (!legibility.passed) {
+    return { passedSingleDocChecks: false, checks, extracted };
+  }
+
+  // 2. Page count check
+  const estimatedPages = estimatePageCount(params.text);
+  extracted.estimatedPages = estimatedPages;
+  if (params.slot.minPages > 1) {
+    const pagesOk = estimatedPages >= params.slot.minPages;
+    checks.push({
+      check: "min_pages",
+      passed: pagesOk,
+      summary: pagesOk
+        ? `Page count requirement satisfied (${estimatedPages} pages detected; minimum ${params.slot.minPages}).`
+        : `Incomplete document length: detected ${estimatedPages} page(s), but at least ${params.slot.minPages} pages are required.`,
+      details: { estimatedPages, minPages: params.slot.minPages },
+    });
+  }
+
+  // 3. Entity name match
+  const detectedEntity = extractDetectedEntityName(params.text);
+  if (detectedEntity) {
+    extracted.entityName = detectedEntity;
+  }
+  if (params.slot.requireEntityNameMatch && params.expectedEntityName.trim().length > 0) {
+    const entityRes = verifyEntityNameMatch({
+      text: params.text,
+      expectedEntityName: params.expectedEntityName,
+      detectedEntityName: detectedEntity,
+    });
+    if (entityRes.detectedEntityName) {
+      extracted.entityName = entityRes.detectedEntityName;
+    }
+    checks.push(entityRes.finding);
+  }
+
+  // 4. Tax ID / IBAN deterministic checksum validation
+  const taxScan = extractAndValidateTaxIds(params.text, params.slot.allowedTaxIdTypes);
+  const firstValidNonIban = taxScan.validMatches.find((m) => m.type !== "IBAN");
+  const firstValidIban = taxScan.validMatches.find((m) => m.type === "IBAN");
+
+  if (firstValidNonIban) {
+    extracted.taxId = firstValidNonIban.normalized;
+    extracted.taxIdType = firstValidNonIban.type;
+  }
+  if (firstValidIban) {
+    extracted.iban = firstValidIban.normalized;
+    if (!extracted.taxId) {
+      extracted.taxId = firstValidIban.normalized;
+      extracted.taxIdType = "IBAN";
+    }
+  }
+
+  if (params.slot.allowedTaxIdTypes && params.slot.allowedTaxIdTypes.length > 0) {
+    if (taxScan.validMatches.length > 0) {
+      const primary = taxScan.validMatches[0]!;
+      checks.push({
+        check: "tax_id_checksum",
+        passed: true,
+        summary: primary.reason,
+        details: {
+          type: primary.type,
+          value: primary.normalized,
+          allVerifiedIds: taxScan.validMatches.map((m) => `${m.type}:${m.normalized}`),
+        },
+      });
+    } else if (taxScan.invalidCandidates.length > 0) {
+      const firstBad = taxScan.invalidCandidates[0]!;
+      checks.push({
+        check: "tax_id_checksum",
+        passed: false,
+        summary: `${firstBad.type} validation failed for '${firstBad.normalized}': ${firstBad.reason}`,
+        details: {
+          failedCandidate: `${firstBad.type}:${firstBad.normalized}`,
+          allowedTypes: params.slot.allowedTaxIdTypes,
+        },
+      });
+    } else {
+      checks.push({
+        check: "tax_id_checksum",
+        passed: false,
+        summary: `No valid ${params.slot.allowedTaxIdTypes.join(" / ")} identifier found on this document.`,
+        details: { allowedTypes: params.slot.allowedTaxIdTypes },
+      });
+    }
+  }
+
+  // 5. Signature verification
+  if (params.slot.requireSignature) {
+    const sigRes = verifySignature(params.text);
+    if (sigRes.signedDate) extracted.signedDate = sigRes.signedDate;
+    if (sigRes.signatoryName) extracted.signatoryName = sigRes.signatoryName;
+    checks.push(sigRes.finding);
+  }
+
+  // 6. Closing balance / spend extraction
+  const balance = extractClosingBalance(params.text);
+  if (balance.amount !== undefined) {
+    extracted.closingBalance = balance.amount;
+    if (balance.currency) extracted.currency = balance.currency;
+  }
+
+  // 7. Contiguous month coverage check (combining prior uploads in this slot if present)
+  const docMonths = extractCoveredMonths(params.text);
+  if (docMonths.length > 0) {
+    extracted.coveredMonths = docMonths;
+  }
+  if (params.slot.monthCoverage) {
+    const combinedMonths = Array.from(
+      new Set([...(params.priorSlotCoveredMonths ?? []), ...docMonths]),
+    ).sort();
+    const covRes = verifyMonthCoverage({
+      requiredMonths: params.slot.monthCoverage.requiredMonths,
+      coveredMonths: combinedMonths,
+    });
+    checks.push(covRes.finding);
+  }
+
+  const allPassed = checks.every((c) => c.passed);
+  return {
+    passedSingleDocChecks: allPassed,
+    checks,
+    extracted,
+  };
+}
+
+export function buildCanonicalFilename(params: {
+  clientEntityName: string;
+  slotId: string;
+  originalFilename: string;
+  extracted: ExtractedDocumentFields;
+  uploadIndex: number;
+}): string {
+  const slugify = (s: string) =>
+    s
+      .trim()
+      .replace(/[^A-Za-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 36) || "Client";
+
+  const extMatch = /\.([A-Za-z0-9]{2,5})$/.exec(params.originalFilename.trim());
+  const ext = extMatch ? extMatch[1]!.toLowerCase() : "txt";
+
+  const entitySlug = slugify(params.clientEntityName);
+  const slotSlug = slugify(params.slotId);
+
+  let qualifier = `Doc${String(params.uploadIndex).padStart(2, "0")}`;
+  if (params.extracted.coveredMonths && params.extracted.coveredMonths.length > 0) {
+    const first = params.extracted.coveredMonths[0]!;
+    const last = params.extracted.coveredMonths[params.extracted.coveredMonths.length - 1]!;
+    qualifier = first === last ? first : `${first}_to_${last}`;
+  } else if (params.extracted.taxId) {
+    qualifier = slugify(params.extracted.taxId);
+  } else if (params.extracted.signedDate) {
+    qualifier = params.extracted.signedDate;
+  }
+
+  return `${entitySlug}__${slotSlug}__${qualifier}.${ext}`;
+}

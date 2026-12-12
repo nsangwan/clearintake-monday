@@ -1,0 +1,263 @@
+export type FlatMetaRecord = Record<
+  string,
+  string | number | boolean | null | undefined | string[]
+>;
+
+export type ColumnValuePayload = string | { label: string } | { date: string };
+
+export type TaxIdType = "PAN" | "GSTIN" | "EIN" | "VAT" | "IBAN";
+
+export type ExtractableFieldKey =
+  | "tax_id"
+  | "closing_balance"
+  | "iban"
+  | "signed_date"
+  | "signatory_name"
+  | "covered_months";
+
+export type MappedFieldKey = ExtractableFieldKey | "intake_status";
+
+export interface MondayColumnMapping {
+  fieldKey: MappedFieldKey;
+  mondayColumnId: string;
+  mondayColumnTitle: string;
+  mondayColumnType: "text" | "numbers" | "date" | "status";
+}
+
+export interface MonthCoverageRule {
+  expectedStartMonth: string; // YYYY-MM
+  expectedEndMonth: string; // YYYY-MM
+  requiredMonths: string[]; // Contiguous YYYY-MM array
+}
+
+export type DocumentKind =
+  | "bank_statement"
+  | "tax_certificate"
+  | "signed_agreement"
+  | "bank_payout_proof"
+  | "generic";
+
+export interface VerificationSlotSpec {
+  slotId: string;
+  title: string;
+  description: string;
+  required: boolean;
+  documentKind: DocumentKind;
+  monthCoverage?: MonthCoverageRule;
+  allowedTaxIdTypes?: TaxIdType[];
+  requireEntityNameMatch: boolean;
+  requireSignature: boolean;
+  minPages: number;
+  extractFields: ExtractableFieldKey[];
+}
+
+export interface CompiledTemplateSpec {
+  templateId: string;
+  name: string;
+  sourcePrompt: string;
+  compiledBy: "workers-ai" | "deterministic-fallback";
+  requireGlobalEntityMatch: boolean;
+  slots: VerificationSlotSpec[];
+  columnMappings: MondayColumnMapping[];
+  createdAt: string;
+}
+
+export type CheckCategory =
+  | "legibility"
+  | "tax_id_checksum"
+  | "month_coverage"
+  | "entity_name_match"
+  | "signature"
+  | "min_pages";
+
+export interface CheckFinding {
+  check: CheckCategory;
+  passed: boolean;
+  summary: string;
+  details?: FlatMetaRecord;
+}
+
+export interface ExtractedDocumentFields {
+  entityName?: string;
+  taxId?: string;
+  taxIdType?: TaxIdType;
+  iban?: string;
+  closingBalance?: number;
+  currency?: string;
+  signedDate?: string;
+  signatoryName?: string;
+  coveredMonths?: string[];
+  estimatedPages?: number;
+}
+
+export type SlotStatusValue =
+  | "pending"
+  | "needs_attention"
+  | "verified"
+  | "exception_logged";
+
+export interface PortalDocumentRecord {
+  id: string;
+  portalId: string;
+  slotId: string;
+  originalFilename: string;
+  renamedFilename: string;
+  contentPreview: string;
+  contentSha256: string;
+  verificationStatus: "verified" | "needs_attention" | "rejected";
+  checks: CheckFinding[];
+  extracted: ExtractedDocumentFields;
+  aiInspectionNote?: string;
+  createdAt: string;
+}
+
+export interface PortalExceptionRecord {
+  id: string;
+  portalId: string;
+  slotId: string;
+  reason: string;
+  reportedBy: string;
+  createdAt: string;
+}
+
+export interface ChatMessageRecord {
+  id: string;
+  portalId: string;
+  role: "assistant" | "client" | "system";
+  content: string;
+  metadata?: FlatMetaRecord;
+  createdAt: string;
+}
+
+export interface PortalSlotState {
+  slot: VerificationSlotSpec;
+  status: SlotStatusValue;
+  uploads: PortalDocumentRecord[];
+  aggregatedCoveredMonths: string[];
+  missingMonths: string[];
+  missingMonthsSummary: string | null;
+  exception: PortalExceptionRecord | null;
+  latestChecks: CheckFinding[];
+  extracted: ExtractedDocumentFields;
+}
+
+export type PortalLifecycleStatus =
+  | "open"
+  | "in_progress"
+  | "ready_to_finalize"
+  | "finalized"
+  | "revoked";
+
+export interface MondayGraphqlMutationEntry {
+  operationName: string;
+  query: string;
+  variables: Record<string, string>;
+}
+
+export interface MondaySyncReceipt {
+  syncedAt: string;
+  mode: "live_api" | "dry_run_ready";
+  boardId: string;
+  itemId: string;
+  columnValuesUpdated: Record<string, ColumnValuePayload>;
+  summaryUpdateBody: string;
+  mutations: MondayGraphqlMutationEntry[];
+  remoteResponseJson?: string;
+  webhookDelivered?: boolean;
+}
+
+export interface VerifiedPacketItem {
+  slotId: string;
+  slotTitle: string;
+  resolution: "verified" | "exception_logged";
+  canonicalFilenames: string[];
+  contentHashes: string[];
+  extracted: ExtractedDocumentFields;
+  exceptionReason?: string;
+}
+
+export interface VerifiedPacket {
+  packetId: string;
+  portalId: string;
+  workspaceId: string;
+  clientName: string;
+  clientEntityName: string;
+  templateName: string;
+  compiledAt: string;
+  overallResolution: "verified_complete" | "verified_with_exceptions";
+  consolidatedFields: Record<string, string | number | string[] | null>;
+  items: VerifiedPacketItem[];
+  mondaySync: MondaySyncReceipt;
+}
+
+export interface PortalSnapshot {
+  portalId: string;
+  workspaceId: string;
+  token: string;
+  portalUrlPath: string;
+  clientName: string;
+  clientEmail: string;
+  clientEntityName: string;
+  mondayBoardId: string;
+  mondayItemId: string;
+  status: PortalLifecycleStatus;
+  completionPercent: number;
+  completedSlots: number;
+  totalRequiredSlots: number;
+  template: CompiledTemplateSpec;
+  slots: PortalSlotState[];
+  consolidatedFields: Record<string, string | number | string[] | null>;
+  chatMessages: ChatMessageRecord[];
+  packet: VerifiedPacket | null;
+  mondaySync: MondaySyncReceipt | null;
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PlanTier = "free" | "pro_monday_mor" | "pro_polar" | "pro_dodo";
+
+export interface AiTokenBudgetSnapshot {
+  workspaceId: string;
+  yearMonth: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  monthlyTokenCap: number;
+  remainingTokens: number;
+  exhausted: boolean;
+  requestCount: number;
+}
+
+export interface WorkspaceEntitlementState {
+  workspaceId: string;
+  planTier: PlanTier;
+  billingProvider: "none" | "monday_mor" | "polar" | "dodo";
+  billingSubscriptionId: string | null;
+  monthlyTokenCap: number;
+  webhookUrl: string | null;
+  mondayBoardId: string | null;
+  updatedAt: string;
+}
+
+export interface WorkspaceOverview {
+  workspaceId: string;
+  entitlement: WorkspaceEntitlementState;
+  tokenBudget: AiTokenBudgetSnapshot;
+  templates: CompiledTemplateSpec[];
+  portals: Array<{
+    portalId: string;
+    token: string;
+    portalUrlPath: string;
+    clientName: string;
+    clientEntityName: string;
+    templateName: string;
+    mondayBoardId: string;
+    mondayItemId: string;
+    status: PortalLifecycleStatus;
+    completionPercent: number;
+    completedSlots: number;
+    totalRequiredSlots: number;
+    updatedAt: string;
+  }>;
+}

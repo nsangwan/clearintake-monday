@@ -1,0 +1,533 @@
+import mondayManifest from "../monday-app-manifest.json";
+import { parsePortalTokenRouting, verifyHmacSha256Hex } from "./crypto";
+import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
+import { IntakePortalDO } from "./portalDo";
+import { DEMO_TEMPLATES } from "./templates";
+import type { PlanTier } from "./types";
+import {
+  renderClientPortalPage,
+  renderHowToUsePage,
+  renderInvalidPortalPage,
+  renderPrivacyPage,
+  renderStudioPage,
+  renderSupportPage,
+  renderTermsPage,
+} from "./ui/pages";
+import { APP_CSS } from "./ui/styles";
+
+export { IntakePortalDO };
+
+const MAX_BODY_BYTES = 524_288; // 512 KiB hard stream guard
+
+class PayloadTooLargeError extends Error {
+  constructor(limitBytes: number) {
+    super(`Request payload exceeds maximum allowed size of ${limitBytes} bytes.`);
+  }
+}
+
+async function readBoundedBodyText(request: Request, maxBytes = MAX_BODY_BYTES): Promise<string> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("Payload too large");
+        throw new PayloadTooLargeError(maxBytes);
+      }
+      chunks.push(value);
+    }
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8").decode(merged);
+}
+
+async function readBoundedJson(request: Request, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
+  const raw = await readBoundedBodyText(request, maxBytes);
+  if (!raw.trim()) return {};
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Expected a JSON object body.");
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function sanitizeWorkspaceId(raw: unknown): string {
+  if (typeof raw !== "string") return "ws-clearintake-demo";
+  const cleaned = raw.trim();
+  if (!/^[A-Za-z0-9._:-]{3,80}$/.test(cleaned)) {
+    throw new Error(
+      "Workspace identifier must be 3–80 characters containing only letters, digits, dots, colons, underscores, or hyphens.",
+    );
+  }
+  return cleaned;
+}
+
+function getWorkspaceStub(env: Env, workspaceId: string): DurableObjectStub<IntakePortalDO> {
+  return env.INTAKE_PORTAL_DO.getByName(workspaceId);
+}
+
+function htmlResponse(html: string, status = 200): Response {
+  return new Response(html, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+    },
+  });
+}
+
+function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      ...extraHeaders,
+    },
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const method = request.method.toUpperCase();
+
+    console.log(
+      JSON.stringify({
+        message: "incoming_request",
+        method,
+        path: pathname,
+      }),
+    );
+
+    try {
+      // 1. Bundled UI Styles, Client Scripts & Manifest
+      if (method === "GET" && pathname === "/assets/styles.css") {
+        return new Response(APP_CSS, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/css; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+      if (method === "GET" && pathname === "/assets/studio.js") {
+        return new Response(STUDIO_CLIENT_JS, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/javascript; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+      if (method === "GET" && pathname === "/assets/portal.js") {
+        return new Response(PORTAL_CLIENT_JS, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/javascript; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+      if (method === "GET" && pathname === "/monday-app-manifest.json") {
+        return jsonResponse(mondayManifest, 200);
+      }
+      if (method === "GET" && pathname === "/api/v1/health") {
+        return jsonResponse({
+          ok: true,
+          service: "clearintake-monday",
+          appName: env.APP_NAME,
+          durableObject: "IntakePortalDO",
+          aiModel: env.WORKERS_AI_MODEL,
+        });
+      }
+
+      // 2. Surface 1 & Marketplace Compliance Pages
+      if (method === "GET" && pathname === "/") {
+        return htmlResponse(renderStudioPage({ isBoardView: false }));
+      }
+      if (method === "GET" && pathname === "/board-view") {
+        return htmlResponse(renderStudioPage({ isBoardView: true }));
+      }
+      if (method === "GET" && pathname === "/how-to-use") {
+        return htmlResponse(renderHowToUsePage());
+      }
+      if (method === "GET" && pathname === "/privacy") {
+        return htmlResponse(renderPrivacyPage());
+      }
+      if (method === "GET" && pathname === "/terms") {
+        return htmlResponse(renderTermsPage());
+      }
+      if (method === "GET" && pathname === "/support") {
+        return htmlResponse(renderSupportPage());
+      }
+
+      // 3. Surface 2 — External Client Conversational AI Intake Portal (/p/:portalToken)
+      if (method === "GET" && pathname.startsWith("/p/")) {
+        const token = decodeURIComponent(pathname.slice(3));
+        const routed = parsePortalTokenRouting(token);
+        if (!routed) {
+          return htmlResponse(renderInvalidPortalPage(), 404);
+        }
+        const stub = getWorkspaceStub(env, routed.workspaceId);
+        const portal = await stub.getPortalByToken(token);
+        if (!portal) {
+          return htmlResponse(renderInvalidPortalPage(), 404);
+        }
+        return htmlResponse(renderClientPortalPage(portal));
+      }
+
+      // 4. Demo Templates & Workspace Overview APIs
+      if (method === "GET" && pathname === "/api/v1/demo-templates") {
+        return jsonResponse({ ok: true, templates: DEMO_TEMPLATES });
+      }
+
+      const wsOverviewMatch = /^\/api\/v1\/workspace\/([^/]+)\/overview$/.exec(pathname);
+      if (method === "GET" && wsOverviewMatch) {
+        const workspaceId = sanitizeWorkspaceId(decodeURIComponent(wsOverviewMatch[1]!));
+        const stub = getWorkspaceStub(env, workspaceId);
+        const overview = await stub.getWorkspaceOverview(workspaceId);
+        return jsonResponse({ ok: true, ...overview });
+      }
+
+      const wsCapMatch = /^\/api\/v1\/workspace\/([^/]+)\/token-cap$/.exec(pathname);
+      if (method === "POST" && wsCapMatch) {
+        const workspaceId = sanitizeWorkspaceId(decodeURIComponent(wsCapMatch[1]!));
+        const body = await readBoundedJson(request);
+        const monthlyTokenCap =
+          typeof body.monthlyTokenCap === "number" ? body.monthlyTokenCap : Number(body.monthlyTokenCap);
+        if (!Number.isFinite(monthlyTokenCap) || monthlyTokenCap < 0) {
+          return jsonResponse({ ok: false, error: "Provide a valid non-negative monthlyTokenCap number." }, 400);
+        }
+        const simulatedTokensUsed =
+          typeof body.simulatedTokensUsed === "number" ? body.simulatedTokensUsed : undefined;
+        const stub = getWorkspaceStub(env, workspaceId);
+        const tokenBudget = await stub.setMonthlyTokenCap({
+          workspaceId,
+          monthlyTokenCap,
+          simulatedTokensUsed,
+        });
+        return jsonResponse({ ok: true, tokenBudget });
+      }
+
+      // 5. Plain-English Checklist -> Deterministic Verification Spec Compiler
+      if (method === "POST" && pathname === "/api/v1/compile-template") {
+        const body = await readBoundedJson(request);
+        const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+        if (prompt.length < 10) {
+          return jsonResponse(
+            {
+              ok: false,
+              error:
+                "Checklist description is too brief — write at least 10 characters describing required documents, date coverage, or Tax IDs.",
+            },
+            400,
+          );
+        }
+        const workspaceId = sanitizeWorkspaceId(body.workspaceId);
+        const name = typeof body.name === "string" ? body.name.trim() : undefined;
+        const save = body.save !== false;
+        const forceDeterministic = body.forceDeterministic === true;
+
+        const stub = getWorkspaceStub(env, workspaceId);
+        const result = await stub.compileAndSaveTemplate({
+          workspaceId,
+          prompt,
+          name,
+          save,
+          forceDeterministic,
+        });
+        return jsonResponse({ ok: true, ...result });
+      }
+
+      // 6. Create Signed External Client Portal Link
+      if (method === "POST" && pathname === "/api/v1/portals") {
+        const body = await readBoundedJson(request);
+        const workspaceId = sanitizeWorkspaceId(body.workspaceId);
+        const templateId =
+          typeof body.templateId === "string" && body.templateId.trim()
+            ? body.templateId.trim()
+            : "tpl_demo_accounting_tax_bank";
+        const clientEntityName =
+          typeof body.clientEntityName === "string" ? body.clientEntityName.trim() : "";
+        const clientName =
+          typeof body.clientName === "string" && body.clientName.trim()
+            ? body.clientName.trim()
+            : clientEntityName;
+
+        if (clientEntityName.length < 2) {
+          return jsonResponse(
+            {
+              ok: false,
+              error:
+                "Provide clientEntityName (at least 2 characters) so ClearIntake can verify entity name consistency across uploads.",
+            },
+            400,
+          );
+        }
+
+        const stub = getWorkspaceStub(env, workspaceId);
+        const portal = await stub.createPortal({
+          workspaceId,
+          templateId,
+          clientName,
+          clientEmail: typeof body.clientEmail === "string" ? body.clientEmail : undefined,
+          clientEntityName,
+          mondayBoardId: typeof body.mondayBoardId === "string" ? body.mondayBoardId : undefined,
+          mondayItemId: typeof body.mondayItemId === "string" ? body.mondayItemId : undefined,
+          expiresInDays: typeof body.expiresInDays === "number" ? body.expiresInDays : undefined,
+        });
+        return jsonResponse({ ok: true, portal }, 201);
+      }
+
+      // 7. Polar.sh / Dodo / monday.com MoR Entitlements & Billing Webhook
+      if (method === "POST" && pathname === "/api/v1/entitlements") {
+        const body = await readBoundedJson(request);
+        const workspaceId = sanitizeWorkspaceId(body.workspaceId);
+        const validTiers = new Set<PlanTier>(["free", "pro_monday_mor", "pro_polar", "pro_dodo"]);
+        const planTier: PlanTier =
+          typeof body.planTier === "string" && validTiers.has(body.planTier as PlanTier)
+            ? (body.planTier as PlanTier)
+            : "free";
+        const rawProvider = typeof body.billingProvider === "string" ? body.billingProvider : "none";
+        const billingProvider =
+          rawProvider === "monday_mor" || rawProvider === "polar" || rawProvider === "dodo"
+            ? rawProvider
+            : "none";
+
+        const stub = getWorkspaceStub(env, workspaceId);
+        const entitlement = await stub.updateWorkspaceEntitlement({
+          workspaceId,
+          planTier,
+          billingProvider,
+          billingSubscriptionId:
+            typeof body.billingSubscriptionId === "string" ? body.billingSubscriptionId : undefined,
+          monthlyTokenCap: typeof body.monthlyTokenCap === "number" ? body.monthlyTokenCap : undefined,
+          webhookUrl: typeof body.webhookUrl === "string" ? body.webhookUrl : undefined,
+          mondayBoardId: typeof body.mondayBoardId === "string" ? body.mondayBoardId : undefined,
+        });
+        return jsonResponse({ ok: true, entitlement });
+      }
+
+      if (method === "POST" && pathname === "/api/v1/webhooks/billing") {
+        const rawText = await readBoundedBodyText(request);
+        const webhookSecretVal: unknown = Reflect.get(env, "BILLING_WEBHOOK_SECRET");
+        const webhookSecret =
+          typeof webhookSecretVal === "string" && webhookSecretVal.trim()
+            ? webhookSecretVal.trim()
+            : undefined;
+
+        if (webhookSecret) {
+          const sigHeader =
+            request.headers.get("x-webhook-signature") ||
+            request.headers.get("webhook-signature") ||
+            "";
+          const verified = await verifyHmacSha256Hex(webhookSecret, rawText, sigHeader);
+          if (!verified) {
+            return jsonResponse({ ok: false, error: "Billing webhook HMAC signature verification failed." }, 401);
+          }
+        }
+
+        const payload = (rawText ? JSON.parse(rawText) : {}) as Record<string, unknown>;
+        const workspaceId = sanitizeWorkspaceId(payload.workspaceId);
+        const providerRaw = typeof payload.provider === "string" ? payload.provider : "polar";
+        const billingProvider =
+          providerRaw === "dodo"
+            ? "dodo"
+            : providerRaw === "monday_mor"
+              ? "monday_mor"
+              : "polar";
+        const active = payload.status !== "canceled" && payload.status !== "revoked";
+        const planTier: PlanTier = !active
+          ? "free"
+          : billingProvider === "dodo"
+            ? "pro_dodo"
+            : billingProvider === "monday_mor"
+              ? "pro_monday_mor"
+              : "pro_polar";
+
+        const stub = getWorkspaceStub(env, workspaceId);
+        const entitlement = await stub.updateWorkspaceEntitlement({
+          workspaceId,
+          planTier,
+          billingProvider: active ? billingProvider : "none",
+          billingSubscriptionId:
+            typeof payload.subscriptionId === "string" ? payload.subscriptionId : null,
+        });
+        return jsonResponse({ ok: true, entitlement });
+      }
+
+      // 8. External Client Portal Interactive APIs (/api/v1/portal/:token/*)
+      const portalApiMatch = /^\/api\/v1\/portal\/([^/]+)(?:\/(upload|chat|exception|finalize|packet))?$/.exec(
+        pathname,
+      );
+      if (portalApiMatch) {
+        const token = decodeURIComponent(portalApiMatch[1]!);
+        const action = portalApiMatch[2] ?? "inspect";
+        const routed = parsePortalTokenRouting(token);
+        if (!routed) {
+          return jsonResponse(
+            { ok: false, error: "Client portal token format or cryptographic signature is invalid." },
+            404,
+          );
+        }
+        const stub = getWorkspaceStub(env, routed.workspaceId);
+
+        if (method === "GET" && action === "inspect") {
+          const portal = await stub.getPortalByToken(token);
+          if (!portal) {
+            return jsonResponse({ ok: false, error: "Client portal link is expired, revoked, or invalid." }, 404);
+          }
+          return jsonResponse({ ok: true, portal });
+        }
+
+        if (method === "GET" && action === "packet") {
+          const portal = await stub.getPortalByToken(token);
+          if (!portal) {
+            return jsonResponse({ ok: false, error: "Client portal link is expired, revoked, or invalid." }, 404);
+          }
+          if (!portal.packet) {
+            return jsonResponse(
+              {
+                ok: false,
+                error: "Structured packet has not been finalized yet — verify or log exceptions for all required slots first.",
+              },
+              409,
+            );
+          }
+          return jsonResponse(portal.packet, 200, {
+            "Content-Disposition": `attachment; filename="${portal.packet.packetId}.json"`,
+          });
+        }
+
+        if (method === "POST" && action === "upload") {
+          let slotId = "";
+          let filename = "document.txt";
+          let contentText = "";
+          let forceDeterministic = false;
+
+          const ct = request.headers.get("content-type") || "";
+          if (ct.includes("multipart/form-data")) {
+            const form = await request.formData();
+            slotId = String(form.get("slotId") ?? "").trim();
+            const fileField = form.get("file");
+            if (fileField instanceof File) {
+              if (fileField.size > MAX_BODY_BYTES) {
+                throw new PayloadTooLargeError(MAX_BODY_BYTES);
+              }
+              filename = fileField.name || filename;
+              contentText = await fileField.text();
+            } else {
+              filename = String(form.get("filename") ?? filename).trim();
+              contentText = String(form.get("contentText") ?? "");
+            }
+          } else {
+            const body = await readBoundedJson(request);
+            slotId = typeof body.slotId === "string" ? body.slotId.trim() : "";
+            filename = typeof body.filename === "string" && body.filename.trim() ? body.filename.trim() : filename;
+            contentText = typeof body.contentText === "string" ? body.contentText : "";
+            forceDeterministic = body.forceDeterministic === true;
+          }
+
+          if (!slotId) {
+            return jsonResponse({ ok: false, error: "Specify slotId for the document being verified." }, 400);
+          }
+          const result = await stub.uploadDocumentByToken({
+            token,
+            slotId,
+            filename,
+            contentText,
+            forceDeterministic,
+          });
+          return jsonResponse({ ok: true, ...result });
+        }
+
+        if (method === "POST" && action === "chat") {
+          const body = await readBoundedJson(request);
+          const message = typeof body.message === "string" ? body.message : "";
+          const logExceptionSlotId =
+            typeof body.logExceptionSlotId === "string" ? body.logExceptionSlotId : undefined;
+          const forceDeterministic = body.forceDeterministic === true;
+
+          const result = await stub.chatWithAssistantByToken({
+            token,
+            message,
+            logExceptionSlotId,
+            forceDeterministic,
+          });
+          return jsonResponse({ ok: true, ...result });
+        }
+
+        if (method === "POST" && action === "exception") {
+          const body = await readBoundedJson(request);
+          const slotId = typeof body.slotId === "string" ? body.slotId.trim() : "";
+          const reason = typeof body.reason === "string" ? body.reason : "";
+          const reportedBy = typeof body.reportedBy === "string" ? body.reportedBy : undefined;
+          if (!slotId) {
+            return jsonResponse({ ok: false, error: "Specify slotId when logging an exception explanation." }, 400);
+          }
+          const result = await stub.logSlotExceptionByToken({
+            token,
+            slotId,
+            reason,
+            reportedBy,
+          });
+          return jsonResponse({ ok: true, ...result });
+        }
+
+        if (method === "POST" && action === "finalize") {
+          const body = await readBoundedJson(request);
+          const mondayApiTokenOverride =
+            typeof body.mondayApiToken === "string" ? body.mondayApiToken : undefined;
+          const result = await stub.finalizePortalByToken({
+            token,
+            mondayApiTokenOverride,
+          });
+          return jsonResponse({ ok: true, ...result });
+        }
+      }
+
+      return jsonResponse(
+        {
+          ok: false,
+          error: `Route '${method} ${pathname}' does not exist on ClearIntake.`,
+        },
+        404,
+      );
+    } catch (err) {
+      const status =
+        err instanceof PayloadTooLargeError
+          ? 413
+          : err instanceof Error && /invalid|expired|revoked/i.test(err.message)
+            ? 404
+            : err instanceof Error && /Cannot finalize yet/i.test(err.message)
+              ? 409
+              : 400;
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(
+        JSON.stringify({
+          message: "request_failed",
+          method,
+          path: pathname,
+          status,
+          error: message,
+        }),
+      );
+      return jsonResponse({ ok: false, error: message }, status);
+    }
+  },
+} satisfies ExportedHandler<Env>;

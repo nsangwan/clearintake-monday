@@ -1,0 +1,37 @@
+{
+  "app_name": "ClearIntake — AI Client Document Verification Portal",
+  "slug": "clearintake-monday",
+  "version": "1.0.0",
+  "description": "Compile plain-English KYC, tax, and onboarding checklists into deterministic verification portals. Catch missing statement months, invalid PAN/GSTIN/EIN/VAT/IBAN checksums, and entity mismatches before syncing verified fields into monday.com columns.",
+  "permissions": [
+    "boards:read",
+    "boards:write",
+    "updates:write",
+    "me:read",
+    "account:read"
+  ],
+  "features": [
+    {
+      "type": "BoardView",
+      "name": "ClearIntake Verification Studio",
+      "url": "https://clearintake-monday.nitin-sngwn.workers.dev/board-view",
+      "supported_modes": ["light", "dark"]
+    },
+    {
+      "type": "ItemView",
+      "name": "ClearIntake Client Dossier & Portal Link",
+      "url": "https://clearintake-monday.nitin-sngwn.workers.dev/board-view",
+      "supported_modes": ["light", "dark"]
+    }
+  ],
+  "compliance_urls": {
+    "how_to_use": "https://clearintake-monday.nitin-sngwn.workers.dev/how-to-use",
+    "privacy_policy": "https://clearintake-monday.nitin-sngwn.workers.dev/privacy",
+    "terms_of_service": "https://clearintake-monday.nitin-sngwn.workers.dev/terms",
+    "support": "https://clearintake-monday.nitin-sngwn.workers.dev/support"
+  },
+  "monetization": {
+    "monday_mor_supported": true,
+    "standalone_billing_providers": ["polar", "dodo"]
+  }
+}
