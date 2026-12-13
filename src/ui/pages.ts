@@ -63,6 +63,7 @@ function renderShell(params: {
     ${params.bodyHtml}
   </main>
   ${params.scriptUrl ? `<script src="${params.scriptUrl}" defer></script>` : ""}
+  <script defer src="https://ops.preps.in/beacon.js" data-app="clearintake-monday"></script>
 </body>
 </html>`;
 }

@@ -1,13 +1,20 @@
 import mondayManifest from "../monday-app-manifest.json";
 import { parsePortalTokenRouting, verifyHmacSha256Hex } from "./crypto";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
+import {
+  buildMcpRegistryManifest,
+  handleMcpGetDiscovery,
+  handleMcpPostJsonRpc,
+} from "./mcp";
 import { IntakePortalDO } from "./portalDo";
+import { emitOpsTelemetry, reportUnhandledWorkerError } from "./telemetry";
 import { DEMO_TEMPLATES } from "./templates";
 import type { PlanTier } from "./types";
 import {
   buildLlmsTxt,
   buildRobotsTxt,
   buildSitemapXml,
+  CLEARINTAKE_INDEXNOW_KEY,
 } from "./ui/marketplace";
 import {
   renderClientPortalPage,
@@ -86,12 +93,35 @@ function getWorkspaceStub(env: Env, workspaceId: string): DurableObjectStub<Inta
   return env.INTAKE_PORTAL_DO.getByName(workspaceId);
 }
 
+const MCP_CORS_HEADERS: Readonly<Record<string, string>> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Authorization, X-API-Key, X-Workspace-Id, Mcp-Session-Id",
+};
+
+function withCors(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(MCP_CORS_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
+  if (!headers.has("X-Content-Type-Options")) {
+    headers.set("X-Content-Type-Options", "nosniff");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function htmlResponse(html: string, status = 200): Response {
   return new Response(html, {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "frame-ancestors 'self' https://*.monday.com https://monday.com;",
+      "Content-Security-Policy":
+        "frame-ancestors 'self' https://*.monday.com https://monday.com; script-src 'self' 'unsafe-inline' https://ops.preps.in https://*.monday.com; connect-src 'self' https://ops.preps.in https://api.monday.com https://*.monday.com;",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
     },
@@ -109,21 +139,71 @@ function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string,
   });
 }
 
+function isExpectedClientError(err: unknown): boolean {
+  if (err instanceof PayloadTooLargeError || err instanceof SyntaxError) {
+    return true;
+  }
+  if (
+    err instanceof TypeError ||
+    err instanceof ReferenceError ||
+    err instanceof RangeError ||
+    err instanceof URIError
+  ) {
+    return false;
+  }
+  if (!(err instanceof Error)) {
+    return false;
+  }
+  return /invalid|expired|revoked|Cannot finalize yet|Expected a JSON object body|Workspace identifier must be|was not found in workspace|does not exist on this checklist|Provide a specific exception explanation|Enter a question or exception explanation/i.test(
+    err.message,
+  );
+}
+
 export default {
-  async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
-    const url = new URL(request.url);
-    const { pathname } = url;
-    const method = request.method.toUpperCase();
-
-    console.log(
-      JSON.stringify({
-        message: "incoming_request",
-        method,
-        path: pathname,
-      }),
-    );
-
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
+      const url = new URL(request.url);
+      const { pathname } = url;
+      const method = request.method.toUpperCase();
+
+      if (method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
+      }
+
+      console.log(
+        JSON.stringify({
+          message: "incoming_request",
+          method,
+          path: pathname,
+        }),
+      );
+
+      try {
+        // 0. Streamable HTTP MCP Server (/mcp) & Discovery (/.well-known/mcp.json, IndexNow)
+        if (
+          method === "GET" &&
+          (pathname === "/.well-known/mcp.json" || pathname === "/mcp.json")
+        ) {
+          return withCors(Response.json(buildMcpRegistryManifest(url.origin)));
+        }
+        if (pathname === "/mcp") {
+          if (method === "GET") {
+            return withCors(handleMcpGetDiscovery(url.origin));
+          }
+          if (method === "POST") {
+            return withCors(await handleMcpPostJsonRpc(request, ctx));
+          }
+        }
+        if (method === "GET" && pathname === `/${CLEARINTAKE_INDEXNOW_KEY}.txt`) {
+          return new Response(CLEARINTAKE_INDEXNOW_KEY, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "Cache-Control": "public, max-age=3600",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
       // 1. Bundled UI Styles, Client Scripts & Manifest
       if (method === "GET" && pathname === "/assets/styles.css") {
         return new Response(APP_CSS, {
@@ -299,6 +379,13 @@ export default {
           save,
           forceDeterministic,
         });
+        emitOpsTelemetry(request, ctx, {
+          kind: "funnel",
+          route: "/api/v1/compile-template",
+          stage: "real_run",
+          context: `slots:${result.template.slots.length}`,
+          isBot: false,
+        });
         return jsonResponse({ ok: true, ...result });
       }
 
@@ -368,6 +455,15 @@ export default {
           webhookUrl: typeof body.webhookUrl === "string" ? body.webhookUrl : undefined,
           mondayBoardId: typeof body.mondayBoardId === "string" ? body.mondayBoardId : undefined,
         });
+        if (planTier !== "free") {
+          emitOpsTelemetry(request, ctx, {
+            kind: "funnel",
+            route: "/api/v1/entitlements",
+            stage: "checkout_paid",
+            context: `${billingProvider}:${planTier}`,
+            isBot: false,
+          });
+        }
         return jsonResponse({ ok: true, entitlement });
       }
 
@@ -416,6 +512,15 @@ export default {
           billingSubscriptionId:
             typeof payload.subscriptionId === "string" ? payload.subscriptionId : null,
         });
+        if (active && planTier !== "free") {
+          emitOpsTelemetry(request, ctx, {
+            kind: "funnel",
+            route: "/api/v1/webhooks/billing",
+            stage: "checkout_paid",
+            context: `${billingProvider}:${planTier}`,
+            isBot: false,
+          });
+        }
         return jsonResponse({ ok: true, entitlement });
       }
 
@@ -501,6 +606,24 @@ export default {
             contentText,
             forceDeterministic,
           });
+          emitOpsTelemetry(request, ctx, {
+            kind: "funnel",
+            route: "/api/v1/portal/:token/upload",
+            stage: "real_run",
+            context: `slot:${slotId}:${result.uploadedDocument.verificationStatus}`,
+            isBot: false,
+          });
+          for (const check of result.uploadedDocument.checks) {
+            if (!check.passed) {
+              emitOpsTelemetry(request, ctx, {
+                kind: "friction",
+                route: "/api/v1/portal/:token/upload",
+                category: "verifier_fail",
+                rule: `${check.check}:${slotId}`,
+                message: check.summary,
+              });
+            }
+          }
           return jsonResponse({ ok: true, ...result });
         }
 
@@ -545,6 +668,13 @@ export default {
             token,
             mondayApiTokenOverride,
           });
+          emitOpsTelemetry(request, ctx, {
+            kind: "funnel",
+            route: "/api/v1/portal/:token/finalize",
+            stage: "real_run",
+            context: "packet_finalized",
+            isBot: false,
+          });
           return jsonResponse({ ok: true, ...result });
         }
       }
@@ -556,26 +686,37 @@ export default {
         },
         404,
       );
-    } catch (err) {
-      const status =
-        err instanceof PayloadTooLargeError
-          ? 413
-          : err instanceof Error && /invalid|expired|revoked/i.test(err.message)
-            ? 404
-            : err instanceof Error && /Cannot finalize yet/i.test(err.message)
-              ? 409
-              : 400;
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(
-        JSON.stringify({
-          message: "request_failed",
-          method,
-          path: pathname,
-          status,
-          error: message,
-        }),
-      );
-      return jsonResponse({ ok: false, error: message }, status);
+      } catch (err) {
+        const expected = isExpectedClientError(err);
+        const status =
+          err instanceof PayloadTooLargeError
+            ? 413
+            : err instanceof Error && /invalid|expired|revoked/i.test(err.message)
+              ? 404
+              : err instanceof Error && /Cannot finalize yet/i.test(err.message)
+                ? 409
+                : expected
+                  ? 400
+                  : 500;
+        const message = err instanceof Error ? err.message : String(err);
+        if (status >= 500) {
+          reportUnhandledWorkerError(request, ctx, err, `${method} ${pathname}`);
+        }
+        console.error(
+          JSON.stringify({
+            message: "request_failed",
+            method,
+            path: pathname,
+            status,
+            error: message,
+          }),
+        );
+        return jsonResponse({ ok: false, error: message }, status);
+      }
+    } catch (fatalErr) {
+      reportUnhandledWorkerError(request, ctx, fatalErr, "top_level_fetch");
+      const message = fatalErr instanceof Error ? fatalErr.message : "Internal server error.";
+      return jsonResponse({ ok: false, error: message }, 500);
     }
   },
 } satisfies ExportedHandler<Env>;

@@ -6,6 +6,7 @@
 
 export const CLEARINTAKE_BASE_URL = "https://clearintake.preps.in";
 export const CLEARINTAKE_APP_ID = "13051715";
+export const CLEARINTAKE_INDEXNOW_KEY = "c1ea41a7e13051715f4c704e9a1b2c3d";
 export const SUPPORT_EMAIL = "hello@preps.in";
 
 export function renderMondayPricingBodyHtml(): string {
@@ -286,6 +287,7 @@ export function buildSitemapXml(): string {
     "/terms",
     "/support",
     "/llms.txt",
+    "/.well-known/mcp.json",
   ];
   const urls = paths
     .map(
@@ -311,6 +313,13 @@ export function buildLlmsTxt(): string {
 - **Privacy Policy:** ${CLEARINTAKE_BASE_URL}/privacy
 - **Terms of Service:** ${CLEARINTAKE_BASE_URL}/terms
 - **Support Contact:** ${SUPPORT_EMAIL}
+
+## Streamable HTTP MCP Server (Claude Desktop, Cursor, Windsurf, AI Agents)
+- **MCP Endpoint:** ${CLEARINTAKE_BASE_URL}/mcp (\`POST\` JSON-RPC 2.0 \`initialize\`, \`tools/list\`, \`tools/call\`; \`GET\` discovery; CORS \`*\`)
+- **MCP Registry Manifest:** ${CLEARINTAKE_BASE_URL}/.well-known/mcp.json (Official MCP Registry: \`io.github.nsangwan/clearintake\`)
+- **Tools Exposed:**
+  1. \`verify_business_identifiers\` — Deterministically validates Indian \`GSTIN\` (Mod-36 check digit + state code), Indian \`PAN\`, US \`EIN\`, EU/UK \`VAT\` country syntax & checksums, and international \`IBAN\` (ISO-7064 Mod-97 checksum).
+  2. \`verify_statement_month_coverage\` — Deterministically checks whether an array of bank/financial statement date ranges covers a required contiguous N-month window with zero missing gaps.
 
 ## Architecture & Security Highlights
 - **AI Compiler + Deterministic Verifier:** Uses Cloudflare Workers AI (\`@cf/meta/llama-3.3-70b-instruct-fp8-fast\`) within a hard per-workspace monthly token cap (0 monday.com AI credits consumed) to compile typed JSON slot specs (zero \`eval()\`).

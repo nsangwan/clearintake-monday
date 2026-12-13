@@ -1,0 +1,744 @@
+import { emitOpsTelemetry } from "./telemetry";
+import type { TaxIdType } from "./types";
+import { CLEARINTAKE_BASE_URL, SUPPORT_EMAIL } from "./ui/marketplace";
+import {
+  computeGstinCheckChar,
+  expandMonthRange,
+  extractAndValidateTaxIds,
+  extractCoveredMonths,
+  formatYearMonth,
+  parseYearMonth,
+  summarizeCoveredMonths,
+  type TaxIdValidationResult,
+  validateEIN,
+  validateGSTIN,
+  validateIBAN,
+  validatePAN,
+  validateVAT,
+  verifyMonthCoverage,
+} from "./validators";
+
+export const MCP_PROTOCOL_VERSION = "2025-03-26";
+export const MCP_SERVER_NAME = "clearintake-monday";
+export const MCP_SERVER_VERSION = "1.0.0";
+
+const PAN_HOLDER_CATEGORIES: Record<string, string> = {
+  P: "Individual",
+  C: "Company",
+  H: "Hindu Undivided Family (HUF)",
+  F: "Firm / Limited Liability Partnership",
+  A: "Association of Persons (AOP)",
+  T: "Trust",
+  B: "Body of Individuals (BOI)",
+  L: "Local Authority",
+  J: "Artificial Juridical Person",
+  G: "Government Agency",
+  K: "Krish (Special Trust)",
+};
+
+const IBAN_EXPECTED_LENGTHS: Record<string, number> = {
+  AE: 23, AT: 20, BE: 16, BG: 22, CH: 21, CY: 28, CZ: 24, DE: 22,
+  DK: 18, EE: 20, ES: 24, FI: 18, FR: 27, GB: 22, GI: 23, GR: 27,
+  HR: 21, HU: 28, IE: 22, IL: 23, IS: 26, IT: 27, LI: 21, LT: 20,
+  LU: 20, LV: 21, MC: 27, MT: 31, NL: 18, NO: 15, PL: 28, PT: 25,
+  RO: 24, SA: 24, SE: 24, SI: 19, SK: 24, TR: 26,
+};
+
+export const MCP_TOOLS_CATALOG = [
+  {
+    name: "verify_business_identifiers",
+    description:
+      "Deterministically validates Indian GSTIN (Mod-36 check digit + state code + embedded PAN), Indian PAN, US IRS EIN campus prefix, EU/UK VAT country syntax & Mod-97/Luhn checksums, and international IBAN (ISO-7064 Mod-97-10 checksum), returning structured pass/fail results and parsed fields.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        identifier: {
+          type: "string",
+          description:
+            "Single tax or banking identifier to validate (e.g. '27AABCU9603R1ZM', 'AABCU9603R', '12-3456789', 'DE123456789', 'DE89370400440532013000').",
+        },
+        type: {
+          type: "string",
+          enum: ["AUTO", "GSTIN", "PAN", "EIN", "VAT", "IBAN"],
+          default: "AUTO",
+          description:
+            "Expected identifier type for 'identifier', or 'AUTO' to deterministically detect GSTIN, PAN, EIN, VAT, or IBAN.",
+        },
+        identifiers: {
+          type: "array",
+          description:
+            "Batch of identifiers to validate in one call. Items may be raw strings or { value, type } objects.",
+          items: {
+            oneOf: [
+              { type: "string" },
+              {
+                type: "object",
+                properties: {
+                  value: { type: "string" },
+                  type: {
+                    type: "string",
+                    enum: ["AUTO", "GSTIN", "PAN", "EIN", "VAT", "IBAN"],
+                  },
+                },
+                required: ["value"],
+              },
+            ],
+          },
+        },
+        documentText: {
+          type: "string",
+          description:
+            "Optional raw certificate, invoice, or onboarding text to scan and deterministically verify all embedded GSTIN, PAN, EIN, VAT, and IBAN candidates.",
+        },
+        allowedTypes: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: ["GSTIN", "PAN", "EIN", "VAT", "IBAN"],
+          },
+          description: "Optional filter restricting which identifier types are accepted when scanning documentText.",
+        },
+      },
+    },
+  },
+  {
+    name: "verify_statement_month_coverage",
+    description:
+      "Deterministically checks whether an array of bank or financial statement date ranges (or statement headers/texts) covers a required contiguous N-month window with zero missing calendar gaps.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        statements: {
+          type: "array",
+          description:
+            "Array of statement ranges or texts, e.g. [{ startDate: '2026-04-01', endDate: '2026-06-30', label: 'Q1 Statement' }] or ['2026-04 to 2026-06', '2026-08 to 2026-09'].",
+          items: {
+            oneOf: [
+              { type: "string" },
+              {
+                type: "object",
+                properties: {
+                  label: { type: "string" },
+                  startDate: { type: "string", description: "ISO YYYY-MM-DD or YYYY-MM start date." },
+                  endDate: { type: "string", description: "ISO YYYY-MM-DD or YYYY-MM end date." },
+                  startMonth: { type: "string", description: "YYYY-MM start month." },
+                  endMonth: { type: "string", description: "YYYY-MM end month." },
+                  text: { type: "string", description: "Raw statement text or period header." },
+                },
+              },
+            ],
+          },
+        },
+        requiredStartMonth: {
+          type: "string",
+          description: "Start of required contiguous window in YYYY-MM (or YYYY-MM-DD) format, e.g. '2026-04'.",
+        },
+        requiredEndMonth: {
+          type: "string",
+          description: "End of required contiguous window in YYYY-MM (or YYYY-MM-DD) format, e.g. '2026-09'.",
+        },
+        requiredMonthsCount: {
+          type: "integer",
+          minimum: 1,
+          maximum: 120,
+          description:
+            "Number of contiguous months required (e.g. 6). Combines with requiredStartMonth (forward) or requiredEndMonth (backward).",
+        },
+        requiredMonths: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional explicit list of required YYYY-MM months.",
+        },
+      },
+      required: ["statements"],
+    },
+  },
+] as const;
+
+export interface ParsedIdentifierVerification {
+  input: string;
+  detectedType: TaxIdType | "UNKNOWN";
+  valid: boolean;
+  normalized: string;
+  reason: string;
+  parsedFields: Record<string, string | number | boolean | null>;
+}
+
+function enrichTaxValidation(
+  rawInput: string,
+  res: TaxIdValidationResult,
+): ParsedIdentifierVerification {
+  const norm = res.normalized;
+  let parsedFields: Record<string, string | number | boolean | null> = {};
+
+  if (res.type === "GSTIN") {
+    const hasLength = norm.length === 15;
+    const stateCode = norm.length >= 2 ? norm.slice(0, 2) : null;
+    const embeddedPan = norm.length >= 12 ? norm.slice(2, 12) : null;
+    const holderCode = embeddedPan && embeddedPan.length >= 4 ? embeddedPan[3]! : null;
+    let expectedCheck: string | null = null;
+    if (hasLength && /^[0-9A-Z]{15}$/.test(norm)) {
+      try {
+        expectedCheck = computeGstinCheckChar(norm.slice(0, 14));
+      } catch {
+        expectedCheck = null;
+      }
+    }
+    parsedFields = {
+      countryCode: "IN",
+      stateCode,
+      embeddedPan,
+      holderTypeCode: holderCode,
+      holderCategory: holderCode ? (PAN_HOLDER_CATEGORIES[holderCode] ?? null) : null,
+      entityRegistrationNumber: hasLength ? norm[12]! : null,
+      defaultZChar: hasLength ? norm[13]! : null,
+      actualCheckDigit: hasLength ? norm[14]! : null,
+      expectedCheckDigit: expectedCheck,
+      checksumAlgorithm: "ISO-7064-Mod-36",
+    };
+  } else if (res.type === "PAN") {
+    const holderCode = norm.length >= 4 ? norm[3]! : null;
+    parsedFields = {
+      countryCode: "IN",
+      holderTypeCode: holderCode,
+      holderCategory: holderCode ? (PAN_HOLDER_CATEGORIES[holderCode] ?? null) : null,
+      nameOrSurnameInitial: norm.length >= 5 ? norm[4]! : null,
+      serialDigits: norm.length >= 9 ? norm.slice(5, 9) : null,
+      alphabeticCheckChar: norm.length === 10 ? norm[9]! : null,
+    };
+  } else if (res.type === "EIN") {
+    const digits = rawInput.trim().replace(/[\s-]/g, "");
+    parsedFields = {
+      countryCode: "US",
+      irsCampusPrefix: digits.length >= 2 ? digits.slice(0, 2) : null,
+      serialDigits: digits.length === 9 ? digits.slice(2) : null,
+      formatted: res.valid ? norm : null,
+    };
+  } else if (res.type === "VAT") {
+    const cc = /^[A-Z]{2}/.test(norm) ? norm.slice(0, 2) : null;
+    const body = cc ? norm.slice(2) : null;
+    parsedFields = {
+      countryCode: cc,
+      registrationBody: body,
+      mathematicalChecksumApplied: cc === "BE" || cc === "FR" || cc === "IT",
+    };
+  } else if (res.type === "IBAN") {
+    const cc = /^[A-Z]{2}/.test(norm) ? norm.slice(0, 2) : null;
+    const checkDigits = norm.length >= 4 ? norm.slice(2, 4) : null;
+    const bban = norm.length > 4 ? norm.slice(4) : null;
+    parsedFields = {
+      countryCode: cc,
+      checkDigits,
+      bban,
+      actualLength: norm.length,
+      expectedLength: cc ? (IBAN_EXPECTED_LENGTHS[cc] ?? null) : null,
+      checksumAlgorithm: "ISO-7064-Mod-97-10",
+    };
+  }
+
+  return {
+    input: rawInput,
+    detectedType: res.type,
+    valid: res.valid,
+    normalized: res.normalized,
+    reason: res.reason,
+    parsedFields,
+  };
+}
+
+export function detectAndVerifySingleIdentifier(
+  rawInput: string,
+  requestedType = "AUTO",
+): ParsedIdentifierVerification {
+  const upperType = requestedType.trim().toUpperCase();
+  if (upperType === "GSTIN") return enrichTaxValidation(rawInput, validateGSTIN(rawInput));
+  if (upperType === "PAN") return enrichTaxValidation(rawInput, validatePAN(rawInput));
+  if (upperType === "EIN") return enrichTaxValidation(rawInput, validateEIN(rawInput));
+  if (upperType === "VAT") return enrichTaxValidation(rawInput, validateVAT(rawInput));
+  if (upperType === "IBAN") return enrichTaxValidation(rawInput, validateIBAN(rawInput));
+
+  const compact = rawInput.trim().toUpperCase().replace(/[\s.-]/g, "");
+  const digitsAndHyphenStripped = rawInput.trim().replace(/[\s-]/g, "");
+
+  // 1. 15-char Indian GSTIN (2 digits + 5 letters + 4 digits + ...)
+  if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$/.test(compact)) {
+    return enrichTaxValidation(rawInput, validateGSTIN(rawInput));
+  }
+  // 2. 10-char Indian PAN (5 letters + 4 digits + 1 letter)
+  if (/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(compact)) {
+    return enrichTaxValidation(rawInput, validatePAN(rawInput));
+  }
+  // 3. 9-digit US EIN
+  if (/^[0-9]{9}$/.test(digitsAndHyphenStripped)) {
+    return enrichTaxValidation(rawInput, validateEIN(rawInput));
+  }
+  // 4. IBAN (15–34 chars starting with 2 letters + 2 digits, or matching known IBAN country prefix with >=15 chars)
+  if (/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(compact)) {
+    return enrichTaxValidation(rawInput, validateIBAN(rawInput));
+  }
+  // 5. EU/UK VAT (8–14 chars starting with 2 country letters)
+  if (/^[A-Z]{2}[A-Z0-9]{6,12}$/.test(compact)) {
+    return enrichTaxValidation(rawInput, validateVAT(rawInput));
+  }
+
+  return {
+    input: rawInput,
+    detectedType: "UNKNOWN",
+    valid: false,
+    normalized: compact,
+    reason:
+      "Identifier did not match Indian GSTIN (15 chars), Indian PAN (10 chars), US EIN (9 digits), EU/UK VAT (8–14 chars), or ISO-13616 IBAN (15–34 chars).",
+    parsedFields: {},
+  };
+}
+
+function normalizeToYearMonth(raw: string): string | null {
+  const trimmed = raw.trim();
+  const ym = /^([0-9]{4})-(0[1-9]|1[0-2])(?:-[0-3][0-9])?$/.exec(trimmed);
+  if (ym) {
+    return `${ym[1]}-${ym[2]}`;
+  }
+  const extracted = extractCoveredMonths(trimmed);
+  return extracted.length > 0 ? extracted[0]! : null;
+}
+
+function shiftYearMonth(ym: string, deltaMonths: number): string | null {
+  const parsed = parseYearMonth(ym);
+  if (!parsed) return null;
+  const total = parsed.year * 12 + (parsed.month - 1) + deltaMonths;
+  const y = Math.floor(total / 12);
+  const m = ((total % 12) + 12) % 12 + 1;
+  return formatYearMonth(y, m);
+}
+
+export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
+  return {
+    schemaVersion: "1.0",
+    name: MCP_SERVER_NAME,
+    registryName: "io.github.nsangwan/clearintake",
+    displayName: "ClearIntake — Business Tax ID Checksums & Contiguous Statement Verifier",
+    description:
+      "Deterministic verification MCP server for Indian GSTIN (Mod-36), Indian PAN, US IRS EIN, EU/UK VAT, international IBAN (ISO-7064 Mod-97), and contiguous multi-month bank/financial statement date coverage.",
+    version: MCP_SERVER_VERSION,
+    protocolVersion: MCP_PROTOCOL_VERSION,
+    publisher: {
+      name: "PiStack",
+      url: origin,
+      supportEmail: SUPPORT_EMAIL,
+    },
+    homepage: origin,
+    documentationUrl: `${origin}/how-to-use`,
+    pricingUrl: `${origin}/pricing`,
+    llmsTxtUrl: `${origin}/llms.txt`,
+    transport: {
+      type: "streamable-http",
+      url: `${origin}/mcp`,
+      methods: ["GET", "POST", "OPTIONS"],
+      cors: "*",
+    },
+    capabilities: {
+      tools: {
+        listChanged: false,
+      },
+    },
+    tools: MCP_TOOLS_CATALOG,
+    clientConfig: {
+      mcpServers: {
+        clearintake: {
+          type: "http",
+          url: `${origin}/mcp`,
+        },
+      },
+    },
+  };
+}
+
+export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
+  return Response.json({
+    name: MCP_SERVER_NAME,
+    registryName: "io.github.nsangwan/clearintake",
+    version: MCP_SERVER_VERSION,
+    protocolVersion: MCP_PROTOCOL_VERSION,
+    transport: "streamable-http",
+    endpoint: `${origin}/mcp`,
+    manifestUrl: `${origin}/.well-known/mcp.json`,
+    tools: MCP_TOOLS_CATALOG,
+  });
+}
+
+export async function handleMcpPostJsonRpc(
+  request: Request,
+  ctx?: ExecutionContext,
+): Promise<Response> {
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Expected JSON-RPC object.");
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return Response.json(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "Parse error: invalid JSON body." },
+      },
+      { status: 400 },
+    );
+  }
+
+  const rpcId = body.id ?? null;
+  const method = typeof body.method === "string" ? body.method : "";
+
+  if (body.jsonrpc !== "2.0" || !method) {
+    return Response.json(
+      {
+        jsonrpc: "2.0",
+        id: rpcId,
+        error: { code: -32600, message: "Invalid Request: expected JSON-RPC 2.0 envelope." },
+      },
+      { status: 400 },
+    );
+  }
+
+  if (method === "initialize") {
+    return Response.json({
+      jsonrpc: "2.0",
+      id: rpcId,
+      result: {
+        protocolVersion: MCP_PROTOCOL_VERSION,
+        capabilities: {
+          tools: { listChanged: false },
+        },
+        serverInfo: {
+          name: MCP_SERVER_NAME,
+          version: MCP_SERVER_VERSION,
+        },
+        instructions:
+          "Use verify_business_identifiers for deterministic GSTIN (Mod-36), PAN, EIN, EU/UK VAT, and IBAN (Mod-97) checksum verification, and verify_statement_month_coverage to verify contiguous multi-month bank/financial statement coverage with zero gaps.",
+      },
+    });
+  }
+
+  if (method === "notifications/initialized") {
+    return new Response(null, { status: 202 });
+  }
+
+  if (method === "ping") {
+    return Response.json({ jsonrpc: "2.0", id: rpcId, result: {} });
+  }
+
+  if (method === "tools/list") {
+    return Response.json({
+      jsonrpc: "2.0",
+      id: rpcId,
+      result: {
+        tools: MCP_TOOLS_CATALOG,
+      },
+    });
+  }
+
+  if (method === "tools/call") {
+    const params =
+      body.params && typeof body.params === "object" && !Array.isArray(body.params)
+        ? (body.params as Record<string, unknown>)
+        : {};
+    const toolName = typeof params.name === "string" ? params.name : "";
+    const args =
+      params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
+        ? (params.arguments as Record<string, unknown>)
+        : {};
+
+    if (toolName === "verify_business_identifiers") {
+      emitOpsTelemetry(request, ctx, {
+        kind: "funnel",
+        route: "/mcp",
+        stage: "mcp_call",
+        context: "tool:verify_business_identifiers",
+        isBot: false,
+      });
+
+      const hasSingle = typeof args.identifier === "string" && args.identifier.trim().length > 0;
+      const hasBatch = Array.isArray(args.identifiers) && args.identifiers.length > 0;
+      const hasDocText = typeof args.documentText === "string" && args.documentText.trim().length > 0;
+
+      if (!hasSingle && !hasBatch && !hasDocText) {
+        return Response.json({
+          jsonrpc: "2.0",
+          id: rpcId,
+          error: {
+            code: -32602,
+            message:
+              "Invalid params: provide 'identifier', 'identifiers' array, or 'documentText' to verify.",
+          },
+        });
+      }
+
+      const results: ParsedIdentifierVerification[] = [];
+      const defaultType = typeof args.type === "string" ? args.type : "AUTO";
+
+      if (hasSingle) {
+        results.push(detectAndVerifySingleIdentifier(String(args.identifier), defaultType));
+      }
+
+      if (hasBatch) {
+        for (const item of args.identifiers as unknown[]) {
+          if (typeof item === "string" && item.trim()) {
+            results.push(detectAndVerifySingleIdentifier(item, defaultType));
+          } else if (item && typeof item === "object" && !Array.isArray(item)) {
+            const obj = item as Record<string, unknown>;
+            if (typeof obj.value === "string" && obj.value.trim()) {
+              const itemType = typeof obj.type === "string" ? obj.type : defaultType;
+              results.push(detectAndVerifySingleIdentifier(obj.value, itemType));
+            }
+          }
+        }
+      }
+
+      if (hasDocText) {
+        const validSet = new Set<TaxIdType>(["GSTIN", "PAN", "EIN", "VAT", "IBAN"]);
+        const allowedTypes = Array.isArray(args.allowedTypes)
+          ? (args.allowedTypes.filter(
+              (t): t is TaxIdType => typeof t === "string" && validSet.has(t as TaxIdType),
+            ))
+          : undefined;
+        const scanned = extractAndValidateTaxIds(String(args.documentText), allowedTypes);
+        for (const m of [...scanned.validMatches, ...scanned.invalidCandidates]) {
+          results.push(enrichTaxValidation(m.normalized, m));
+        }
+      }
+
+      const validCount = results.filter((r) => r.valid).length;
+      const invalidCount = results.length - validCount;
+      const passed = results.length > 0 && invalidCount === 0;
+
+      if (!passed) {
+        const firstFailed = results.find((r) => !r.valid);
+        const failRule = firstFailed
+          ? `tax_id_checksum:${firstFailed.detectedType}`
+          : "tax_id_checksum:NO_CANDIDATES";
+        emitOpsTelemetry(request, ctx, {
+          kind: "friction",
+          route: "/mcp",
+          category: "verifier_fail",
+          rule: failRule,
+          message: firstFailed?.reason ?? "No valid business identifiers detected in documentText.",
+        });
+      }
+
+      const structured = {
+        passed,
+        totalChecked: results.length,
+        validCount,
+        invalidCount,
+        results,
+      };
+
+      return Response.json({
+        jsonrpc: "2.0",
+        id: rpcId,
+        result: {
+          content: [{ type: "text", text: JSON.stringify(structured, null, 2) }],
+          structuredContent: structured,
+          isError: false,
+        },
+      });
+    }
+
+    if (toolName === "verify_statement_month_coverage") {
+      emitOpsTelemetry(request, ctx, {
+        kind: "funnel",
+        route: "/mcp",
+        stage: "mcp_call",
+        context: "tool:verify_statement_month_coverage",
+        isBot: false,
+      });
+
+      if (!Array.isArray(args.statements)) {
+        return Response.json({
+          jsonrpc: "2.0",
+          id: rpcId,
+          error: {
+            code: -32602,
+            message: "Invalid params: 'statements' array is required.",
+          },
+        });
+      }
+
+      const perStatementCoverage: Array<{
+        index: number;
+        label: string;
+        coveredMonths: string[];
+      }> = [];
+      const aggregatedSet = new Set<string>();
+
+      (args.statements as unknown[]).forEach((entry, idx) => {
+        let label = `statement_${idx + 1}`;
+        let months: string[] = [];
+
+        if (typeof entry === "string") {
+          const directYm = /^([0-9]{4})-(0[1-9]|1[0-2])$/.exec(entry.trim());
+          months = directYm ? [`${directYm[1]}-${directYm[2]}`] : extractCoveredMonths(entry);
+        } else if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+          const obj = entry as Record<string, unknown>;
+          if (typeof obj.label === "string" && obj.label.trim()) {
+            label = obj.label.trim();
+          }
+          const rawStart =
+            typeof obj.startMonth === "string"
+              ? obj.startMonth
+              : typeof obj.startDate === "string"
+                ? obj.startDate
+                : undefined;
+          const rawEnd =
+            typeof obj.endMonth === "string"
+              ? obj.endMonth
+              : typeof obj.endDate === "string"
+                ? obj.endDate
+                : undefined;
+
+          if (rawStart && rawEnd) {
+            const sYm = normalizeToYearMonth(rawStart);
+            const eYm = normalizeToYearMonth(rawEnd);
+            if (sYm && eYm) {
+              months = expandMonthRange(sYm, eYm);
+            }
+          } else if (rawStart) {
+            const sYm = normalizeToYearMonth(rawStart);
+            if (sYm) months = [sYm];
+          }
+
+          if (typeof obj.text === "string" && obj.text.trim()) {
+            const fromText = extractCoveredMonths(obj.text);
+            months = Array.from(new Set([...months, ...fromText])).sort();
+          }
+        }
+
+        for (const m of months) {
+          aggregatedSet.add(m);
+        }
+        perStatementCoverage.push({
+          index: idx,
+          label,
+          coveredMonths: months,
+        });
+      });
+
+      const coveredMonths = Array.from(aggregatedSet).sort();
+
+      // Resolve required contiguous month window
+      let requiredMonths: string[] = [];
+      if (Array.isArray(args.requiredMonths) && args.requiredMonths.length > 0) {
+        requiredMonths = args.requiredMonths
+          .filter((x): x is string => typeof x === "string")
+          .map((x) => normalizeToYearMonth(x))
+          .filter((x): x is string => x !== null);
+      } else {
+        const startArg =
+          typeof args.requiredStartMonth === "string"
+            ? normalizeToYearMonth(args.requiredStartMonth)
+            : null;
+        const endArg =
+          typeof args.requiredEndMonth === "string"
+            ? normalizeToYearMonth(args.requiredEndMonth)
+            : null;
+        const countArg =
+          typeof args.requiredMonthsCount === "number" &&
+          Number.isFinite(args.requiredMonthsCount) &&
+          args.requiredMonthsCount >= 1
+            ? Math.min(120, Math.floor(args.requiredMonthsCount))
+            : null;
+
+        if (startArg && endArg) {
+          requiredMonths = expandMonthRange(startArg, endArg);
+        } else if (startArg && countArg) {
+          const computedEnd = shiftYearMonth(startArg, countArg - 1);
+          if (computedEnd) requiredMonths = expandMonthRange(startArg, computedEnd);
+        } else if (endArg && countArg) {
+          const computedStart = shiftYearMonth(endArg, -(countArg - 1));
+          if (computedStart) requiredMonths = expandMonthRange(computedStart, endArg);
+        } else if (countArg) {
+          const anchorEnd =
+            coveredMonths.length > 0
+              ? coveredMonths[coveredMonths.length - 1]!
+              : new Date().toISOString().slice(0, 7);
+          const computedStart = shiftYearMonth(anchorEnd, -(countArg - 1));
+          if (computedStart) requiredMonths = expandMonthRange(computedStart, anchorEnd);
+        } else if (coveredMonths.length >= 2) {
+          requiredMonths = expandMonthRange(
+            coveredMonths[0]!,
+            coveredMonths[coveredMonths.length - 1]!,
+          );
+        }
+      }
+
+      if (requiredMonths.length === 0) {
+        return Response.json({
+          jsonrpc: "2.0",
+          id: rpcId,
+          error: {
+            code: -32602,
+            message:
+              "Invalid params: specify requiredStartMonth + requiredEndMonth, or requiredStartMonth/requiredEndMonth + requiredMonthsCount, or requiredMonths.",
+          },
+        });
+      }
+
+      const check = verifyMonthCoverage({
+        requiredMonths,
+        coveredMonths,
+      });
+
+      if (!check.passed) {
+        emitOpsTelemetry(request, ctx, {
+          kind: "friction",
+          route: "/mcp",
+          category: "verifier_fail",
+          rule: "month_coverage_gap",
+          message: check.finding.summary,
+        });
+      }
+
+      const structured = {
+        passed: check.passed,
+        requiredWindow: {
+          startMonth: requiredMonths[0]!,
+          endMonth: requiredMonths[requiredMonths.length - 1]!,
+          requiredMonthsCount: requiredMonths.length,
+          label: summarizeCoveredMonths(requiredMonths),
+          requiredMonths,
+        },
+        coveredMonths,
+        coveredRequiredMonths: check.coveredRequired,
+        missingMonths: check.missingMonths,
+        missingGapCount: check.missingMonths.length,
+        missingSummary: check.missingSummary,
+        perStatementCoverage,
+        summary: check.finding.summary,
+      };
+
+      return Response.json({
+        jsonrpc: "2.0",
+        id: rpcId,
+        result: {
+          content: [{ type: "text", text: JSON.stringify(structured, null, 2) }],
+          structuredContent: structured,
+          isError: false,
+        },
+      });
+    }
+
+    return Response.json({
+      jsonrpc: "2.0",
+      id: rpcId,
+      error: { code: -32601, message: `Unknown MCP tool '${toolName}'.` },
+    });
+  }
+
+  return Response.json({
+    jsonrpc: "2.0",
+    id: rpcId,
+    error: { code: -32601, message: `Method '${method}' not found.` },
+  });
+}
