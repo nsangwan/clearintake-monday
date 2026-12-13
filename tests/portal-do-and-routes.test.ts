@@ -100,10 +100,58 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     expect(boardRes.status).toBe(200);
     expect(await boardRes.text()).toContain("monday.com Board View SDK");
 
-    for (const path of ["/how-to-use", "/privacy", "/terms", "/support", "/assets/styles.css", "/assets/studio.js", "/assets/portal.js"]) {
+    for (const path of ["/monday-pricing", "/pricing", "/demo-video", "/how-to-use", "/privacy", "/terms", "/support", "/assets/styles.css", "/assets/studio.js", "/assets/portal.js"]) {
       const r = await exports.default.fetch(`https://clearintake.example${path}`);
       expect(r.status).toBe(200);
     }
+
+    // Verify /monday-pricing is pure native monday.com monetization with zero external checkout links
+    const mondayPricingHtml = await (
+      await exports.default.fetch("https://clearintake.example/monday-pricing")
+    ).text();
+    expect(mondayPricingHtml).toContain("Up to 3 users");
+    expect(mondayPricingHtml).toContain("$0/mo");
+    expect(mondayPricingHtml).toContain("Up to 15 users");
+    expect(mondayPricingHtml).toContain("$19/mo");
+    expect(mondayPricingHtml).toContain("Up to 50 users");
+    expect(mondayPricingHtml).toContain("$39/mo");
+    expect(mondayPricingHtml).toContain("Unlimited users");
+    expect(mondayPricingHtml).toContain("$79/mo");
+    expect(mondayPricingHtml).toContain("native monday.com Marketplace monetization");
+    expect(mondayPricingHtml.toLowerCase()).not.toContain("polar");
+    expect(mondayPricingHtml.toLowerCase()).not.toContain("dodo");
+
+    // Verify /pricing documents dual Polar.sh standalone vs monday.com native billing
+    const dualPricingHtml = await (
+      await exports.default.fetch("https://clearintake.example/pricing")
+    ).text();
+    expect(dualPricingHtml).toContain("Polar.sh");
+    expect(dualPricingHtml).toContain("/monday-pricing");
+
+    const howToHtml = await (
+      await exports.default.fetch("https://clearintake.example/how-to-use")
+    ).text();
+    expect(howToHtml).toContain("hello@preps.in");
+
+    const demoHtml = await (
+      await exports.default.fetch("https://clearintake.example/demo-video")
+    ).text();
+    expect(demoHtml).toContain("STEP 1 OF 3");
+    expect(demoHtml).toContain("STEP 2 OF 3");
+    expect(demoHtml).toContain("STEP 3 OF 3");
+
+    const llmsRes = await exports.default.fetch("https://clearintake.example/llms.txt");
+    expect(llmsRes.status).toBe(200);
+    expect(await llmsRes.text()).toContain("13051715");
+
+    const sitemapRes = await exports.default.fetch("https://clearintake.example/sitemap.xml");
+    expect(sitemapRes.status).toBe(200);
+    expect(sitemapRes.headers.get("Content-Type")).toContain("application/xml");
+    expect(await sitemapRes.text()).toContain("https://clearintake.preps.in/monday-pricing");
+
+    const robotsRes = await exports.default.fetch("https://clearintake.example/robots.txt");
+    expect(robotsRes.status).toBe(200);
+    expect(await robotsRes.text()).toContain("Sitemap: https://clearintake.preps.in/sitemap.xml");
 
     const manifestRes = await exports.default.fetch("https://clearintake.example/monday-app-manifest.json");
     expect(manifestRes.status).toBe(200);

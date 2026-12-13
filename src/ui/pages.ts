@@ -1,5 +1,11 @@
 import { buildPortalSamplePayloads, DEMO_TEMPLATES } from "../templates";
 import type { PortalSnapshot } from "../types";
+import {
+  renderDemoVideoBodyHtml,
+  renderDualPricingBodyHtml,
+  renderMondayPricingBodyHtml,
+  SUPPORT_EMAIL,
+} from "./marketplace";
 
 export function escapeHtml(raw: string): string {
   return raw
@@ -18,6 +24,8 @@ function renderShell(params: {
 }): string {
   const navItems = [
     { href: "/", label: "Firm Studio (compile checklists & issue links)" },
+    { href: "/monday-pricing", label: "monday Pricing (native seat tiers)" },
+    { href: "/demo-video", label: "3-Step Demo (animated walkthrough)" },
     { href: "/how-to-use", label: "Setup Guide (connect monday.com boards)" },
     { href: "/privacy", label: "Privacy Policy (workspace data isolation)" },
     { href: "/terms", label: "Service Terms (verification & billing rules)" },
@@ -540,6 +548,13 @@ export function renderHowToUsePage(): string {
 
       <h2>4. Receive Renamed Structured Packets & Automated monday.com Sync</h2>
       <p>Once 100% of required slots are verified or have a logged exception reason, ClearIntake compiles canonical renamed filenames, SHA-256 integrity hashes, and GraphQL mutations (<code>change_multiple_column_values</code> and <code>create_update</code>) back to your monday.com item (plus JSON webhooks for Polar.sh and Dodo Payments standalone subscribers).</p>
+
+      <h2>5. Reviewer Verification Checklist & Engineering Support</h2>
+      <ul>
+        <li><strong>What Each Feature Is, What Happens on Use & Why It Matters:</strong> The <em>Checklist Compiler</em> uses included Cloudflare Workers AI (0 monday AI credits) to turn plain-English onboarding rules into zero-<code>eval()</code> JSON slot specs; the <em>Deterministic Verifier</em> validates contiguous calendar months and PAN/GSTIN/EIN/VAT/IBAN check digits on upload so reviewers never inspect incomplete packets; the <em>Zero-Login Client Portal</em> lets external clients upload or log audited exceptions without consuming monday.com seats.</li>
+        <li><strong>Zero-Login Animated Walkthrough:</strong> Visit <a href="/demo-video"><code>/demo-video</code></a> for an instant self-playing 3-step visual demo.</li>
+        <li><strong>Direct Reviewer & Customer Support Contact:</strong> <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> (PiStack Engineering).</li>
+      </ul>
     </article>`,
   });
 }
@@ -562,7 +577,7 @@ export function renderPrivacyPage(): string {
       <p>When AI checklist compilation or conversational intake guidance runs, prompts execute ephemerally on Cloudflare Workers AI (<code>@cf/meta/llama-3.3-70b-instruct-fp8-fast</code>) within your workspace's hard monthly token cap and are not used to train third-party foundation models.</p>
 
       <h2>4. Data Subject Rights & Deletion Requests</h2>
-      <p>Workspace administrators and external clients may request immediate portal revocation or workspace purge at any time through the Support & Diagnostics Hub at <a href="/support">/support</a>.</p>
+      <p>Workspace administrators and external clients may request immediate portal revocation or workspace purge at any time through the Support & Diagnostics Hub at <a href="/support">/support</a> or by emailing <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
     </article>`,
   });
 }
@@ -603,7 +618,31 @@ export function renderSupportPage(): string {
       </ul>
 
       <h2>Support Escalation Contact</h2>
-      <p>Email: <code>support@clearintake.workers.dev</code> · Target B2B Response SLA: Within 1 business day (4 hours for Pro monday.com MoR, Polar.sh, and Dodo workspaces).</p>
+      <p>Email: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> · Target B2B Response SLA: Within 1 business day (4 hours for Pro monday.com Marketplace, Polar.sh, and Dodo workspaces).</p>
     </article>`,
+  });
+}
+
+export function renderMondayPricingPage(): string {
+  return renderShell({
+    title: "Native monday.com Pricing — ClearIntake",
+    currentPath: "/monday-pricing",
+    bodyHtml: renderMondayPricingBodyHtml(),
+  });
+}
+
+export function renderPricingPage(): string {
+  return renderShell({
+    title: "Pricing (monday.com Native & Standalone Web) — ClearIntake",
+    currentPath: "/pricing",
+    bodyHtml: renderDualPricingBodyHtml(),
+  });
+}
+
+export function renderDemoVideoPage(): string {
+  return renderShell({
+    title: "3-Step Animated Product Walkthrough — ClearIntake",
+    currentPath: "/demo-video",
+    bodyHtml: renderDemoVideoBodyHtml(),
   });
 }

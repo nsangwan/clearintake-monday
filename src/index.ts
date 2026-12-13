@@ -5,9 +5,17 @@ import { IntakePortalDO } from "./portalDo";
 import { DEMO_TEMPLATES } from "./templates";
 import type { PlanTier } from "./types";
 import {
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildSitemapXml,
+} from "./ui/marketplace";
+import {
   renderClientPortalPage,
+  renderDemoVideoPage,
   renderHowToUsePage,
   renderInvalidPortalPage,
+  renderMondayPricingPage,
+  renderPricingPage,
   renderPrivacyPage,
   renderStudioPage,
   renderSupportPage,
@@ -83,6 +91,7 @@ function htmlResponse(html: string, status = 200): Response {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "frame-ancestors 'self' https://*.monday.com https://monday.com;",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
     },
@@ -163,6 +172,15 @@ export default {
       if (method === "GET" && pathname === "/board-view") {
         return htmlResponse(renderStudioPage({ isBoardView: true }));
       }
+      if (method === "GET" && pathname === "/monday-pricing") {
+        return htmlResponse(renderMondayPricingPage());
+      }
+      if (method === "GET" && pathname === "/pricing") {
+        return htmlResponse(renderPricingPage());
+      }
+      if (method === "GET" && pathname === "/demo-video") {
+        return htmlResponse(renderDemoVideoPage());
+      }
       if (method === "GET" && pathname === "/how-to-use") {
         return htmlResponse(renderHowToUsePage());
       }
@@ -174,6 +192,36 @@ export default {
       }
       if (method === "GET" && pathname === "/support") {
         return htmlResponse(renderSupportPage());
+      }
+      if (method === "GET" && pathname === "/robots.txt") {
+        return new Response(buildRobotsTxt(), {
+          status: 200,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+      if (method === "GET" && pathname === "/sitemap.xml") {
+        return new Response(buildSitemapXml(), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/xml; charset=utf-8",
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+      if (method === "GET" && pathname === "/llms.txt") {
+        return new Response(buildLlmsTxt(), {
+          status: 200,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
       }
 
       // 3. Surface 2 — External Client Conversational AI Intake Portal (/p/:portalToken)
