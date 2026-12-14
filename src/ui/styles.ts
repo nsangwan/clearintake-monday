@@ -284,6 +284,7 @@ textarea {
 }
 
 button,
+.btn-primary,
 .btn-secondary {
   font: inherit;
   font-weight: 600;
@@ -302,6 +303,9 @@ button[type="submit"],
 .btn-primary {
   background: var(--primary);
   color: #ffffff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 button[type="submit"]:hover:not(:disabled),
@@ -734,5 +738,110 @@ dialog::backdrop {
 .prose-card h2 {
   margin-block-start: 1.5rem;
   font-size: 1.15rem;
+}
+
+/* Contextual ClearIntake Pro Deliverable Card (responsive to card container width) */
+.pro-deliverable-card {
+  container-type: inline-size;
+  margin-block-start: 0.85rem;
+  padding: 1rem 1.1rem;
+  border-radius: 0.65rem;
+  background: linear-gradient(180deg, #f8faff 0%, var(--primary-soft) 100%);
+  border: 1.5px solid #93c5fd;
+  border-inline-start: 4px solid var(--primary);
+  display: grid;
+  gap: 0.65rem;
+}
+
+.pro-deliverable-card[data-pro-trigger="month_coverage_gap"] {
+  background: linear-gradient(180deg, #fffdf5 0%, var(--warn-soft) 100%);
+  border-color: #fcd34d;
+  border-inline-start-color: var(--warn);
+}
+
+.pro-deliverable-card[data-pro-trigger="checksum_error"] {
+  background: linear-gradient(180deg, #fff9f9 0%, var(--danger-soft) 100%);
+  border-color: #fca5a5;
+  border-inline-start-color: var(--danger);
+}
+
+.pro-card-header {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pro-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pro-badge {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.pro-trigger-chip {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text);
+}
+
+.pro-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.pro-card-body {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.pro-card-summary {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--text);
+}
+
+.pro-deliverables-list {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  font-size: 0.86rem;
+  color: var(--text);
+  display: grid;
+  gap: 0.3rem;
+}
+
+.pro-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.pro-upgrade-cta {
+  inline-size: fit-content;
+}
+
+@container (width < 460px) {
+  .pro-upgrade-cta {
+    inline-size: 100%;
+    justify-content: center;
+    text-align: center;
+  }
 }
 `;

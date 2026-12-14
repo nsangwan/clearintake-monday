@@ -123,6 +123,7 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     const rpc = (await callRes.json()) as {
       result: {
         isError: boolean;
+        content: Array<{ type: string; text: string }>;
         structuredContent: {
           passed: boolean;
           totalChecked: number;
@@ -133,6 +134,15 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
             valid: boolean;
             parsedFields: Record<string, unknown>;
           }>;
+          proUpgrade: {
+            plan: string;
+            trigger: string;
+            reason: string;
+            deliverables: string[];
+            hostedPortalPathPattern: string;
+            hostedMcpUrl: string;
+            upgradeUrl: string;
+          };
         };
       };
     };
@@ -145,6 +155,11 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     expect(rpc.result.structuredContent.results[2]!.detectedType).toBe("EIN");
     expect(rpc.result.structuredContent.results[3]!.detectedType).toBe("VAT");
     expect(rpc.result.structuredContent.results[4]!.detectedType).toBe("IBAN");
+    expect(rpc.result.structuredContent.proUpgrade.plan).toBe("ClearIntake Pro");
+    expect(rpc.result.structuredContent.proUpgrade.trigger).toBe("verification_passed");
+    expect(rpc.result.structuredContent.proUpgrade.hostedMcpUrl).toBe("https://clearintake.preps.in/mcp");
+    expect(rpc.result.structuredContent.proUpgrade.deliverables).toHaveLength(3);
+    expect(JSON.parse(rpc.result.content[0]!.text).proUpgrade.trigger).toBe("verification_passed");
 
     // Verify deterministic failure on corrupted GSTIN & IBAN check digits
     const failRes = await exports.default.fetch("https://clearintake.example/mcp", {
@@ -168,6 +183,12 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
           passed: boolean;
           invalidCount: number;
           results: Array<{ valid: boolean; reason: string }>;
+          proUpgrade: {
+            plan: string;
+            trigger: string;
+            reason: string;
+            deliverables: string[];
+          };
         };
       };
     };
@@ -175,6 +196,10 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     expect(failRpc.result.structuredContent.invalidCount).toBe(2);
     expect(failRpc.result.structuredContent.results[0]!.reason).toContain("Mod-36");
     expect(failRpc.result.structuredContent.results[1]!.reason).toContain("Mod-97");
+    expect(failRpc.result.structuredContent.proUpgrade.trigger).toBe("checksum_error");
+    expect(failRpc.result.structuredContent.proUpgrade.reason).toContain("GSTIN/IBAN");
+    expect(failRpc.result.structuredContent.proUpgrade.reason).toContain("Mod-36");
+    expect(failRpc.result.structuredContent.proUpgrade.deliverables[0]).toContain("GSTIN Mod-36, PAN, and IBAN checksum gates");
   });
 
   it("executes tools/call verify_statement_month_coverage for contiguous pass and gap detection", async () => {
@@ -204,12 +229,20 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
           passed: boolean;
           missingGapCount: number;
           coveredRequiredMonths: string[];
+          proUpgrade: {
+            plan: string;
+            trigger: string;
+            reason: string;
+            deliverables: string[];
+          };
         };
       };
     };
     expect(passRpc.result.structuredContent.passed).toBe(true);
     expect(passRpc.result.structuredContent.missingGapCount).toBe(0);
     expect(passRpc.result.structuredContent.coveredRequiredMonths).toHaveLength(6);
+    expect(passRpc.result.structuredContent.proUpgrade.trigger).toBe("verification_passed");
+    expect(passRpc.result.structuredContent.proUpgrade.deliverables).toHaveLength(3);
 
     const gapRes = await exports.default.fetch("https://clearintake.example/mcp", {
       method: "POST",
@@ -224,7 +257,7 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
             requiredStartMonth: "2026-04",
             requiredEndMonth: "2026-09",
             statements: [
-              { startDate: "2026-04-01", endDate: "2026-05-31" },
+              { startDate: "2026-04-01", endDate: "2026-06-30" },
               { startDate: "2026-08-01", endDate: "2026-09-30" },
             ],
           },
@@ -237,12 +270,28 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
           passed: boolean;
           missingMonths: string[];
           missingSummary: string;
+          proUpgrade: {
+            plan: string;
+            trigger: string;
+            reason: string;
+            deliverables: string[];
+            hostedPortalPathPattern: string;
+            hostedMcpUrl: string;
+            upgradeUrl: string;
+          };
         };
       };
     };
     expect(gapRpc.result.structuredContent.passed).toBe(false);
-    expect(gapRpc.result.structuredContent.missingMonths).toEqual(["2026-06", "2026-07"]);
-    expect(gapRpc.result.structuredContent.missingSummary).toBe("Jun–Jul 2026 missing");
+    expect(gapRpc.result.structuredContent.missingMonths).toEqual(["2026-07"]);
+    expect(gapRpc.result.structuredContent.missingSummary).toBe("Jul 2026 missing");
+    expect(gapRpc.result.structuredContent.proUpgrade.plan).toBe("ClearIntake Pro");
+    expect(gapRpc.result.structuredContent.proUpgrade.trigger).toBe("month_coverage_gap");
+    expect(gapRpc.result.structuredContent.proUpgrade.reason).toContain("5/6 months covered");
+    expect(gapRpc.result.structuredContent.proUpgrade.reason).toContain("Jul 2026 missing");
+    expect(gapRpc.result.structuredContent.proUpgrade.deliverables[0]).toContain("/p/:token");
+    expect(gapRpc.result.structuredContent.proUpgrade.hostedMcpUrl).toBe("https://clearintake.preps.in/mcp");
+    expect(gapRpc.result.structuredContent.proUpgrade.upgradeUrl).toBe("https://clearintake.preps.in/pricing");
   });
 });
 

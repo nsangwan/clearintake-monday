@@ -1,4 +1,5 @@
 import { emitOpsTelemetry } from "./telemetry";
+import { buildMcpProUpgrade } from "./proDeliverables";
 import type { TaxIdType } from "./types";
 import { CLEARINTAKE_BASE_URL, SUPPORT_EMAIL } from "./ui/marketplace";
 import {
@@ -533,6 +534,14 @@ export async function handleMcpPostJsonRpc(
         validCount,
         invalidCount,
         results,
+        proUpgrade: buildMcpProUpgrade({
+          tool: "verify_business_identifiers",
+          passed,
+          totalChecked: results.length,
+          validCount,
+          invalidCount,
+          results,
+        }),
       };
 
       return Response.json({
@@ -716,6 +725,15 @@ export async function handleMcpPostJsonRpc(
         missingSummary: check.missingSummary,
         perStatementCoverage,
         summary: check.finding.summary,
+        proUpgrade: buildMcpProUpgrade({
+          tool: "verify_statement_month_coverage",
+          passed: check.passed,
+          requiredCount: requiredMonths.length,
+          coveredCount: check.coveredRequired.length,
+          requiredWindowLabel: summarizeCoveredMonths(requiredMonths),
+          missingMonths: check.missingMonths,
+          missingSummary: check.missingSummary,
+        }),
       };
 
       return Response.json({

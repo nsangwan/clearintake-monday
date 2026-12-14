@@ -1,3 +1,9 @@
+import {
+  renderPacketFinalizedProCardHtml,
+  renderSlotProDeliverableCardHtml,
+} from "../proDeliverables";
+import { setupUpgradeCtaBeacon } from "./proCardClient";
+
 interface CheckFindingDto {
   check: string;
   passed: boolean;
@@ -148,6 +154,7 @@ function setupDialogLightDismissFallback(): void {
 
 function bootPortal(): void {
   setupDialogLightDismissFallback();
+  setupUpgradeCtaBeacon();
   const root = document.getElementById("portal-app");
   if (!root) return;
   const token = root.dataset.portalToken || "";
@@ -224,6 +231,9 @@ function bootPortal(): void {
             })
             .join("");
         }
+        if (s.uploads.length > 0) {
+          html += renderSlotProDeliverableCardHtml(s);
+        }
         findingsBox.innerHTML = html;
       }
     }
@@ -248,7 +258,7 @@ function bootPortal(): void {
           <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified structured JSON packet & monday.com GraphQL receipt</a>
         </div>
         <pre class="code-block">${escapeHtml(JSON.stringify(portal.packet.consolidatedFields, null, 2))}</pre>
-      </div>`;
+      </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName)}`;
     }
   };
 

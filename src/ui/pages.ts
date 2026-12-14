@@ -1,4 +1,8 @@
 import { buildPortalSamplePayloads, DEMO_TEMPLATES } from "../templates";
+import {
+  renderPacketFinalizedProCardHtml,
+  renderSlotProDeliverableCardHtml,
+} from "../proDeliverables";
 import type { PortalSnapshot } from "../types";
 import {
   renderDemoVideoBodyHtml,
@@ -87,6 +91,7 @@ export function renderStudioPage(params: { isBoardView: boolean }): string {
   ).join("");
 
   const bodyHtml = `
+    <div id="studio-app" data-board-view="${params.isBoardView ? "true" : "false"}">
     <div class="context-strip" role="status">
       <span id="monday-sdk-status">${
         params.isBoardView
@@ -284,6 +289,7 @@ export function renderStudioPage(params: { isBoardView: boolean }): string {
         <button type="submit" autofocus>Close rule specification inspector and return to Firm Studio</button>
       </form>
     </dialog>
+    </div>
   `;
 
   return renderShell({
@@ -374,6 +380,9 @@ export function renderClientPortalPage(portal: PortalSnapshot): string {
           )
           .join("");
       }
+      if (s.uploads.length > 0) {
+        initialFindingsHtml += renderSlotProDeliverableCardHtml(s);
+      }
 
       return `<article class="slot-card" aria-labelledby="slot-title-${escapeHtml(s.slot.slotId)}">
         <div class="slot-card-header">
@@ -434,7 +443,7 @@ export function renderClientPortalPage(portal: PortalSnapshot): string {
         <h3>Verified Structured Packet Compiled (${escapeHtml(portal.packet.packetId)})</h3>
         <p>All renamed files and deterministic fields are synced for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code>.</p>
         <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified structured JSON packet & monday.com GraphQL receipt</a>
-      </div>`
+      </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName)}`
     : "";
 
   const bodyHtml = `

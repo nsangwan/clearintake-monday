@@ -1,4 +1,10 @@
 import mondaySdk from "monday-sdk-js";
+import {
+  PRO_DELIVERABLES,
+  renderCompiledSpecProCardHtml,
+  renderProDeliverableCardHtml,
+} from "../proDeliverables";
+import { setupUpgradeCtaBeacon } from "./proCardClient";
 
 interface CompiledSlot {
   slotId: string;
@@ -217,6 +223,14 @@ function initMondayContext(onContext: (ctx: { workspaceId?: string; boardId?: st
 async function bootStudio(): Promise<void> {
   setupAccessibleValidation();
   setupDialogLightDismissFallback();
+  setupUpgradeCtaBeacon();
+
+  const studioApp = document.getElementById("studio-app");
+  const isBoardView =
+    studioApp?.dataset.boardView === "true" ||
+    window.location.pathname.startsWith("/board-view") ||
+    window.self !== window.top;
+  const proCtaHref = isBoardView ? "/monday-pricing" : "/pricing";
 
   const wsInput = document.getElementById("workspace-id") as HTMLInputElement | null;
   const tplNameInput = document.getElementById("template-name") as HTMLInputElement | null;
@@ -281,6 +295,7 @@ async function bootStudio(): Promise<void> {
       </div>
       <ol class="compiled-slot-list">${slotsHtml}</ol>
       <div class="mapping-strip"><strong>monday.com GraphQL Column Sync Map:</strong> ${mappingsHtml}</div>
+      ${renderCompiledSpecProCardHtml(tpl, proCtaHref)}
     </div>`;
   };
 
@@ -472,7 +487,17 @@ async function bootStudio(): Promise<void> {
             <div class="portal-link-box">
               <a href="${escapeHtml(payload.portal.portalUrlPath)}" target="_blank" rel="noopener">${escapeHtml(fullUrl)}</a>
             </div>
-          </div>`;
+          </div>${renderProDeliverableCardHtml({
+            trigger: "portal_issued",
+            badgeLabel: "Client Portal Active",
+            headline: "Automate follow-ups & unlimited monday.com sync with ClearIntake Pro",
+            summary: `Portal issued for ${payload.portal.clientEntityName}. Upgrade to ClearIntake Pro to scale automated document verification:`,
+            deliverables: [...PRO_DELIVERABLES],
+            ctaText:
+              "Upgrade to ClearIntake Pro — unlock automated client chasing, checksum gates & unlimited monday.com sync",
+            ctaHref: proCtaHref,
+            headingLevel: 4,
+          })}`;
         }
         await refreshWorkspace();
       } finally {
