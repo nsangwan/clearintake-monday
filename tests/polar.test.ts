@@ -78,7 +78,12 @@ function activate(workspaceId: string) {
 describe("Standalone license activation", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("validates the scoped key and persists Pro without exposing the key", async () => {
-    const validate = vi.fn().mockResolvedValue(Response.json({ ...scope, status: "granted" }));
+    const validate = vi.fn(async (url: string, init: RequestInit) => {
+      // Let workerd validate the real request options before simulating Polar.
+      const request = new Request(url, init);
+      expect(request.redirect).toBe("manual");
+      return Response.json({ ...scope, status: "granted" });
+    });
     vi.stubGlobal("fetch", validate);
     const response = await activate("ws-license");
     expect(response.status).toBe(200);
