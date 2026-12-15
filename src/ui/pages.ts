@@ -50,6 +50,7 @@ function renderShell(params: {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(params.title)}</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   ${params.currentPath.startsWith("/p/") ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${CLEARINTAKE_BASE_URL}${escapeHtml(params.currentPath)}">`}
   <link rel="stylesheet" href="/assets/styles.css">
 </head>

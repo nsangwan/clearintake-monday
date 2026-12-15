@@ -31,6 +31,7 @@ import {
   renderTermsPage,
 } from "./ui/pages";
 import { APP_CSS } from "./ui/styles";
+import { CLEARINTAKE_ICON_PATH, CLEARINTAKE_ICON_SVG } from "./ui/icon";
 
 export { IntakePortalDO };
 
@@ -181,7 +182,19 @@ const routes = {
       );
 
       try {
-        // 0. Streamable HTTP MCP Server (/mcp) & Discovery (/.well-known/mcp.json, IndexNow)
+        // 0. Streamable HTTP MCP Server (/mcp) & Discovery (/.well-known/mcp.json, /icon.svg, IndexNow)
+        if (method === "GET" && (pathname === CLEARINTAKE_ICON_PATH || pathname === "/favicon.svg")) {
+          return withCors(
+            new Response(CLEARINTAKE_ICON_SVG, {
+              status: 200,
+              headers: {
+                "Content-Type": "image/svg+xml; charset=utf-8",
+                "Cache-Control": "public, max-age=86400",
+                "X-Content-Type-Options": "nosniff",
+              },
+            }),
+          );
+        }
         if (
           method === "GET" &&
           (pathname === "/.well-known/mcp.json" || pathname === "/mcp.json")

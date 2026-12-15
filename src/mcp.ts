@@ -1,6 +1,8 @@
+import registry from "../server.json";
 import { emitOpsTelemetry } from "./telemetry";
 import { buildMcpProUpgrade } from "./proDeliverables";
 import type { TaxIdType } from "./types";
+import { CLEARINTAKE_ICON_PATH } from "./ui/icon";
 import { CLEARINTAKE_BASE_URL, SUPPORT_EMAIL } from "./ui/marketplace";
 import {
   computeGstinCheckChar,
@@ -22,7 +24,7 @@ import {
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const MCP_HTTP_METHODS = ["GET", "HEAD", "POST", "OPTIONS"] as const;
 export const MCP_SERVER_NAME = "clearintake-monday";
-export const MCP_SERVER_VERSION = "1.0.1";
+export const MCP_SERVER_VERSION = registry.version;
 
 const PAN_HOLDER_CATEGORIES: Record<string, string> = {
   P: "Individual",
@@ -49,6 +51,7 @@ const IBAN_EXPECTED_LENGTHS: Record<string, number> = {
 export const MCP_TOOLS_CATALOG = [
   {
     name: "verify_business_identifiers",
+    title: "Verify business tax IDs & IBANs (GSTIN, PAN, EIN, VAT, IBAN)",
     description:
       "Deterministically validates Indian GSTIN (Mod-36 check digit + state code + embedded PAN), Indian PAN, US IRS EIN campus prefix, EU/UK VAT country syntax & Mod-97/Luhn checksums, and international IBAN (ISO-7064 Mod-97-10 checksum), returning structured pass/fail results and parsed fields.",
     inputSchema: {
@@ -57,29 +60,35 @@ export const MCP_TOOLS_CATALOG = [
         identifier: {
           type: "string",
           description:
-            "Single tax or banking identifier to validate (e.g. '27AABCU9603R1ZM', 'AABCU9603R', '12-3456789', 'DE123456789', 'DE89370400440532013000').",
+            "Single tax or banking identifier to validate (e.g. '27AABCU9603R1ZM' for GSTIN, 'AABCU9603R' for PAN, '12-3456789' for EIN, 'DE123456789' for VAT, 'DE89370400440532013000' for IBAN).",
         },
         type: {
           type: "string",
           enum: ["AUTO", "GSTIN", "PAN", "EIN", "VAT", "IBAN"],
           default: "AUTO",
           description:
-            "Expected identifier type for 'identifier', or 'AUTO' to deterministically detect GSTIN, PAN, EIN, VAT, or IBAN.",
+            "Expected identifier type for 'identifier' (and fallback type for string entries in 'identifiers'), e.g. 'GSTIN', 'PAN', 'EIN', 'VAT', 'IBAN', or 'AUTO' to deterministically auto-detect.",
         },
         identifiers: {
           type: "array",
           description:
-            "Batch of identifiers to validate in one call. Items may be raw strings or { value, type } objects.",
+            "Batch of tax or banking identifiers to validate in one call. Entries may be raw identifier strings (e.g. '27AABCU9603R1ZM') or { value, type } objects (e.g. { value: 'DE89370400440532013000', type: 'IBAN' }).",
           items: {
             oneOf: [
               { type: "string" },
               {
                 type: "object",
                 properties: {
-                  value: { type: "string" },
+                  value: {
+                    type: "string",
+                    description:
+                      "Raw tax ID or IBAN string to validate (e.g. '27AABCU9603R1ZM', 'AABCU9603R', '12-3456789', 'DE123456789', or 'DE89370400440532013000').",
+                  },
                   type: {
                     type: "string",
                     enum: ["AUTO", "GSTIN", "PAN", "EIN", "VAT", "IBAN"],
+                    description:
+                      "Optional explicit identifier format override for this item ('GSTIN', 'PAN', 'EIN', 'VAT', 'IBAN', or 'AUTO'). Defaults to the top-level 'type' or 'AUTO'.",
                   },
                 },
                 required: ["value"],
@@ -90,7 +99,7 @@ export const MCP_TOOLS_CATALOG = [
         documentText: {
           type: "string",
           description:
-            "Optional raw certificate, invoice, or onboarding text to scan and deterministically verify all embedded GSTIN, PAN, EIN, VAT, and IBAN candidates.",
+            "Optional raw certificate, invoice, or onboarding text to scan and deterministically verify all embedded GSTIN, PAN, EIN, VAT, and IBAN candidates (e.g. 'Legal Name: Acme Corp\\nGSTIN: 27AABCU9603R1ZM\\nIBAN: DE89370400440532013000').",
         },
         allowedTypes: {
           type: "array",
@@ -98,13 +107,22 @@ export const MCP_TOOLS_CATALOG = [
             type: "string",
             enum: ["GSTIN", "PAN", "EIN", "VAT", "IBAN"],
           },
-          description: "Optional filter restricting which identifier types are accepted when scanning documentText.",
+          description:
+            "Optional filter restricting which identifier types are extracted and checked when scanning 'documentText' (e.g. ['GSTIN', 'PAN'] or ['VAT', 'IBAN']). Omit to check all five supported types.",
         },
       },
+    },
+    annotations: {
+      title: "Verify business tax IDs & IBANs (GSTIN, PAN, EIN, VAT, IBAN)",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
   },
   {
     name: "verify_statement_month_coverage",
+    title: "Verify contiguous statement month coverage & detect gaps",
     description:
       "Deterministically checks whether an array of bank or financial statement date ranges (or statement headers/texts) covers a required contiguous N-month window with zero missing calendar gaps.",
     inputSchema: {
@@ -113,19 +131,39 @@ export const MCP_TOOLS_CATALOG = [
         statements: {
           type: "array",
           description:
-            "Array of statement ranges or texts, e.g. [{ startDate: '2026-04-01', endDate: '2026-06-30', label: 'Q1 Statement' }] or ['2026-04 to 2026-06', '2026-08 to 2026-09'].",
+            "Array of statement period objects or date/header strings to aggregate, e.g. [{ label: 'Q1 Statement', startDate: '2026-04-01', endDate: '2026-06-30' }] or ['2026-04 to 2026-06', '2026-08 to 2026-09'].",
           items: {
             oneOf: [
               { type: "string" },
               {
                 type: "object",
                 properties: {
-                  label: { type: "string" },
-                  startDate: { type: "string", description: "ISO YYYY-MM-DD or YYYY-MM start date." },
-                  endDate: { type: "string", description: "ISO YYYY-MM-DD or YYYY-MM end date." },
-                  startMonth: { type: "string", description: "YYYY-MM start month." },
-                  endMonth: { type: "string", description: "YYYY-MM end month." },
-                  text: { type: "string", description: "Raw statement text or period header." },
+                  label: {
+                    type: "string",
+                    description:
+                      "Optional human-readable statement label returned in perStatementCoverage (e.g. 'Q1 Bank Statement' or 'HDFC Apr-Jun 2026').",
+                  },
+                  startDate: {
+                    type: "string",
+                    description: "Statement start date in ISO 'YYYY-MM-DD' or 'YYYY-MM' format (e.g. '2026-04-01').",
+                  },
+                  endDate: {
+                    type: "string",
+                    description: "Statement end date in ISO 'YYYY-MM-DD' or 'YYYY-MM' format (e.g. '2026-06-30').",
+                  },
+                  startMonth: {
+                    type: "string",
+                    description: "Statement start month in 'YYYY-MM' format (e.g. '2026-04'), used if startDate is omitted.",
+                  },
+                  endMonth: {
+                    type: "string",
+                    description: "Statement end month in 'YYYY-MM' format (e.g. '2026-06'), used if endDate is omitted.",
+                  },
+                  text: {
+                    type: "string",
+                    description:
+                      "Raw statement header or OCR text containing dates or month spans to extract automatically (e.g. 'Statement Period: Apr 2026 to Jun 2026').",
+                  },
                 },
               },
             ],
@@ -133,26 +171,36 @@ export const MCP_TOOLS_CATALOG = [
         },
         requiredStartMonth: {
           type: "string",
-          description: "Start of required contiguous window in YYYY-MM (or YYYY-MM-DD) format, e.g. '2026-04'.",
+          description:
+            "Start of required contiguous window in 'YYYY-MM' (or 'YYYY-MM-DD') format, e.g. '2026-04'. Combine with requiredEndMonth or requiredMonthsCount.",
         },
         requiredEndMonth: {
           type: "string",
-          description: "End of required contiguous window in YYYY-MM (or YYYY-MM-DD) format, e.g. '2026-09'.",
+          description:
+            "End of required contiguous window in 'YYYY-MM' (or 'YYYY-MM-DD') format, e.g. '2026-09'. Combine with requiredStartMonth or requiredMonthsCount.",
         },
         requiredMonthsCount: {
           type: "integer",
           minimum: 1,
           maximum: 120,
           description:
-            "Number of contiguous months required (e.g. 6). Combines with requiredStartMonth (forward) or requiredEndMonth (backward).",
+            "Number of contiguous calendar months required (integer 1-120, e.g. 6). Combines forward with requiredStartMonth, backward with requiredEndMonth, or backward from the latest covered month.",
         },
         requiredMonths: {
           type: "array",
           items: { type: "string" },
-          description: "Optional explicit list of required YYYY-MM months.",
+          description:
+            "Optional explicit list of required calendar months in 'YYYY-MM' format (e.g. ['2026-04', '2026-05', '2026-06']). Overrides start/end/count window parameters when provided.",
         },
       },
       required: ["statements"],
+    },
+    annotations: {
+      title: "Verify contiguous statement month coverage & detect gaps",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
   },
 ] as const;
@@ -329,6 +377,13 @@ export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
       supportEmail: SUPPORT_EMAIL,
     },
     homepage: origin,
+    icons: [
+      {
+        src: `${origin}${CLEARINTAKE_ICON_PATH}`,
+        mimeType: "image/svg+xml",
+        sizes: ["any"],
+      },
+    ],
     documentationUrl: `${origin}/how-to-use`,
     pricingUrl: `${origin}/pricing`,
     llmsTxtUrl: `${origin}/llms.txt`,
@@ -361,6 +416,13 @@ export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
     registryName: "io.github.nsangwan/clearintake",
     version: MCP_SERVER_VERSION,
     protocolVersion: MCP_PROTOCOL_VERSION,
+    icons: [
+      {
+        src: `${origin}${CLEARINTAKE_ICON_PATH}`,
+        mimeType: "image/svg+xml",
+        sizes: ["any"],
+      },
+    ],
     transport: "streamable-http",
     endpoint: `${origin}/mcp`,
     manifestUrl: `${origin}/.well-known/mcp.json`,

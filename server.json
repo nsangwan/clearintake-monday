@@ -3,8 +3,15 @@
   "name": "io.github.nsangwan/clearintake",
   "title": "ClearIntake — Business Tax ID Checksums & Statement Gap Verifier",
   "description": "Validate GSTIN, PAN, EIN, EU VAT & IBAN checksums and verify contiguous statement month spans.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "websiteUrl": "https://clearintake.pistacks.com",
+  "icons": [
+    {
+      "src": "https://clearintake.pistacks.com/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/nsangwan/clearintake-monday",
     "source": "github",

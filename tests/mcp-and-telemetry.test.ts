@@ -1,6 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
+import registry from "../server.json";
 import worker from "../src/index";
 import { reportUnhandledWorkerError } from "../src/telemetry";
 import { CLEARINTAKE_INDEXNOW_KEY } from "../src/ui/marketplace";
@@ -22,13 +23,21 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     const manifest = (await wellKnownRes.json()) as {
       registryName: string;
       protocolVersion: string;
+      icons: Array<{ src: string; mimeType: string; sizes: string[] }>;
       transport: { type: string; url: string };
       tools: Array<{ name: string }>;
     };
     expect(manifest.registryName).toBe("io.github.nsangwan/clearintake");
     expect(manifest).toMatchObject({
-      version: "1.0.1",
+      version: "1.0.2",
       publisher: { url: "https://pistacks.com", supportEmail: "hello@pistacks.com" },
+      icons: [
+        {
+          src: "https://clearintake.pistacks.com/icon.svg",
+          mimeType: "image/svg+xml",
+          sizes: ["any"],
+        },
+      ],
       transport: { url: "https://clearintake.pistacks.com/mcp" },
     });
     expect(manifest.protocolVersion).toBe("2025-03-26");
@@ -50,6 +59,27 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     expect(discovery.tools).toHaveLength(2);
   });
 
+  it("serves brand SVG icon at GET /icon.svg and matches server.json v1.0.2 registry schema", async () => {
+    expect(registry.version).toBe("1.0.2");
+    expect(registry.description.length).toBeLessThanOrEqual(100);
+    expect(registry.icons).toEqual([
+      {
+        src: "https://clearintake.pistacks.com/icon.svg",
+        mimeType: "image/svg+xml",
+        sizes: ["any"],
+      },
+    ]);
+
+    const iconRes = await exports.default.fetch("https://clearintake.example/icon.svg");
+    expect(iconRes.status).toBe(200);
+    expect(iconRes.headers.get("Content-Type")).toBe("image/svg+xml; charset=utf-8");
+    expect(iconRes.headers.get("Cache-Control")).toBe("public, max-age=86400");
+    expect(iconRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    const svgBody = await iconRes.text();
+    expect(svgBody).toContain("<svg");
+    expect(svgBody).toContain("</svg>");
+  });
+
   it("handles JSON-RPC 2.0 initialize, notifications/initialized, ping, tools/list, and malformed payloads", async () => {
     const initRes = await exports.default.fetch("https://clearintake.example/mcp", {
       method: "POST",
@@ -66,10 +96,11 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     const initJson = (await initRes.json()) as {
       jsonrpc: string;
       id: number;
-      result: { protocolVersion: string; serverInfo: { name: string } };
+      result: { protocolVersion: string; serverInfo: { name: string; version: string } };
     };
     expect(initJson.result.protocolVersion).toBe("2025-03-26");
     expect(initJson.result.serverInfo.name).toBe("clearintake-monday");
+    expect(initJson.result.serverInfo.version).toBe("1.0.2");
 
     const notifRes = await exports.default.fetch("https://clearintake.example/mcp", {
       method: "POST",
@@ -84,11 +115,59 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
       body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
     });
     const listJson = (await listRes.json()) as {
-      result: { tools: Array<{ name: string; inputSchema: unknown }> };
+      result: {
+        tools: Array<{
+          name: string;
+          title?: string;
+          annotations?: {
+            title?: string;
+            readOnlyHint?: boolean;
+            destructiveHint?: boolean;
+            idempotentHint?: boolean;
+            openWorldHint?: boolean;
+          };
+          inputSchema: {
+            properties: Record<string, Record<string, unknown>>;
+          };
+        }>;
+      };
     };
     expect(listJson.result.tools).toHaveLength(2);
     expect(listJson.result.tools[0]!.name).toBe("verify_business_identifiers");
     expect(listJson.result.tools[1]!.name).toBe("verify_statement_month_coverage");
+
+    const assertPropertyDescriptions = (props: Record<string, Record<string, unknown>>, prefix: string) => {
+      for (const [key, schema] of Object.entries(props)) {
+        const path = `${prefix}.${key}`;
+        expect(typeof schema.description, path).toBe("string");
+        expect(String(schema.description).trim().length, path).toBeGreaterThan(0);
+        const items = schema.items as Record<string, unknown> | undefined;
+        if (items && Array.isArray(items.oneOf)) {
+          items.oneOf.forEach((variant, idx) => {
+            const v = variant as Record<string, unknown>;
+            if (v.properties && typeof v.properties === "object") {
+              assertPropertyDescriptions(
+                v.properties as Record<string, Record<string, unknown>>,
+                `${path}[oneOf:${idx}]`,
+              );
+            }
+          });
+        }
+      }
+    };
+
+    for (const tool of listJson.result.tools) {
+      expect(typeof tool.title, `${tool.name}.title`).toBe("string");
+      expect(tool.title!.trim().length, `${tool.name}.title`).toBeGreaterThan(0);
+      expect(tool.annotations).toEqual({
+        title: tool.title,
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      });
+      assertPropertyDescriptions(tool.inputSchema.properties, tool.name);
+    }
 
     const badJsonRes = await exports.default.fetch("https://clearintake.example/mcp", {
       method: "POST",

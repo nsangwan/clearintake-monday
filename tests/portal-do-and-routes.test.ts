@@ -94,7 +94,7 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
   it.each([
     "/", "/pricing", "/monday-pricing", "/monday-view", "/board-view", "/how-to-use",
     "/demo-video", "/privacy", "/terms", "/support", "/llms.txt", "/.well-known/mcp.json",
-    "/assets/styles.css", "/mcp", "/api/v1/health",
+    "/icon.svg", "/assets/styles.css", "/mcp", "/api/v1/health",
   ])("HEAD %s returns GET headers without a body", async (path) => {
     const url = `https://clearintake.example${path}`;
     const get = await exports.default.fetch(url);
