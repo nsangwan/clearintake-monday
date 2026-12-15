@@ -15,25 +15,25 @@
     {
       "type": "BoardView",
       "name": "ClearIntake Verification Studio",
-      "url": "https://clearintake.preps.in/board-view",
+      "url": "https://clearintake.pistacks.com/board-view",
       "supported_modes": ["light", "dark"]
     },
     {
       "type": "ItemView",
       "name": "ClearIntake Client Dossier & Portal Link",
-      "url": "https://clearintake.preps.in/board-view",
+      "url": "https://clearintake.pistacks.com/board-view",
       "supported_modes": ["light", "dark"]
     }
   ],
   "compliance_urls": {
-    "monday_pricing": "https://clearintake.preps.in/monday-pricing",
-    "pricing": "https://clearintake.preps.in/pricing",
-    "demo_video": "https://clearintake.preps.in/demo-video",
-    "how_to_use": "https://clearintake.preps.in/how-to-use",
-    "privacy_policy": "https://clearintake.preps.in/privacy",
-    "terms_of_service": "https://clearintake.preps.in/terms",
-    "support": "https://clearintake.preps.in/support",
-    "support_email": "hello@preps.in"
+    "monday_pricing": "https://clearintake.pistacks.com/monday-pricing",
+    "pricing": "https://clearintake.pistacks.com/pricing",
+    "demo_video": "https://clearintake.pistacks.com/demo-video",
+    "how_to_use": "https://clearintake.pistacks.com/how-to-use",
+    "privacy_policy": "https://clearintake.pistacks.com/privacy",
+    "terms_of_service": "https://clearintake.pistacks.com/terms",
+    "support": "https://clearintake.pistacks.com/support",
+    "support_email": "hello@pistacks.com"
   },
   "monetization": {
     "monday_mor_supported": true,

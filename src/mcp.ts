@@ -22,7 +22,7 @@ import {
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
 export const MCP_HTTP_METHODS = ["GET", "HEAD", "POST", "OPTIONS"] as const;
 export const MCP_SERVER_NAME = "clearintake-monday";
-export const MCP_SERVER_VERSION = "1.0.0";
+export const MCP_SERVER_VERSION = "1.0.1";
 
 const PAN_HOLDER_CATEGORIES: Record<string, string> = {
   P: "Individual",
@@ -325,7 +325,7 @@ export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
     protocolVersion: MCP_PROTOCOL_VERSION,
     publisher: {
       name: "PiStack",
-      url: origin,
+      url: "https://pistacks.com",
       supportEmail: SUPPORT_EMAIL,
     },
     homepage: origin,

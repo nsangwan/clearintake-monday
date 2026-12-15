@@ -5,6 +5,7 @@ import {
 } from "../proDeliverables";
 import type { PortalSnapshot } from "../types";
 import {
+  CLEARINTAKE_BASE_URL,
   renderDemoVideoBodyHtml,
   renderDualPricingBodyHtml,
   renderMondayPricingBodyHtml,
@@ -49,6 +50,7 @@ function renderShell(params: {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(params.title)}</title>
+  ${params.currentPath.startsWith("/p/") ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${CLEARINTAKE_BASE_URL}${escapeHtml(params.currentPath)}">`}
   <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
@@ -67,12 +69,13 @@ function renderShell(params: {
     ${params.bodyHtml}
   </main>
   ${params.scriptUrl ? `<script src="${params.scriptUrl}" defer></script>` : ""}
-  <script defer src="https://ops.preps.in/beacon.js" data-app="clearintake-monday"></script>
+  <script defer src="https://ops.pistacks.com/beacon.js?v=1.0.1" data-app="clearintake-monday"></script>
 </body>
 </html>`;
 }
 
-export function renderStudioPage(params: { isBoardView: boolean }): string {
+export function renderStudioPage(currentPath: "/" | "/board-view" | "/monday-view"): string {
+  const isBoardView = currentPath !== "/";
   const defaultDemo = DEMO_TEMPLATES[0]!;
 
   const demoCardsHtml = DEMO_TEMPLATES.map(
@@ -91,10 +94,10 @@ export function renderStudioPage(params: { isBoardView: boolean }): string {
   ).join("");
 
   const bodyHtml = `
-    <div id="studio-app" data-board-view="${params.isBoardView ? "true" : "false"}">
+    <div id="studio-app" data-board-view="${isBoardView ? "true" : "false"}">
     <div class="context-strip" role="status">
       <span id="monday-sdk-status">${
-        params.isBoardView
+        isBoardView
           ? "Initializing monday.com Board View SDK handshake to bind board columns and selected items..."
           : "Standalone Web Firm Studio active — also runs natively inside monday.com Board & Item Views via /board-view"
       }</span>
@@ -294,7 +297,7 @@ export function renderStudioPage(params: { isBoardView: boolean }): string {
 
   return renderShell({
     title: "ClearIntake Firm Verification Studio — monday.com & Standalone Onboarding",
-    currentPath: "/",
+    currentPath,
     bodyHtml,
     scriptUrl: "/assets/studio.js",
   });

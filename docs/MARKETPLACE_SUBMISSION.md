@@ -8,8 +8,8 @@ Ready-to-paste Developer Center & Marketplace WorkForm submission answers for **
 
 - **App Name:** `ClearIntake — AI Client Document Verification Portal`
 - **monday.com App ID:** `13051715`
-- **Vendor / Publisher:** PiStack (`hello@preps.in`)
-- **Production Base URL:** `https://clearintake.preps.in`
+- **Vendor / Publisher:** [PiStack](https://pistacks.com) (`hello@pistacks.com`)
+- **Production Base URL:** `https://clearintake.pistacks.com`
 - **Monetization Model:** Native `monday.com` Marketplace Monetization (`Free: $0/mo ≤3 users`, `Team: $19/mo ≤15 users`, `Pro: $39/mo ≤50 users`, `Enterprise: $79/mo unlimited users`)
 
 ---
@@ -65,21 +65,21 @@ ClearIntake uses Cloudflare Workers AI (@cf/meta/llama-3.3-70b-instruct-fp8-fast
 
 ## 6. Required Marketplace & Compliance URLs
 
-> **Reviewer & WorkForm Note (Native Monetization Compliance):** Always paste `https://clearintake.preps.in/monday-pricing` in the monday.com Marketplace WorkForm. It renders pure native monday.com Marketplace seat-tier billing (`$0 / $19 / $39 / $79`) with zero external checkout links. (`https://clearintake.preps.in/pricing` documents dual standalone Web/Shopify vs monday.com native billing.)
+> **Reviewer & WorkForm Note (Native Monetization Compliance):** Always paste `https://clearintake.pistacks.com/monday-pricing` in the monday.com Marketplace WorkForm. It renders pure native monday.com Marketplace seat-tier billing (`$0 / $19 / $39 / $79`) with zero external checkout links. (`https://clearintake.pistacks.com/pricing` documents dual standalone Web/Shopify vs monday.com native billing.)
 
-- **Pricing URL (Native monday.com Monetization):** `https://clearintake.preps.in/monday-pricing`
-- **How to Use / Setup & Reviewer Verification Guide:** `https://clearintake.preps.in/how-to-use`
-- **Shareable Zero-Login Reviewer Demo Video / Animated Walkthrough URL:** `https://clearintake.preps.in/demo-video`
-- **Privacy Policy URL:** `https://clearintake.preps.in/privacy`
-- **Terms of Service URL:** `https://clearintake.preps.in/terms`
-- **Support URL:** `https://clearintake.preps.in/support`
-- **Support Email:** `hello@preps.in`
-- **LLM & Crawler Discovery Endpoints:** `https://clearintake.preps.in/llms.txt`, `https://clearintake.preps.in/sitemap.xml`, `https://clearintake.preps.in/robots.txt`
+- **Pricing URL (Native monday.com Monetization):** `https://clearintake.pistacks.com/monday-pricing`
+- **How to Use / Setup & Reviewer Verification Guide:** `https://clearintake.pistacks.com/how-to-use`
+- **Shareable Zero-Login Reviewer Demo Video / Animated Walkthrough URL:** `https://clearintake.pistacks.com/demo-video`
+- **Privacy Policy URL:** `https://clearintake.pistacks.com/privacy`
+- **Terms of Service URL:** `https://clearintake.pistacks.com/terms`
+- **Support URL:** `https://clearintake.pistacks.com/support`
+- **Support Email:** `hello@pistacks.com`
+- **LLM & Crawler Discovery Endpoints:** `https://clearintake.pistacks.com/llms.txt`, `https://clearintake.pistacks.com/sitemap.xml`, `https://clearintake.pistacks.com/robots.txt`
 
 ### Feature Deployment URLs (`Feature Details > 2. Deployment > External hosting` -> Promote to `Live`)
 
-- **Board View:** `https://clearintake.preps.in/board-view` — Configure under Feature Details > 2. Deployment > External hosting and promote to Live.
-- **Item View:** `https://clearintake.preps.in/board-view` — Configure under Feature Details > 2. Deployment > External hosting and promote to Live.
+- **Board View:** `https://clearintake.pistacks.com/board-view` — Configure under Feature Details > 2. Deployment > External hosting and promote to Live.
+- **Item View:** `https://clearintake.pistacks.com/board-view` — Configure under Feature Details > 2. Deployment > External hosting and promote to Live.
 
 ---
 

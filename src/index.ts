@@ -122,7 +122,7 @@ function htmlResponse(html: string, status = 200): Response {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy":
-        "frame-ancestors 'self' https://*.monday.com https://monday.com; script-src 'self' 'unsafe-inline' https://ops.preps.in https://*.monday.com; connect-src 'self' https://ops.preps.in https://api.monday.com https://*.monday.com;",
+        "frame-ancestors 'self' https://*.monday.com https://monday.com; script-src 'self' 'unsafe-inline' https://ops.pistacks.com https://*.monday.com; connect-src 'self' https://ops.pistacks.com https://api.monday.com https://*.monday.com;",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
     },
@@ -185,11 +185,11 @@ const routes = {
           method === "GET" &&
           (pathname === "/.well-known/mcp.json" || pathname === "/mcp.json")
         ) {
-          return withCors(Response.json(buildMcpRegistryManifest(url.origin)));
+          return withCors(Response.json(buildMcpRegistryManifest()));
         }
         if (pathname === "/mcp") {
           if (method === "GET") {
-            return withCors(handleMcpGetDiscovery(url.origin));
+            return withCors(handleMcpGetDiscovery());
           }
           if (method === "POST") {
             return withCors(await handleMcpPostJsonRpc(request, ctx));
@@ -247,11 +247,8 @@ const routes = {
       }
 
       // 2. Surface 1 & Marketplace Compliance Pages
-      if (method === "GET" && pathname === "/") {
-        return htmlResponse(renderStudioPage({ isBoardView: false }));
-      }
-      if (method === "GET" && (pathname === "/board-view" || pathname === "/monday-view")) {
-        return htmlResponse(renderStudioPage({ isBoardView: true }));
+      if (method === "GET" && (pathname === "/" || pathname === "/board-view" || pathname === "/monday-view")) {
+        return htmlResponse(renderStudioPage(pathname));
       }
       if (method === "GET" && pathname === "/monday-pricing") {
         return htmlResponse(renderMondayPricingPage());

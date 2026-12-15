@@ -102,15 +102,6 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     expect(await head.text()).toBe("");
   });
 
-  it.each(["/monday-pricing", "/monday-view", "/board-view"])(
-    "%s keeps billing inside monday.com",
-    async (path) => {
-      const html = await (await exports.default.fetch(`https://clearintake.example${path}`)).text();
-      expect(html).not.toMatch(/polar|dodo|\$49\/mo|href=["'](?:https?:)?\/\/|href=["']\/pricing/i);
-      if (path !== "/monday-pricing") expect(html).toContain('data-board-view="true"');
-    },
-  );
-
   it("serves Surface 1 Firm Studio (/ and /board-view), marketplace manifest, and compliance pages", async () => {
     const homeRes = await exports.default.fetch("https://clearintake.example/");
     expect(homeRes.status).toBe(200);
@@ -152,7 +143,7 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     const howToHtml = await (
       await exports.default.fetch("https://clearintake.example/how-to-use")
     ).text();
-    expect(howToHtml).toContain("hello@preps.in");
+    expect(howToHtml).toContain("hello@pistacks.com");
 
     const demoHtml = await (
       await exports.default.fetch("https://clearintake.example/demo-video")
@@ -168,11 +159,11 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     const sitemapRes = await exports.default.fetch("https://clearintake.example/sitemap.xml");
     expect(sitemapRes.status).toBe(200);
     expect(sitemapRes.headers.get("Content-Type")).toContain("application/xml");
-    expect(await sitemapRes.text()).toContain("https://clearintake.preps.in/monday-pricing");
+    expect(await sitemapRes.text()).toContain("https://clearintake.pistacks.com/monday-pricing");
 
     const robotsRes = await exports.default.fetch("https://clearintake.example/robots.txt");
     expect(robotsRes.status).toBe(200);
-    expect(await robotsRes.text()).toContain("Sitemap: https://clearintake.preps.in/sitemap.xml");
+    expect(await robotsRes.text()).toContain("Sitemap: https://clearintake.pistacks.com/sitemap.xml");
 
     const manifestRes = await exports.default.fetch("https://clearintake.example/monday-app-manifest.json");
     expect(manifestRes.status).toBe(200);
@@ -441,5 +432,36 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     const whJson = (await whRes.json()) as { entitlement: { planTier: string; billingProvider: string } };
     expect(whJson.entitlement.planTier).toBe("pro_dodo");
     expect(whJson.entitlement.billingProvider).toBe("dodo");
+  });
+});
+
+describe.each(["https://clearintake.pistacks.com", "https://clearintake.preps.in"])("%s", (origin) => {
+  it("serves embedded views directly with canonical URLs and native billing only", async () => {
+    for (const path of ["/board-view", "/monday-view", "/monday-pricing"]) {
+      const response = await exports.default.fetch(`${origin}${path}?boardId=123`, { redirect: "manual" });
+      expect(response.status).toBe(200);
+      const html = await response.text();
+      const canonical = `<link rel="canonical" href="https://clearintake.pistacks.com${path}">`;
+      expect(html).toContain(canonical);
+      // Only the canonical metadata may use an absolute href on native billing surfaces.
+      expect(html.replace(canonical, "")).not.toMatch(/polar|dodo|\$49\/mo|href=["'](?:https?:)?\/\/|href=["']\/pricing/i);
+      if (path !== "/monday-pricing") expect(html).toContain('data-board-view="true"');
+    }
+  });
+
+  it("handles API and MCP posts without redirects", async () => {
+    const post = (path: string, body: object) =>
+      exports.default.fetch(origin + path, {
+        method: "POST",
+        redirect: "manual",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const api = await post("/api/v1/workspace/ws-domain-test/token-cap", { monthlyTokenCap: 1000 });
+    expect(api.status).toBe(200);
+    expect(await api.json()).toMatchObject({ ok: true });
+    const mcp = await post("/mcp", { jsonrpc: "2.0", id: 1, method: "ping" });
+    expect(mcp.status).toBe(200);
+    expect(await mcp.json()).toMatchObject({ id: 1, result: {} });
   });
 });

@@ -1,11 +1,11 @@
-export const OPS_BEACON_URL = "https://ops.preps.in/v1/beacon";
-export const CLEARINTAKE_HOSTED_MCP_URL = "https://clearintake.preps.in/mcp";
-export const CLEARINTAKE_HOSTED_PRICING_URL = "https://clearintake.preps.in/pricing";
+export const OPS_BEACON_URL = "https://ops.pistacks.com/v1/beacon";
+export const CLEARINTAKE_HOSTED_MCP_URL = "https://clearintake.pistacks.com/mcp";
+export const CLEARINTAKE_HOSTED_PRICING_URL = "https://clearintake.pistacks.com/pricing";
 
 export const PRO_DELIVERABLES = [
   "Multi-month external client portal (/p/:token) that chases missing months automatically until 100% covered",
   "Deterministic GSTIN Mod-36, PAN, and IBAN checksum gates before documents hit accountant review",
-  "Hosted Streamable HTTP MCP bridge (https://clearintake.preps.in/mcp) + unlimited monday.com board sync",
+  "Hosted Streamable HTTP MCP bridge (https://clearintake.pistacks.com/mcp) + unlimited monday.com board sync",
 ] as const;
 
 export type ProTriggerKind =
@@ -39,7 +39,7 @@ export function buildUpgradeClickPayload(
 }
 
 /**
- * Emits the post-verify upgrade funnel event to https://ops.preps.in/v1/beacon
+ * Emits the post-verify upgrade funnel event to https://ops.pistacks.com/v1/beacon
  * using navigator.sendBeacon when available, with a keepalive fetch fallback.
  */
 export function emitUpgradeClickBeacon(
@@ -189,8 +189,8 @@ function formatDeliverableHtml(text: string): string {
   if (text.includes("GSTIN Mod-36")) {
     return `<strong>Deterministic GSTIN Mod-36, PAN, and IBAN checksum gates</strong> before documents hit accountant review`;
   }
-  if (text.includes("https://clearintake.preps.in/mcp")) {
-    return `<strong>Hosted Streamable HTTP MCP bridge (<code>https://clearintake.preps.in/mcp</code>)</strong> + unlimited monday.com board sync`;
+  if (text.includes("https://clearintake.pistacks.com/mcp")) {
+    return `<strong>Hosted Streamable HTTP MCP bridge (<code>https://clearintake.pistacks.com/mcp</code>)</strong> + unlimited monday.com board sync`;
   }
   return escapeHtml(text);
 }

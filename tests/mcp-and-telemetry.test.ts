@@ -26,6 +26,11 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
       tools: Array<{ name: string }>;
     };
     expect(manifest.registryName).toBe("io.github.nsangwan/clearintake");
+    expect(manifest).toMatchObject({
+      version: "1.0.1",
+      publisher: { url: "https://pistacks.com", supportEmail: "hello@pistacks.com" },
+      transport: { url: "https://clearintake.pistacks.com/mcp" },
+    });
     expect(manifest.protocolVersion).toBe("2025-03-26");
     expect(manifest.transport.type).toBe("streamable-http");
     expect(manifest.tools.map((t) => t.name)).toEqual([
@@ -40,6 +45,7 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
       transport: string;
       tools: Array<{ name: string }>;
     };
+    expect(discovery).toMatchObject({ endpoint: "https://clearintake.pistacks.com/mcp" });
     expect(discovery.transport).toBe("streamable-http");
     expect(discovery.tools).toHaveLength(2);
   });
@@ -157,7 +163,7 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     expect(rpc.result.structuredContent.results[4]!.detectedType).toBe("IBAN");
     expect(rpc.result.structuredContent.proUpgrade.plan).toBe("ClearIntake Pro");
     expect(rpc.result.structuredContent.proUpgrade.trigger).toBe("verification_passed");
-    expect(rpc.result.structuredContent.proUpgrade.hostedMcpUrl).toBe("https://clearintake.preps.in/mcp");
+    expect(rpc.result.structuredContent.proUpgrade.hostedMcpUrl).toBe("https://clearintake.pistacks.com/mcp");
     expect(rpc.result.structuredContent.proUpgrade.deliverables).toHaveLength(3);
     expect(JSON.parse(rpc.result.content[0]!.text).proUpgrade.trigger).toBe("verification_passed");
 
@@ -290,23 +296,23 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     expect(gapRpc.result.structuredContent.proUpgrade.reason).toContain("5/6 months covered");
     expect(gapRpc.result.structuredContent.proUpgrade.reason).toContain("Jul 2026 missing");
     expect(gapRpc.result.structuredContent.proUpgrade.deliverables[0]).toContain("/p/:token");
-    expect(gapRpc.result.structuredContent.proUpgrade.hostedMcpUrl).toBe("https://clearintake.preps.in/mcp");
-    expect(gapRpc.result.structuredContent.proUpgrade.upgradeUrl).toBe("https://clearintake.preps.in/pricing");
+    expect(gapRpc.result.structuredContent.proUpgrade.hostedMcpUrl).toBe("https://clearintake.pistacks.com/mcp");
+    expect(gapRpc.result.structuredContent.proUpgrade.upgradeUrl).toBe("https://clearintake.pistacks.com/pricing");
   });
 });
 
 describe("PiStack Ops Telemetry, Beacon CSP & IndexNow Routes", () => {
-  it("injects ops.preps.in/beacon.js on HTML pages with CSP script-src/connect-src and serves IndexNow key", async () => {
+  it("injects ops.pistacks.com/beacon.js on HTML pages with CSP script-src/connect-src and serves IndexNow key", async () => {
     const htmlRes = await exports.default.fetch("https://clearintake.example/");
     expect(htmlRes.status).toBe(200);
     const csp = htmlRes.headers.get("Content-Security-Policy") || "";
     expect(csp).toContain("script-src");
     expect(csp).toContain("connect-src");
-    expect(csp).toContain("https://ops.preps.in");
+    expect(csp).toContain("https://ops.pistacks.com");
 
     const html = await htmlRes.text();
     expect(html).toContain(
-      '<script defer src="https://ops.preps.in/beacon.js" data-app="clearintake-monday"></script>',
+      '<script defer src="https://ops.pistacks.com/beacon.js?v=1.0.1" data-app="clearintake-monday"></script>',
     );
 
     const keyRes = await exports.default.fetch(
@@ -316,13 +322,13 @@ describe("PiStack Ops Telemetry, Beacon CSP & IndexNow Routes", () => {
     expect(await keyRes.text()).toBe(CLEARINTAKE_INDEXNOW_KEY);
   });
 
-  it("emits funnel, friction (verifier_fail), and error telemetry to https://ops.preps.in/v1/ingest and Sentry envelope endpoint", async () => {
+  it("emits funnel, friction (verifier_fail), and error telemetry to https://ops.pistacks.com/v1/ingest and Sentry envelope endpoint", async () => {
     const capturedEvents: Array<Record<string, unknown>> = [];
     const capturedSentryItems: Array<Record<string, unknown>> = [];
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const urlStr =
         typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      if (urlStr === "https://ops.preps.in/v1/ingest" && init?.body) {
+      if (urlStr === "https://ops.pistacks.com/v1/ingest" && init?.body) {
         capturedEvents.push(JSON.parse(String(init.body)) as Record<string, unknown>);
         return new Response(JSON.stringify({ ok: true }), { status: 202 });
       }
@@ -343,7 +349,7 @@ describe("PiStack Ops Telemetry, Beacon CSP & IndexNow Routes", () => {
 
     try {
       const ctx = createExecutionContext();
-      const req = new Request("https://clearintake.preps.in/mcp", {
+      const req = new Request("https://clearintake.pistacks.com/mcp", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

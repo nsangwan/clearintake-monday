@@ -55,7 +55,7 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(gapHtml).toContain('data-upgrade-cta="post-verify-result"');
     expect(gapHtml).toContain("chases missing months automatically until 100% covered");
     expect(gapHtml).toContain("Deterministic GSTIN Mod-36, PAN, and IBAN checksum gates");
-    expect(gapHtml).toContain("https://clearintake.preps.in/mcp");
+    expect(gapHtml).toContain("https://clearintake.pistacks.com/mcp");
 
     const checksumHtml = renderSlotProDeliverableCardHtml({
       status: "needs_attention",
@@ -122,7 +122,7 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(gapPortalHtml).toContain('data-pro-trigger="month_coverage_gap"');
     expect(gapPortalHtml).toContain("5/6 months covered (Jul 2026 missing)");
     expect(gapPortalHtml).toContain("chases missing months automatically until 100% covered");
-    expect(gapPortalHtml).toContain("https://clearintake.preps.in/mcp");
+    expect(gapPortalHtml).toContain("https://clearintake.pistacks.com/mcp");
     expect(gapPortalHtml).toContain('data-upgrade-cta="post-verify-result"');
 
     // 2. GSTIN Mod-36 checksum mismatch & IBAN Mod-97 checksum mismatch
@@ -213,7 +213,7 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(finalizedHtml).toContain('data-pro-trigger="verification_passed"');
   });
 
-  it("emits exact upgrade_click payload to https://ops.preps.in/v1/beacon and bundles tracking in client assets", async () => {
+  it("emits exact upgrade_click payload to https://ops.pistacks.com/v1/beacon and bundles tracking in client assets", async () => {
     expect(buildUpgradeClickPayload("/p/ci1.test", "post-verify-result")).toEqual({
       app: "clearintake-monday",
       kind: "funnel",
@@ -258,7 +258,7 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     try {
       emitUpgradeClickBeacon("/board-view", "post-verify-result");
       expect(fetchCalls).toHaveLength(1);
-      expect(fetchCalls[0]!.url).toBe("https://ops.preps.in/v1/beacon");
+      expect(fetchCalls[0]!.url).toBe("https://ops.pistacks.com/v1/beacon");
       expect(fetchCalls[0]!.keepalive).toBe(true);
       expect(JSON.parse(fetchCalls[0]!.body)).toEqual({
         app: "clearintake-monday",
@@ -274,13 +274,13 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
 
     // 3. Verify compiled browser bundles and CSS contain the beacon & card implementation
     const portalJs = await (await exports.default.fetch("https://clearintake.example/assets/portal.js")).text();
-    expect(portalJs).toContain("https://ops.preps.in/v1/beacon");
+    expect(portalJs).toContain("https://ops.pistacks.com/v1/beacon");
     expect(portalJs).toContain("upgrade_click");
     expect(portalJs).toContain("post-verify-result");
     expect(portalJs).toContain("clearintake-monday");
 
     const studioJs = await (await exports.default.fetch("https://clearintake.example/assets/studio.js")).text();
-    expect(studioJs).toContain("https://ops.preps.in/v1/beacon");
+    expect(studioJs).toContain("https://ops.pistacks.com/v1/beacon");
     expect(studioJs).toContain("upgrade_click");
     expect(studioJs).toContain("post-verify-result");
     expect(studioJs).toContain("/monday-pricing");

@@ -1,6 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "clearintake-monday",
+  "routes": [
+    { "pattern": "clearintake.pistacks.com", "custom_domain": true },
+    { "pattern": "clearintake.preps.in", "custom_domain": true }
+  ],
   "main": "src/index.ts",
   "compatibility_date": "2026-12-12",
   "compatibility_flags": [

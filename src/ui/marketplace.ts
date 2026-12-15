@@ -4,10 +4,10 @@
  * for ClearIntake (monday.com App ID 13051715).
  */
 
-export const CLEARINTAKE_BASE_URL = "https://clearintake.preps.in";
+export const CLEARINTAKE_BASE_URL = "https://clearintake.pistacks.com";
 export const CLEARINTAKE_APP_ID = "13051715";
 export const CLEARINTAKE_INDEXNOW_KEY = "c1ea41a7e13051715f4c704e9a1b2c3d";
-export const SUPPORT_EMAIL = "hello@preps.in";
+export const SUPPORT_EMAIL = "hello@pistacks.com";
 
 export function renderMondayPricingBodyHtml(): string {
   return `
@@ -194,7 +194,7 @@ export function renderDemoVideoBodyHtml(): string {
 
       <div class="ci-stage" role="region" aria-label="Animated 3-step ClearIntake product walkthrough">
         <div class="ci-bar-top">
-          <span><strong>ClearIntake Verification Studio</strong> &bull; monday.com App ID ${CLEARINTAKE_APP_ID} &bull; <code>clearintake.preps.in</code></span>
+          <span><strong>ClearIntake Verification Studio</strong> &bull; monday.com App ID ${CLEARINTAKE_APP_ID} &bull; <code>clearintake.pistacks.com</code></span>
           <span style="color:#34d399;font-weight:700;">0 monday AI Credits &bull; 0 Client Seats Required</span>
         </div>
         <div class="ci-prog-wrap"><div class="ci-prog-fill"></div></div>
@@ -304,6 +304,7 @@ export function buildLlmsTxt(): string {
 > Dual-surface monday.com Board/Item View and zero-login external client document verification portal. Compiles plain-English KYC, tax, and onboarding checklists into deterministic contiguous-month coverage checks, mathematical Tax ID checksums (PAN, Mod-36 GSTIN, IRS EIN, EU/UK VAT, ISO-7064 Mod-97 IBAN), and entity-name matching before syncing verified fields to monday.com.
 
 - **monday.com App ID:** ${CLEARINTAKE_APP_ID}
+- **Publisher:** https://pistacks.com
 - **Firm Verification Studio:** ${CLEARINTAKE_BASE_URL}/
 - **Embedded monday.com View:** ${CLEARINTAKE_BASE_URL}/board-view
 - **Native monday.com Marketplace Pricing:** ${CLEARINTAKE_BASE_URL}/monday-pricing (Free $0/mo <=3 users, Team $19/mo <=15 users, Pro $39/mo <=50 users, Enterprise $79/mo unlimited users)
