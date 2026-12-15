@@ -506,6 +506,42 @@ async function bootStudio(): Promise<void> {
     });
   }
 
+  const licensePanel = document.getElementById("license-panel");
+  if (!isBoardView && licensePanel && wsInput) {
+    const form = document.getElementById("license-form") as HTMLFormElement;
+    const input = document.getElementById("license-key") as HTMLInputElement;
+    const status = document.getElementById("license-status")!;
+    const button = form.querySelector("button")!;
+    licensePanel.hidden = false;
+    wsInput.addEventListener("input", () => { status.textContent = ""; });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!wsInput.reportValidity()) return;
+      const workspaceId = wsInput.value.trim();
+      button.disabled = true;
+      status.textContent = "Validating license…";
+      try {
+        const response = await fetch("/api/v1/billing/activate-license", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workspaceId, licenseKey: input.value.trim() }),
+        });
+        const result = await response.json() as { ok: boolean; error?: string };
+        if (!response.ok || !result.ok) {
+          status.textContent = result.error || "Could not activate the license.";
+          return;
+        }
+        form.reset();
+        status.textContent = `ClearIntake Pro is active for ${workspaceId}.`;
+        await refreshWorkspace().catch(() => { status.textContent += " Reload to refresh your plan."; });
+      } catch {
+        status.textContent = "Could not reach ClearIntake. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   wsInput?.addEventListener("change", () => {
     void refreshWorkspace();
   });

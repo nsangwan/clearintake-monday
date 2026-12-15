@@ -246,7 +246,12 @@ legend {
   margin-block-end: 0.15rem;
 }
 
+#license-panel { margin-block-end: 1rem; }
+#license-panel summary { cursor: pointer; font-weight: 600; }
+#license-form { margin-block-start: 1rem; }
+
 input[type="text"],
+input[type="password"],
 input[type="email"],
 input[type="url"],
 input[type="file"],

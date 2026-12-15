@@ -1,6 +1,8 @@
-import { runInDurableObject } from "cloudflare:test";
+import { createExecutionContext, runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import worker from "../src/index";
+import { bytesToHex } from "../src/crypto";
 import type { IntakePortalDO } from "../src/portalDo";
 import { buildPortalSamplePayloads } from "../src/templates";
 import type { PortalSnapshot, VerifiedPacket, WorkspaceOverview } from "../src/types";
@@ -418,16 +420,22 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     expect(entJson.entitlement.planTier).toBe("pro_polar");
     expect(entJson.entitlement.monthlyTokenCap).toBe(1500000);
 
-    const whRes = await exports.default.fetch("https://clearintake.example/api/v1/webhooks/billing", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        workspaceId: "ws-polar-pro",
-        provider: "dodo",
-        status: "active",
-        subscriptionId: "sub_dodo_99102",
-      }),
+    const body = JSON.stringify({
+      workspaceId: "ws-polar-pro",
+      provider: "dodo",
+      status: "active",
+      subscriptionId: "sub_dodo_99102",
     });
+    const encoder = new TextEncoder();
+    const bindings = { ...env, BILLING_WEBHOOK_SECRET: "test-direct" };
+    const key = await crypto.subtle.importKey("raw", encoder.encode(bindings.BILLING_WEBHOOK_SECRET),
+      { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
+    const whRes = await worker.fetch(new Request("https://clearintake.example/api/v1/webhooks/billing", {
+      method: "POST",
+      headers: { "x-webhook-signature": bytesToHex(new Uint8Array(signature)) },
+      body,
+    }), bindings, createExecutionContext());
     expect(whRes.status).toBe(200);
     const whJson = (await whRes.json()) as { entitlement: { planTier: string; billingProvider: string } };
     expect(whJson.entitlement.planTier).toBe("pro_dodo");
@@ -445,6 +453,7 @@ describe.each(["https://clearintake.pistacks.com", "https://clearintake.preps.in
       expect(html).toContain(canonical);
       // Only the canonical metadata may use an absolute href on native billing surfaces.
       expect(html.replace(canonical, "")).not.toMatch(/polar|dodo|\$49\/mo|href=["'](?:https?:)?\/\/|href=["']\/pricing/i);
+      expect(html).not.toContain("Activate Polar License Key");
       if (path !== "/monday-pricing") expect(html).toContain('data-board-view="true"');
     }
   });

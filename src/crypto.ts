@@ -152,3 +152,40 @@ export async function verifyHmacSha256Hex(
   const data = new TextEncoder().encode(payloadText);
   return crypto.subtle.verify("HMAC", key, sigBytes, data);
 }
+
+function decodeBase64(value: string) {
+  try {
+    return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyBillingWebhook(secret: string, headers: Headers, body: string) {
+  const signature = headers.get("webhook-signature") || "";
+  const direct = headers.get("x-webhook-signature") || signature;
+  if (await verifyHmacSha256Hex(secret, body, direct)) return true;
+
+  const id = headers.get("webhook-id");
+  const timestamp = headers.get("webhook-timestamp");
+  if (!id || !timestamp || !/^\d+$/.test(timestamp) ||
+      Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+
+  const encoder = new TextEncoder();
+  const message = encoder.encode(`${id}.${timestamp}.${body}`);
+  const keys = [encoder.encode(secret)];
+  if (secret.startsWith("whsec_")) {
+    const decoded = decodeBase64(secret.slice(6));
+    if (decoded?.length) keys.push(decoded);
+  }
+  const signatures = signature.split(/\s+/)
+    .filter((part) => part.startsWith("v1,"))
+    .map((part) => decodeBase64(part.slice(3)));
+  for (const bytes of keys) {
+    const key = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    for (const sig of signatures) {
+      if (sig?.length === 32 && await crypto.subtle.verify("HMAC", key, sig, message)) return true;
+    }
+  }
+  return false;
+}

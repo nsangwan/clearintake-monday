@@ -116,6 +116,18 @@ export function renderStudioPage(currentPath: "/" | "/board-view" | "/monday-vie
 
     <div class="studio-grid">
       <section class="panel-card" aria-labelledby="step1-heading">
+        ${isBoardView ? "" : `<details id="license-panel" hidden>
+          <summary>Activate Polar License Key</summary>
+          <form id="license-form" method="post">
+            <div class="field">
+              <label for="license-key">ClearIntake Pro license key</label>
+              <span class="hint" id="license-hint">Set your firm’s workspace identifier below before activating. The demo workspace is shared.</span>
+              <input id="license-key" type="password" placeholder="CINT-..." autocomplete="off" required maxlength="255" aria-describedby="license-hint">
+            </div>
+            <button type="submit" class="btn-primary">Activate Pro</button>
+            <p role="status" id="license-status"></p>
+          </form>
+        </details>`}
         <form id="compile-form" action="/api/v1/compile-template" method="POST" aria-labelledby="step1-heading" novalidate>
           <fieldset>
             <legend id="step1-heading">Step 1: Compile Plain-English Checklist into Deterministic Verification Rules</legend>
@@ -129,7 +141,7 @@ export function renderStudioPage(currentPath: "/" | "/board-view" | "/monday-vie
                 name="workspaceId"
                 value="ws-clearintake-demo"
                 required
-                pattern="[A-Za-z0-9._:-]{3,80}"
+                pattern="[\\-A-Za-z0-9._:]{3,80}"
                 autocorrect="off"
                 autocapitalize="none"
                 spellcheck="false"
