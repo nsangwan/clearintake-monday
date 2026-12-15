@@ -111,7 +111,7 @@ export function renderDualPricingBodyHtml(): string {
       </p>
       <ul>
         <li><strong>Standalone Free Starter ($0/mo):</strong> 150,000 monthly Workers AI tokens, 3 built-in KYC/tax/bank templates, and unlimited deterministic checksum &amp; contiguous-month checks.</li>
-        <li><strong>Standalone Firm Pro ($29/mo via Polar.sh):</strong> 1,500,000 monthly Workers AI tokens, custom JSON packet delivery webhooks, and 4-business-hour engineering support (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
+        <li><strong>Standalone Firm Pro ($49/mo via Polar.sh):</strong> 1,500,000 monthly Workers AI tokens, custom JSON packet delivery webhooks, and 4-business-hour engineering support (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
       </ul>
     </article>
   `;

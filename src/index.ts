@@ -3,6 +3,7 @@ import { parsePortalTokenRouting, verifyHmacSha256Hex } from "./crypto";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
 import {
   buildMcpRegistryManifest,
+  MCP_HTTP_METHODS,
   handleMcpGetDiscovery,
   handleMcpPostJsonRpc,
 } from "./mcp";
@@ -95,7 +96,7 @@ function getWorkspaceStub(env: Env, workspaceId: string): DurableObjectStub<Inta
 
 const MCP_CORS_HEADERS: Readonly<Record<string, string>> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": MCP_HTTP_METHODS.join(", "),
   "Access-Control-Allow-Headers":
     "Content-Type, Authorization, X-API-Key, X-Workspace-Id, Mcp-Session-Id",
 };
@@ -159,12 +160,12 @@ function isExpectedClientError(err: unknown): boolean {
   );
 }
 
-export default {
+const routes = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
       const url = new URL(request.url);
       const { pathname } = url;
-      const method = request.method.toUpperCase();
+      const method = request.method === "HEAD" ? "GET" : request.method.toUpperCase();
 
       if (method === "OPTIONS") {
         return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
@@ -173,7 +174,7 @@ export default {
       console.log(
         JSON.stringify({
           message: "incoming_request",
-          method,
+          method: request.method,
           path: pathname,
         }),
       );
@@ -249,7 +250,7 @@ export default {
       if (method === "GET" && pathname === "/") {
         return htmlResponse(renderStudioPage({ isBoardView: false }));
       }
-      if (method === "GET" && pathname === "/board-view") {
+      if (method === "GET" && (pathname === "/board-view" || pathname === "/monday-view")) {
         return htmlResponse(renderStudioPage({ isBoardView: true }));
       }
       if (method === "GET" && pathname === "/monday-pricing") {
@@ -700,12 +701,12 @@ export default {
                   : 500;
         const message = err instanceof Error ? err.message : String(err);
         if (status >= 500) {
-          reportUnhandledWorkerError(request, ctx, err, `${method} ${pathname}`);
+          reportUnhandledWorkerError(request, ctx, err, `${request.method} ${pathname}`);
         }
         console.error(
           JSON.stringify({
             message: "request_failed",
-            method,
+            method: request.method,
             path: pathname,
             status,
             error: message,
@@ -718,5 +719,12 @@ export default {
       const message = fatalErr instanceof Error ? fatalErr.message : "Internal server error.";
       return jsonResponse({ ok: false, error: message }, 500);
     }
+  },
+} satisfies ExportedHandler<Env>;
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const response = await routes.fetch(request, env, ctx);
+    return request.method === "HEAD" ? new Response(null, response) : response;
   },
 } satisfies ExportedHandler<Env>;

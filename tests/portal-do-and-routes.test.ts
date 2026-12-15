@@ -89,6 +89,28 @@ describe("IntakePortalDO SQLite Persistence, Isolation & Alarms", () => {
 });
 
 describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", () => {
+  it.each([
+    "/", "/pricing", "/monday-pricing", "/monday-view", "/board-view", "/how-to-use",
+    "/demo-video", "/privacy", "/terms", "/support", "/llms.txt", "/.well-known/mcp.json",
+    "/assets/styles.css", "/mcp", "/api/v1/health",
+  ])("HEAD %s returns GET headers without a body", async (path) => {
+    const url = `https://clearintake.example${path}`;
+    const get = await exports.default.fetch(url);
+    const head = await exports.default.fetch(url, { method: "HEAD" });
+    expect(head.status).toBe(200);
+    expect(Object.fromEntries(head.headers)).toEqual(Object.fromEntries(get.headers));
+    expect(await head.text()).toBe("");
+  });
+
+  it.each(["/monday-pricing", "/monday-view", "/board-view"])(
+    "%s keeps billing inside monday.com",
+    async (path) => {
+      const html = await (await exports.default.fetch(`https://clearintake.example${path}`)).text();
+      expect(html).not.toMatch(/polar|dodo|\$49\/mo|href=["'](?:https?:)?\/\/|href=["']\/pricing/i);
+      if (path !== "/monday-pricing") expect(html).toContain('data-board-view="true"');
+    },
+  );
+
   it("serves Surface 1 Firm Studio (/ and /board-view), marketplace manifest, and compliance pages", async () => {
     const homeRes = await exports.default.fetch("https://clearintake.example/");
     expect(homeRes.status).toBe(200);
@@ -118,14 +140,13 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     expect(mondayPricingHtml).toContain("Unlimited users");
     expect(mondayPricingHtml).toContain("$79/mo");
     expect(mondayPricingHtml).toContain("native monday.com Marketplace monetization");
-    expect(mondayPricingHtml.toLowerCase()).not.toContain("polar");
-    expect(mondayPricingHtml.toLowerCase()).not.toContain("dodo");
 
     // Verify /pricing documents dual Polar.sh standalone vs monday.com native billing
     const dualPricingHtml = await (
       await exports.default.fetch("https://clearintake.example/pricing")
     ).text();
-    expect(dualPricingHtml).toContain("Polar.sh");
+    expect(dualPricingHtml).toContain("Standalone Firm Pro ($49/mo via Polar.sh)");
+    expect(dualPricingHtml).not.toContain("$29/mo");
     expect(dualPricingHtml).toContain("/monday-pricing");
 
     const howToHtml = await (

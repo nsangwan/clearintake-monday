@@ -20,6 +20,7 @@ import {
 } from "./validators";
 
 export const MCP_PROTOCOL_VERSION = "2025-03-26";
+export const MCP_HTTP_METHODS = ["GET", "HEAD", "POST", "OPTIONS"] as const;
 export const MCP_SERVER_NAME = "clearintake-monday";
 export const MCP_SERVER_VERSION = "1.0.0";
 
@@ -334,7 +335,7 @@ export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
     transport: {
       type: "streamable-http",
       url: `${origin}/mcp`,
-      methods: ["GET", "POST", "OPTIONS"],
+      methods: MCP_HTTP_METHODS,
       cors: "*",
     },
     capabilities: {
