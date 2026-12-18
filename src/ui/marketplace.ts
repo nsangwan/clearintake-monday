@@ -84,7 +84,20 @@ export function renderMondayPricingBodyHtml(): string {
   `;
 }
 
-export function renderDualPricingBodyHtml(): string {
+function escapeAttr(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function renderDualPricingBodyHtml(polarCheckoutUrl?: string | null): string {
+  const polarCtaHtml = polarCheckoutUrl
+    ? `<a class="btn-primary" href="${escapeAttr(polarCheckoutUrl)}" target="_blank" rel="noopener noreferrer" data-intent-source="pricing-page" data-intent-tier="pro">Upgrade to Standalone Firm Pro ($49/mo via Polar.sh)</a>`
+    : "";
+
   return `
     <article class="prose-card" style="max-inline-size:1040px;">
       <span class="badge-chip">Dual Deployment Pricing • monday.com Native Billing vs Standalone Web Studio</span>
@@ -105,14 +118,18 @@ export function renderDualPricingBodyHtml(): string {
         <a class="btn-secondary" href="/monday-pricing">Open Pure Native monday.com Seat-Tier Pricing Table (/monday-pricing)</a>
       </p>
 
-      <h2>Option B — Standalone Web Firm Studio (Billed via Polar.sh Merchant of Record)</h2>
+      <h2>Option B — Standalone Web Firm Studio (Polar.sh Checkout or Wise B2B Invoice)</h2>
       <p>
-        Accounting, legal, and KYB firms running ClearIntake standalone at <code>/</code> without a monday.com workspace subscribe via <strong>Polar.sh</strong> (Merchant of Record handling global VAT/GST compliance and JSON webhook delivery):
+        Accounting, legal, and KYB firms running ClearIntake standalone at <code>/</code> without a monday.com workspace subscribe via <strong>Polar.sh</strong> (Merchant of Record handling global VAT/GST compliance and JSON webhook delivery) or request a multi-currency <strong>Wise B2B invoice</strong> (USD, EUR, GBP, or CAD):
       </p>
       <ul>
         <li><strong>Standalone Free Starter ($0/mo):</strong> 150,000 monthly Workers AI tokens, 3 built-in KYC/tax/bank templates, and unlimited deterministic checksum &amp; contiguous-month checks.</li>
         <li><strong>Standalone Firm Pro ($49/mo via Polar.sh):</strong> 1,500,000 monthly Workers AI tokens, custom JSON packet delivery webhooks, and 4-business-hour engineering support (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
       </ul>
+      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-block-start:1.1rem;">
+        ${polarCtaHtml}
+        <a class="btn-secondary" href="/?wise=1" data-intent-source="pricing-wise-cta" data-intent-tier="pro">Request Wise B2B Invoice (USD / EUR / GBP / CAD)</a>
+      </div>
     </article>
   `;
 }

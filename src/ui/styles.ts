@@ -843,10 +843,67 @@ dialog::backdrop {
 }
 
 @container (width < 460px) {
-  .pro-upgrade-cta {
+  .pro-upgrade-cta,
+  .pro-wise-cta {
     inline-size: 100%;
     justify-content: center;
     text-align: center;
   }
+}
+
+.checkout-success-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-block-end: 1.25rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius);
+  background: var(--success-soft);
+  border: 1.5px solid #86efac;
+  color: #14532d;
+}
+
+.checkout-success-body {
+  flex: 1 1 320px;
+}
+
+.checkout-success-body p {
+  margin: 0.3rem 0 0;
+  font-size: 0.9rem;
+}
+
+.checkout-dismiss-btn {
+  min-block-size: 40px;
+  padding: 0.45rem 0.85rem;
+  background: #ffffff;
+  border-color: #86efac;
+  color: #14532d;
+}
+
+.upgrade-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-block-end: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.upgrade-bar h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1.02rem;
+}
+
+.upgrade-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
 }
 `;

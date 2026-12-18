@@ -4,7 +4,7 @@ import {
   buildSlotProCardModel,
   buildUpgradeClickPayload,
   emitUpgradeClickBeacon,
-  OPS_BEACON_URL,
+  INTENT_API_PATH,
   PRO_DELIVERABLES,
   renderSlotProDeliverableCardHtml,
 } from "../src/proDeliverables";
@@ -213,16 +213,14 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(finalizedHtml).toContain('data-pro-trigger="verification_passed"');
   });
 
-  it("emits exact upgrade_click payload to https://ops.pistacks.com/v1/beacon and bundles tracking in client assets", async () => {
-    expect(buildUpgradeClickPayload("/p/ci1.test", "post-verify-result")).toEqual({
-      app: "clearintake-monday",
-      kind: "funnel",
-      stage: "upgrade_click",
-      route: "/p/ci1.test",
-      context: "post-verify-result",
+  it("emits upgrade_click solely via POST /api/v1/intent (zero double-counting with sendBeacon) and bundles tracking in client assets", async () => {
+    expect(buildUpgradeClickPayload("post-verify-result", "pro")).toEqual({
+      action: "upgrade_click",
+      source: "post-verify-result",
+      tier: "pro",
     });
 
-    // 1. Test navigator.sendBeacon branch
+    // Verify sendBeacon is NOT called even when navigator.sendBeacon exists (single POST /api/v1/intent only)
     const beaconCalls: Array<{ url: string; blob: Blob }> = [];
     vi.stubGlobal("navigator", {
       sendBeacon: (url: string, data: Blob) => {
@@ -230,63 +228,45 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
         return true;
       },
     });
-    try {
-      emitUpgradeClickBeacon("/p/ci1.demo", "post-verify-result");
-      expect(beaconCalls).toHaveLength(1);
-      expect(beaconCalls[0]!.url).toBe(OPS_BEACON_URL);
-      const sentJson = JSON.parse(await beaconCalls[0]!.blob.text()) as Record<string, unknown>;
-      expect(sentJson).toEqual({
-        app: "clearintake-monday",
-        kind: "funnel",
-        stage: "upgrade_click",
-        route: "/p/ci1.demo",
-        context: "post-verify-result",
-      });
-    } finally {
-      vi.unstubAllGlobals();
-    }
-
-    // 2. Test keepalive fetch fallback when sendBeacon is unavailable
     const fetchCalls: Array<{ url: string; body: string; keepalive?: boolean }> = [];
-    vi.stubGlobal("navigator", {});
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       const keepalive = (init as (RequestInit & { keepalive?: boolean }) | undefined)?.keepalive;
       fetchCalls.push({ url, body: String(init?.body ?? ""), keepalive });
-      return new Response(null, { status: 204 });
+      return new Response(JSON.stringify({ ok: true, recorded: true }), { status: 200 });
     });
     try {
-      emitUpgradeClickBeacon("/board-view", "post-verify-result");
+      emitUpgradeClickBeacon("post-verify-result", "pro");
+      expect(beaconCalls).toHaveLength(0);
       expect(fetchCalls).toHaveLength(1);
-      expect(fetchCalls[0]!.url).toBe("https://ops.pistacks.com/v1/beacon");
+      expect(fetchCalls[0]!.url).toBe(INTENT_API_PATH);
       expect(fetchCalls[0]!.keepalive).toBe(true);
       expect(JSON.parse(fetchCalls[0]!.body)).toEqual({
-        app: "clearintake-monday",
-        kind: "funnel",
-        stage: "upgrade_click",
-        route: "/board-view",
-        context: "post-verify-result",
+        action: "upgrade_click",
+        source: "post-verify-result",
+        tier: "pro",
       });
     } finally {
       fetchSpy.mockRestore();
       vi.unstubAllGlobals();
     }
 
-    // 3. Verify compiled browser bundles and CSS contain the beacon & card implementation
+    // Verify compiled browser bundles and CSS contain the /api/v1/intent & card implementation (no direct beacon POST)
     const portalJs = await (await exports.default.fetch("https://clearintake.example/assets/portal.js")).text();
-    expect(portalJs).toContain("https://ops.pistacks.com/v1/beacon");
+    expect(portalJs).toContain("/api/v1/intent");
     expect(portalJs).toContain("upgrade_click");
     expect(portalJs).toContain("post-verify-result");
-    expect(portalJs).toContain("clearintake-monday");
 
     const studioJs = await (await exports.default.fetch("https://clearintake.example/assets/studio.js")).text();
-    expect(studioJs).toContain("https://ops.pistacks.com/v1/beacon");
+    expect(studioJs).toContain("/api/v1/intent");
+    expect(studioJs).toContain("/api/v1/config");
+    expect(studioJs).toContain("/api/v1/lead");
     expect(studioJs).toContain("upgrade_click");
-    expect(studioJs).toContain("post-verify-result");
     expect(studioJs).toContain("/monday-pricing");
 
     const stylesCss = await (await exports.default.fetch("https://clearintake.example/assets/styles.css")).text();
     expect(stylesCss).toContain(".pro-deliverable-card");
     expect(stylesCss).toContain(".pro-upgrade-cta");
+    expect(stylesCss).toContain(".checkout-success-banner");
   });
 });

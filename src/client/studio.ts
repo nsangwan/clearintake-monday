@@ -229,8 +229,10 @@ async function bootStudio(): Promise<void> {
   const isBoardView =
     studioApp?.dataset.boardView === "true" ||
     window.location.pathname.startsWith("/board-view") ||
+    window.location.pathname.startsWith("/monday-view") ||
     window.self !== window.top;
-  const proCtaHref = isBoardView ? "/monday-pricing" : "/pricing";
+  let proCtaHref = isBoardView ? "/monday-pricing" : "/pricing";
+  let proCheckoutExternal = false;
 
   const wsInput = document.getElementById("workspace-id") as HTMLInputElement | null;
   const tplNameInput = document.getElementById("template-name") as HTMLInputElement | null;
@@ -295,7 +297,10 @@ async function bootStudio(): Promise<void> {
       </div>
       <ol class="compiled-slot-list">${slotsHtml}</ol>
       <div class="mapping-strip"><strong>monday.com GraphQL Column Sync Map:</strong> ${mappingsHtml}</div>
-      ${renderCompiledSpecProCardHtml(tpl, proCtaHref)}
+      ${renderCompiledSpecProCardHtml(tpl, proCtaHref, {
+        externalCheckout: !isBoardView && proCheckoutExternal,
+        includeWiseOption: !isBoardView,
+      })}
     </div>`;
   };
 
@@ -497,6 +502,8 @@ async function bootStudio(): Promise<void> {
               "Upgrade to ClearIntake Pro — unlock automated client chasing, checksum gates & unlimited monday.com sync",
             ctaHref: proCtaHref,
             headingLevel: 4,
+            externalCheckout: !isBoardView && proCheckoutExternal,
+            includeWiseOption: !isBoardView,
           })}`;
         }
         await refreshWorkspace();
@@ -540,6 +547,161 @@ async function bootStudio(): Promise<void> {
         button.disabled = false;
       }
     });
+  }
+
+  // Standalone-only conversion UI: ?checkout=success banner, /api/v1/config checkout hydration, Wise B2B modal
+  if (!isBoardView) {
+    const checkoutBanner = document.getElementById("checkout-success-banner");
+    const dismissBannerBtn = document.getElementById("dismiss-checkout-banner");
+    if (dismissBannerBtn && checkoutBanner) {
+      dismissBannerBtn.addEventListener("click", () => {
+        checkoutBanner.remove();
+        try {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete("checkout");
+          window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        } catch {
+          // Non-fatal history cleanup
+        }
+      });
+    }
+
+    const wiseDialog = document.getElementById("wise-invoice-dialog") as HTMLDialogElement | null;
+    const wiseForm = document.getElementById("wise-invoice-form") as HTMLFormElement | null;
+    const wiseFeedback = document.getElementById("wise-form-feedback");
+    const closeWiseBtn = document.getElementById("close-wise-dialog-btn");
+    const wiseSubmitBtn = document.getElementById("wise-submit-btn") as HTMLButtonElement | null;
+    const wiseCurrencySelect = document.getElementById("wise-currency") as HTMLSelectElement | null;
+    const polarCta = document.getElementById("standalone-polar-checkout-cta") as HTMLAnchorElement | null;
+
+    if (polarCta && !polarCta.hidden && polarCta.href.startsWith("https://")) {
+      proCtaHref = polarCta.href;
+      proCheckoutExternal = true;
+    }
+
+    const openWiseModal = () => {
+      if (!wiseDialog) return;
+      if (wiseFeedback) wiseFeedback.innerHTML = "";
+      wiseDialog.showModal();
+    };
+
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const trigger = event.target.closest<HTMLElement>('[data-open-wise-modal="true"]');
+      if (!trigger) return;
+      openWiseModal();
+    });
+
+    if (closeWiseBtn && wiseDialog) {
+      closeWiseBtn.addEventListener("click", () => wiseDialog.close());
+    }
+
+    if (wiseForm) {
+      wiseForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const emailInput = document.getElementById("wise-email") as HTMLInputElement | null;
+        const companyInput = document.getElementById("wise-company") as HTMLInputElement | null;
+        const planSelect = document.getElementById("wise-plan") as HTMLSelectElement | null;
+        const notesInput = document.getElementById("wise-notes") as HTMLTextAreaElement | null;
+        const websiteInput = document.getElementById("wise-website") as HTMLInputElement | null;
+
+        if (!wiseForm.checkValidity()) {
+          const firstInvalid = wiseForm.querySelector<HTMLElement>(":invalid");
+          firstInvalid?.focus();
+          if (wiseFeedback) {
+            wiseFeedback.innerHTML =
+              '<p class="banner-error" role="alert">Enter a valid work email address and firm or company name.</p>';
+          }
+          return;
+        }
+
+        if (wiseSubmitBtn) wiseSubmitBtn.disabled = true;
+        if (wiseFeedback) {
+          wiseFeedback.innerHTML = '<p class="hint" role="status">Sending Wise B2B invoice request…</p>';
+        }
+
+        try {
+          const res = await fetch("/api/v1/lead", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: emailInput?.value.trim() || "",
+              company: companyInput?.value.trim() || "",
+              plan: planSelect?.value || "pro",
+              currency: wiseCurrencySelect?.value || "USD",
+              notes: notesInput?.value.trim() || "",
+              website: websiteInput?.value || "",
+              source: "studio-wise-modal",
+            }),
+          });
+          const data = (await res.json()) as {
+            ok?: boolean;
+            delivered?: boolean;
+            nextSteps?: string;
+            error?: string;
+            mailtoHref?: string;
+          };
+          if (!res.ok || !data.ok) {
+            const fallbackLink = data.mailtoHref
+              ? ` <a href="${escapeHtml(data.mailtoHref)}">Open pre-filled email to nitin@pistacks.com</a>`
+              : "";
+            if (wiseFeedback) {
+              wiseFeedback.innerHTML = `<p class="banner-error" role="alert">${escapeHtml(data.error || "Could not submit your invoice request right now.")}${fallbackLink}</p>`;
+            }
+            return;
+          }
+          wiseForm.reset();
+          if (wiseFeedback) {
+            wiseFeedback.innerHTML = `<p class="banner-success" role="status">${escapeHtml(data.nextSteps || "Invoice request sent. Watch your inbox within 1 business day.")}</p>`;
+          }
+        } catch {
+          if (wiseFeedback) {
+            wiseFeedback.innerHTML =
+              '<p class="banner-error" role="alert">Could not reach ClearIntake. Email nitin@pistacks.com directly for a Wise B2B invoice.</p>';
+          }
+        } finally {
+          if (wiseSubmitBtn) wiseSubmitBtn.disabled = false;
+        }
+      });
+    }
+
+    // Hydrate live Polar checkout URL & currencies from /api/v1/config
+    void fetch("/api/v1/config")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((cfg: { checkout?: { pro?: string | null }; currencies?: string[] } | null) => {
+        if (!cfg) return;
+        const proUrl = cfg.checkout?.pro;
+        if (typeof proUrl === "string" && proUrl.startsWith("https://")) {
+          proCtaHref = proUrl;
+          proCheckoutExternal = true;
+          if (polarCta) {
+            polarCta.href = proUrl;
+            polarCta.target = "_blank";
+            polarCta.rel = "noopener noreferrer";
+            polarCta.hidden = false;
+          }
+        }
+        if (wiseCurrencySelect && Array.isArray(cfg.currencies) && cfg.currencies.length > 0) {
+          const current = wiseCurrencySelect.value;
+          const labels: Record<string, string> = {
+            USD: "USD ($)",
+            EUR: "EUR (€)",
+            GBP: "GBP (£)",
+            CAD: "CAD ($)",
+          };
+          wiseCurrencySelect.innerHTML = cfg.currencies
+            .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(labels[c] || c)}</option>`)
+            .join("");
+          if (cfg.currencies.includes(current)) {
+            wiseCurrencySelect.value = current;
+          }
+        }
+      })
+      .catch(() => undefined);
+
+    if (new URLSearchParams(window.location.search).get("wise") === "1") {
+      openWiseModal();
+    }
   }
 
   wsInput?.addEventListener("change", () => {

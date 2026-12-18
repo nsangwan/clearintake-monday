@@ -1,3 +1,4 @@
+export const INTENT_API_PATH = "/api/v1/intent";
 export const OPS_BEACON_URL = "https://ops.pistacks.com/v1/beacon";
 export const CLEARINTAKE_HOSTED_MCP_URL = "https://clearintake.pistacks.com/mcp";
 export const CLEARINTAKE_HOSTED_PRICING_URL = "https://clearintake.pistacks.com/pricing";
@@ -17,54 +18,35 @@ export type ProTriggerKind =
   | "compiled_spec"
   | "portal_issued";
 
-export interface UpgradeClickBeaconPayload {
-  app: "clearintake-monday";
-  kind: "funnel";
-  stage: "upgrade_click";
-  route: string;
-  context: string;
+export interface UpgradeClickIntentPayload {
+  action: "upgrade_click";
+  source: string;
+  tier: "pro" | "business" | "team" | "enterprise";
+  currency?: "USD" | "EUR" | "GBP" | "CAD";
 }
 
 export function buildUpgradeClickPayload(
-  route = "/",
-  context = "post-verify-result",
-): UpgradeClickBeaconPayload {
-  return {
-    app: "clearintake-monday",
-    kind: "funnel",
-    stage: "upgrade_click",
-    route: route || "/",
-    context,
-  };
+  source = "post-verify-result",
+  tier: "pro" | "business" | "team" | "enterprise" = "pro",
+  currency?: "USD" | "EUR" | "GBP" | "CAD",
+): UpgradeClickIntentPayload {
+  const safeSource = /^[a-zA-Z0-9._:/-]{1,64}$/.test(source) ? source : "post-verify-result";
+  return currency
+    ? { action: "upgrade_click", source: safeSource, tier, currency }
+    : { action: "upgrade_click", source: safeSource, tier };
 }
 
 /**
- * Emits the post-verify upgrade funnel event to https://ops.pistacks.com/v1/beacon
- * using navigator.sendBeacon when available, with a keepalive fetch fallback.
+ * Emits upgrade_click telemetry solely through POST /api/v1/intent (with keepalive)
+ * so upgrade CTA clicks are never double-counted by both client beacon and server ingest.
  */
 export function emitUpgradeClickBeacon(
-  route = "/",
-  context = "post-verify-result",
+  source = "post-verify-result",
+  tier: "pro" | "business" | "team" | "enterprise" = "pro",
+  currency?: "USD" | "EUR" | "GBP" | "CAD",
 ): void {
-  const payload = buildUpgradeClickPayload(route, context);
+  const payload = buildUpgradeClickPayload(source, tier, currency);
   const body = JSON.stringify(payload);
-
-  try {
-    const navVal: unknown = Reflect.get(globalThis, "navigator");
-    if (navVal && typeof navVal === "object") {
-      const sendBeacon = Reflect.get(navVal, "sendBeacon");
-      if (typeof sendBeacon === "function") {
-        const queued = (sendBeacon as (url: string, data: Blob) => boolean).call(
-          navVal,
-          OPS_BEACON_URL,
-          new Blob([body], { type: "application/json" }),
-        );
-        if (queued) return;
-      }
-    }
-  } catch {
-    // Fall through to keepalive fetch
-  }
 
   try {
     if (typeof fetch === "function") {
@@ -74,11 +56,62 @@ export function emitUpgradeClickBeacon(
         body,
         keepalive: true,
       } as RequestInit;
-      void fetch(OPS_BEACON_URL, init).catch(() => undefined);
+      void fetch(INTENT_API_PATH, init).catch(() => undefined);
     }
   } catch {
     // Non-fatal telemetry failure
   }
+}
+
+export interface UpgradeCtaElementLike {
+  dataset?: Record<string, string | undefined>;
+  getAttribute?(name: string): string | null;
+}
+
+export interface UpgradeCtaEventLike {
+  target?: { closest?: (selector: string) => UpgradeCtaElementLike | null } | null;
+  button?: number;
+  stopPropagation?: () => void;
+}
+
+export interface UpgradeCtaEventRoot {
+  addEventListener(type: "click" | "auxclick", listener: (event: UpgradeCtaEventLike) => void): void;
+}
+
+function parseIntentTier(raw?: string): "pro" | "business" | "team" | "enterprise" {
+  if (raw === "business" || raw === "team" || raw === "enterprise") return raw;
+  return "pro";
+}
+
+/**
+ * Binds upgrade CTA click/middle-click tracking to a root node (document.body in browser).
+ * Only calls stopPropagation() on Polar checkout links so beacon.js on document does not
+ * double-count, while never suppressing Wise modal or other button click handlers.
+ */
+export function bindUpgradeCtaTracking(root: UpgradeCtaEventRoot): void {
+  const handleCtaActivation = (event: UpgradeCtaEventLike) => {
+    const target = event.target;
+    if (!target || typeof target.closest !== "function") return;
+    const cta = target.closest("[data-upgrade-cta]");
+    if (!cta) return;
+    const href = typeof cta.getAttribute === "function" ? (cta.getAttribute("href") || "") : "";
+    if (href.includes("buy.polar.sh") || href.includes("sandbox.polar.sh")) {
+      event.stopPropagation?.();
+    }
+    const source = cta.dataset?.upgradeCta || "post-verify-result";
+    const tier = parseIntentTier(cta.dataset?.intentTier);
+    emitUpgradeClickBeacon(source, tier);
+  };
+
+  root.addEventListener("click", (event) => {
+    handleCtaActivation(event);
+  });
+
+  root.addEventListener("auxclick", (event) => {
+    if (event.button === 1) {
+      handleCtaActivation(event);
+    }
+  });
 }
 
 export interface McpProUpgradePayload {
@@ -204,6 +237,8 @@ export interface ProDeliverableCardModel {
   ctaText: string;
   ctaHref: string;
   headingLevel: 3 | 4;
+  externalCheckout?: boolean;
+  includeWiseOption?: boolean;
 }
 
 export function renderProDeliverableCardHtml(model: ProDeliverableCardModel): string {
@@ -211,6 +246,16 @@ export function renderProDeliverableCardHtml(model: ProDeliverableCardModel): st
   const itemsHtml = model.deliverables
     .map((item) => `<li>${formatDeliverableHtml(item)}</li>`)
     .join("");
+  const targetAttrs = model.externalCheckout ? ' target="_blank" rel="noopener noreferrer"' : "";
+  const wiseBtnHtml = model.includeWiseOption
+    ? `<button
+        type="button"
+        class="btn-secondary pro-wise-cta"
+        data-open-wise-modal="true"
+        data-upgrade-cta="post-run-wise"
+        data-intent-tier="pro"
+      >Request Wise B2B Invoice (USD / EUR / GBP / CAD)</button>`
+    : "";
 
   return `<article class="pro-deliverable-card" data-pro-card="true" data-pro-trigger="${escapeHtml(model.trigger)}">
     <header class="pro-card-header">
@@ -227,10 +272,11 @@ export function renderProDeliverableCardHtml(model: ProDeliverableCardModel): st
     <footer class="pro-card-footer">
       <a
         class="btn-primary pro-upgrade-cta"
-        href="${escapeHtml(model.ctaHref)}"
+        href="${escapeHtml(model.ctaHref)}"${targetAttrs}
         data-upgrade-cta="post-verify-result"
+        data-intent-tier="pro"
         data-pro-trigger="${escapeHtml(model.trigger)}"
-      >${escapeHtml(model.ctaText)}</a>
+      >${escapeHtml(model.ctaText)}</a>${wiseBtnHtml}
     </footer>
   </article>`;
 }
@@ -367,6 +413,7 @@ export function renderCompiledSpecProCardHtml(
     }>;
   },
   ctaHref = "/pricing",
+  options?: { externalCheckout?: boolean; includeWiseOption?: boolean },
 ): string {
   const hasMonthGate = template.slots.some((s) => Boolean(s.monthCoverage));
   const hasTaxGate = template.slots.some(
@@ -391,5 +438,7 @@ export function renderCompiledSpecProCardHtml(
       "Upgrade to ClearIntake Pro — launch automated client portals & unlimited monday.com board sync",
     ctaHref,
     headingLevel: 4,
+    externalCheckout: options?.externalCheckout,
+    includeWiseOption: options?.includeWiseOption,
   });
 }

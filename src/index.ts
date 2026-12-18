@@ -1,4 +1,11 @@
 import mondayManifest from "../monday-app-manifest.json";
+import {
+  type ConversionBindings,
+  handleConfigGet,
+  handleIntentPost,
+  handleLeadPost,
+  resolveCheckoutConfig,
+} from "./conversion";
 import { parsePortalTokenRouting, verifyBillingWebhook } from "./crypto";
 import { POLAR_PRODUCT_ID, validatePolarLicense } from "./polar";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
@@ -259,16 +266,36 @@ const routes = {
           aiModel: env.WORKERS_AI_MODEL,
         });
       }
+      if (method === "GET" && pathname === "/api/v1/config") {
+        return handleConfigGet(env as ConversionBindings);
+      }
+      if (pathname === "/api/v1/intent") {
+        return await handleIntentPost(request, env as ConversionBindings, ctx);
+      }
+      if (pathname === "/api/v1/lead") {
+        return await handleLeadPost(request, env as ConversionBindings, ctx);
+      }
 
       // 2. Surface 1 & Marketplace Compliance Pages
       if (method === "GET" && (pathname === "/" || pathname === "/board-view" || pathname === "/monday-view")) {
+        if (pathname === "/") {
+          const checkoutConfig = resolveCheckoutConfig(env as ConversionBindings);
+          const checkoutSuccess = url.searchParams.get("checkout") === "success";
+          return htmlResponse(
+            renderStudioPage("/", {
+              polarCheckoutUrl: checkoutConfig.checkout.pro,
+              checkoutSuccess,
+            }),
+          );
+        }
         return htmlResponse(renderStudioPage(pathname));
       }
       if (method === "GET" && pathname === "/monday-pricing") {
         return htmlResponse(renderMondayPricingPage());
       }
       if (method === "GET" && pathname === "/pricing") {
-        return htmlResponse(renderPricingPage());
+        const checkoutConfig = resolveCheckoutConfig(env as ConversionBindings);
+        return htmlResponse(renderPricingPage({ polarCheckoutUrl: checkoutConfig.checkout.pro }));
       }
       if (method === "GET" && pathname === "/demo-video") {
         return htmlResponse(renderDemoVideoPage());

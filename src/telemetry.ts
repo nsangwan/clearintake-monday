@@ -26,7 +26,7 @@ function scrubTelemetryText(input: string | undefined, maxLen = 500): string {
 export interface OpsTelemetryEvent {
   kind: "error" | "friction" | "funnel";
   route?: string;
-  stage?: "mcp_call" | "real_run" | "checkout_paid" | string;
+  stage?: "mcp_call" | "real_run" | "checkout_paid" | "upgrade_click" | "lead_intent" | string;
   rule?: string;
   category?: "verifier_fail" | string;
   errorName?: string;

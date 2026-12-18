@@ -26,6 +26,7 @@ function renderShell(params: {
   currentPath: string;
   bodyHtml: string;
   scriptUrl?: string;
+  inlineScript?: string;
 }): string {
   const navItems = [
     { href: "/", label: "Firm Studio (compile checklists & issue links)" },
@@ -70,14 +71,106 @@ function renderShell(params: {
     ${params.bodyHtml}
   </main>
   ${params.scriptUrl ? `<script src="${params.scriptUrl}" defer></script>` : ""}
+  ${params.inlineScript ? `<script>${params.inlineScript}</script>` : ""}
   <script defer src="https://ops.pistacks.com/beacon.js?v=1.0.1" data-app="clearintake-monday"></script>
 </body>
 </html>`;
 }
 
-export function renderStudioPage(currentPath: "/" | "/board-view" | "/monday-view"): string {
+export function renderStudioPage(
+  currentPath: "/" | "/board-view" | "/monday-view",
+  options?: { polarCheckoutUrl?: string | null; checkoutSuccess?: boolean },
+): string {
   const isBoardView = currentPath !== "/";
+  const polarCheckoutUrl = isBoardView ? null : (options?.polarCheckoutUrl ?? null);
+  const checkoutSuccess = !isBoardView && options?.checkoutSuccess === true;
   const defaultDemo = DEMO_TEMPLATES[0]!;
+
+  const checkoutBannerHtml = checkoutSuccess
+    ? `<div id="checkout-success-banner" class="checkout-success-banner" role="status" aria-live="polite">
+        <div class="checkout-success-body">
+          <strong>ClearIntake Pro checkout confirmed.</strong>
+          <p>Check your inbox for your <code>CINT-</code> license key, set your firm's workspace identifier in Step 1 below, and open <strong>Activate Polar License Key</strong> to unlock 1,500,000 monthly Workers AI tokens and custom packet webhooks.</p>
+        </div>
+        <button type="button" id="dismiss-checkout-banner" class="btn-secondary checkout-dismiss-btn" aria-label="Dismiss checkout confirmation">Dismiss</button>
+      </div>`
+    : "";
+
+  const standaloneUpgradeHtml = isBoardView
+    ? ""
+    : `<section id="standalone-upgrade-bar" class="upgrade-bar" aria-labelledby="standalone-upgrade-heading">
+        <div>
+          <h2 id="standalone-upgrade-heading">Standalone Firm Pro ($49/mo) &amp; B2B Invoicing</h2>
+          <p class="hint" style="margin:0;">Unlock 1,500,000 monthly Workers AI tokens, unlimited active client portals, and custom JSON packet webhooks. Pay by card via Polar or request a Wise bank transfer invoice in USD, EUR, GBP, or CAD.</p>
+        </div>
+        <div class="upgrade-bar-actions">
+          <a
+            id="standalone-polar-checkout-cta"
+            class="btn-primary"
+            href="${polarCheckoutUrl ? escapeHtml(polarCheckoutUrl) : "/pricing"}"${polarCheckoutUrl ? ' target="_blank" rel="noopener noreferrer"' : " hidden"}
+            data-upgrade-cta="studio-upgrade-bar"
+            data-intent-tier="pro"
+          >Upgrade to Firm Pro ($49/mo via Polar)</a>
+          <button
+            type="button"
+            id="open-wise-invoice-btn"
+            class="btn-secondary"
+            data-open-wise-modal="true"
+            data-upgrade-cta="wise-invoice-cta"
+            data-intent-tier="pro"
+          >Request Wise B2B Invoice (USD / EUR / GBP / CAD)</button>
+        </div>
+      </section>`;
+
+  const wiseDialogHtml = isBoardView
+    ? ""
+    : `<dialog id="wise-invoice-dialog" closedby="any" aria-labelledby="wise-dialog-title">
+        <h1 id="wise-dialog-title" style="font-size:1.2rem; margin-block-start:0;">Request a Wise B2B Invoice</h1>
+        <p class="hint">We issue multi-currency Wise bank transfer invoices (USD, EUR, GBP, or CAD) within 1 business day so your finance team can pay by local bank transfer.</p>
+        <form id="wise-invoice-form" action="/api/v1/lead" method="POST" novalidate>
+          <div class="visually-hidden" aria-hidden="true">
+            <label for="wise-website">Website</label>
+            <input type="text" id="wise-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="wise-email">Work email address for invoice delivery <span aria-hidden="true">*</span></label>
+            <input type="email" id="wise-email" name="email" required maxlength="254" autocomplete="email" autofocus placeholder="finance@yourfirm.com">
+          </div>
+          <div class="field">
+            <label for="wise-company">Firm or company legal name <span aria-hidden="true">*</span></label>
+            <input type="text" id="wise-company" name="company" required maxlength="120" autocomplete="organization" placeholder="Acme Advisory LLP">
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="field">
+              <label for="wise-plan">Plan tier</label>
+              <select id="wise-plan" name="plan">
+                <option value="pro">Firm Pro ($49/mo)</option>
+                <option value="team">Team</option>
+                <option value="business">Business</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="wise-currency">Billing currency</label>
+              <select id="wise-currency" name="currency">
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="CAD">CAD ($)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="wise-notes">PO number, billing entity, or seat notes (optional)</label>
+            <textarea id="wise-notes" name="notes" maxlength="1000" placeholder="Example: Annual invoice for 10 onboarding coordinators, PO #2026-114."></textarea>
+          </div>
+          <div id="wise-form-feedback" aria-live="polite"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-block-start:0.75rem;">
+            <button type="submit" id="wise-submit-btn">Send Wise invoice request</button>
+            <button type="button" id="close-wise-dialog-btn">Cancel</button>
+          </div>
+        </form>
+      </dialog>`;
 
   const demoCardsHtml = DEMO_TEMPLATES.map(
     (tpl) => `<article class="demo-card">
@@ -96,6 +189,7 @@ export function renderStudioPage(currentPath: "/" | "/board-view" | "/monday-vie
 
   const bodyHtml = `
     <div id="studio-app" data-board-view="${isBoardView ? "true" : "false"}">
+    ${checkoutBannerHtml}
     <div class="context-strip" role="status">
       <span id="monday-sdk-status">${
         isBoardView
@@ -109,6 +203,8 @@ export function renderStudioPage(currentPath: "/" | "/board-view" | "/monday-vie
       <h1>Stop chasing incomplete, wrong-date, or mismatched client onboarding documents</h1>
       <p>Type your onboarding requirements in plain English. ClearIntake compiles deterministic contiguous month-coverage rules, PAN/GSTIN/EIN/VAT/IBAN checksums, and entity-name matching — then issues a zero-login external client portal that guides your client in real time and syncs verified fields back to monday.com.</p>
     </section>
+
+    ${standaloneUpgradeHtml}
 
     <section aria-labelledby="demo-presets-heading">
       <h2 id="demo-presets-heading">Start from a 1-click production verification template (loads rules into compiler & portal creator)</h2>
@@ -305,6 +401,7 @@ export function renderStudioPage(currentPath: "/" | "/board-view" | "/monday-vie
         <button type="submit" autofocus>Close rule specification inspector and return to Firm Studio</button>
       </form>
     </dialog>
+    ${wiseDialogHtml}
     </div>
   `;
 
@@ -657,11 +754,29 @@ export function renderMondayPricingPage(): string {
   });
 }
 
-export function renderPricingPage(): string {
+export function renderPricingPage(options?: { polarCheckoutUrl?: string | null }): string {
   return renderShell({
     title: "Pricing (monday.com Native & Standalone Web) — ClearIntake",
     currentPath: "/pricing",
-    bodyHtml: renderDualPricingBodyHtml(),
+    bodyHtml: renderDualPricingBodyHtml(options?.polarCheckoutUrl),
+    inlineScript: `
+      document.querySelectorAll("[data-intent-source]").forEach((el) => {
+        el.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const source = el.getAttribute("data-intent-source") || "pricing-page";
+          const tier = el.getAttribute("data-intent-tier") || "pro";
+          try {
+            const p = fetch("/api/v1/intent", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "upgrade_click", source, tier }),
+              keepalive: true,
+            });
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } catch {}
+        });
+      });
+    `,
   });
 }
 
