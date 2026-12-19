@@ -66,13 +66,13 @@ export interface TaxIdValidationResult {
  * Structure: AAA[ABCFGHLJPTK]A9999A
  */
 export function validatePAN(raw: string): TaxIdValidationResult {
-  const normalized = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  const normalized = raw.trim().toUpperCase().replace(/[\s\-\u2010-\u2015]/g, "");
   if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalized)) {
     return {
       valid: false,
       type: "PAN",
       normalized,
-      reason: "Indian PAN must be 10 characters in format AAAAA9999A.",
+      reason: "Indian PAN must be 10 characters in format AAAAA9999A (e.g. AABCU9603R).",
     };
   }
   const holderType = normalized[3]!;
@@ -123,13 +123,14 @@ export function computeGstinCheckChar(first14: string): string {
  * Indian GSTIN (15 characters) with official Mod-36 weighted checksum verification.
  */
 export function validateGSTIN(raw: string): TaxIdValidationResult {
-  const normalized = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  const normalized = raw.trim().toUpperCase().replace(/[\s\-\u2010-\u2015]/g, "");
   if (normalized.length !== 15 || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) {
     return {
       valid: false,
       type: "GSTIN",
       normalized,
-      reason: "Indian GSTIN must be 15 characters matching SS + 10-char PAN + EntityCode + Z + CheckDigit.",
+      reason:
+        "Indian GSTIN must be 15 characters matching SS + 10-char PAN + EntityCode + Z + CheckDigit (e.g. 27AABCU9603R1ZN).",
     };
   }
   const stateCode = normalized.slice(0, 2);
@@ -138,7 +139,7 @@ export function validateGSTIN(raw: string): TaxIdValidationResult {
       valid: false,
       type: "GSTIN",
       normalized,
-      reason: `GSTIN state prefix '${stateCode}' is not a valid Indian GST state/UT code.`,
+      reason: `GSTIN state prefix '${stateCode}' is not a valid Indian GST state/UT code (expected 01–38, 97, or 99; e.g. 27AABCU9603R1ZN).`,
     };
   }
   const embeddedPan = validatePAN(normalized.slice(2, 12));
@@ -157,7 +158,7 @@ export function validateGSTIN(raw: string): TaxIdValidationResult {
       valid: false,
       type: "GSTIN",
       normalized,
-      reason: `GSTIN Mod-36 checksum mismatch: expected trailing check character '${expectedCheck}' but found '${actualCheck}'.`,
+      reason: `GSTIN Mod-36 checksum mismatch: expected trailing check character '${expectedCheck}' but found '${actualCheck}' (15-char format e.g. 27AABCU9603R1ZN).`,
     };
   }
   return {
@@ -172,13 +173,13 @@ export function validateGSTIN(raw: string): TaxIdValidationResult {
  * US Employer Identification Number (EIN): XX-XXXXXXX with IRS campus prefix check.
  */
 export function validateEIN(raw: string): TaxIdValidationResult {
-  const digits = raw.trim().replace(/[\s-]/g, "");
+  const digits = raw.trim().replace(/[\s\-\u2010-\u2015]/g, "");
   if (!/^[0-9]{9}$/.test(digits)) {
     return {
       valid: false,
       type: "EIN",
       normalized: raw.trim(),
-      reason: "US EIN must contain exactly 9 digits (format XX-XXXXXXX).",
+      reason: "US EIN must contain exactly 9 digits (format XX-XXXXXXX, e.g. 12-3456789).",
     };
   }
   const prefix = digits.slice(0, 2);
@@ -212,13 +213,13 @@ export function validateEIN(raw: string): TaxIdValidationResult {
  * EU / UK VAT Registration Number with country format + Mod-97/Luhn checksums where applicable.
  */
 export function validateVAT(raw: string): TaxIdValidationResult {
-  const normalized = raw.trim().toUpperCase().replace(/[\s.-]/g, "");
+  const normalized = raw.trim().toUpperCase().replace(/[\s.\-\u2010-\u2015]/g, "");
   if (normalized.length < 8 || normalized.length > 14 || !/^[A-Z]{2}[A-Z0-9]{6,12}$/.test(normalized)) {
     return {
       valid: false,
       type: "VAT",
       normalized,
-      reason: "VAT number must start with a 2-letter country prefix followed by 6–12 characters.",
+      reason: "VAT number must start with a 2-letter country prefix followed by 6–12 characters (e.g. DE123456789).",
     };
   }
   const cc = normalized.slice(0, 2);
@@ -321,13 +322,14 @@ export function validateVAT(raw: string): TaxIdValidationResult {
  * ISO 13616 / ISO 7064 Mod-97-10 IBAN Checksum Validator.
  */
 export function validateIBAN(raw: string): TaxIdValidationResult {
-  const normalized = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  const normalized = raw.trim().toUpperCase().replace(/[\s\-\u2010-\u2015]/g, "");
   if (normalized.length < 15 || normalized.length > 34 || !/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(normalized)) {
     return {
       valid: false,
       type: "IBAN",
       normalized,
-      reason: "IBAN must be 15–34 alphanumeric characters starting with 2 country letters and 2 check digits.",
+      reason:
+        "IBAN must be 15–34 alphanumeric characters starting with 2 country letters and 2 check digits (e.g. DE89370400440532013000).",
     };
   }
   const cc = normalized.slice(0, 2);
@@ -405,6 +407,11 @@ export function extractAndValidateTaxIds(
 
   // 1. GSTIN (15 chars: 2 digits + 5 letters + 4 digits + 1 letter + 1 alnum + Z + 1 alnum, including bad check digits)
   if (allowed.has("GSTIN")) {
+    const labeledGstinRegex =
+      /\bGSTIN\s*[:#-]?\s*([0-9]{2}[\s\-\u2010-\u2015]?[A-Z]{5}[\s\-\u2010-\u2015]?[0-9]{4}[\s\-\u2010-\u2015]?[A-Z][\s\-\u2010-\u2015]?[1-9A-Z][\s\-\u2010-\u2015]?Z[\s\-\u2010-\u2015]?[0-9A-Z])\b/gi;
+    for (const match of text.matchAll(labeledGstinRegex)) {
+      recordResult(validateGSTIN(match[1]!));
+    }
     const gstinRegex = /\b([0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z])\b/gi;
     for (const match of text.matchAll(gstinRegex)) {
       recordResult(validateGSTIN(match[1]!));

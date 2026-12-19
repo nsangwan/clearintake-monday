@@ -122,6 +122,7 @@ export interface McpProUpgradePayload {
   hostedPortalPathPattern: "/p/:token";
   hostedMcpUrl: string;
   upgradeUrl: string;
+  checkoutUrl?: string;
 }
 
 export function buildMcpProUpgrade(
@@ -137,6 +138,7 @@ export function buildMcpProUpgrade(
           valid: boolean;
           reason: string;
         }>;
+        checkoutUrl?: string | null;
       }
     | {
         tool: "verify_statement_month_coverage";
@@ -146,8 +148,11 @@ export function buildMcpProUpgrade(
         requiredWindowLabel: string;
         missingMonths: string[];
         missingSummary: string | null;
+        checkoutUrl?: string | null;
       },
 ): McpProUpgradePayload {
+  const checkoutField = params.checkoutUrl ? { checkoutUrl: params.checkoutUrl } : {};
+
   if (params.tool === "verify_business_identifiers") {
     const failed = params.results.filter((r) => !r.valid);
     if (!params.passed) {
@@ -168,6 +173,7 @@ export function buildMcpProUpgrade(
         hostedPortalPathPattern: "/p/:token",
         hostedMcpUrl: CLEARINTAKE_HOSTED_MCP_URL,
         upgradeUrl: CLEARINTAKE_HOSTED_PRICING_URL,
+        ...checkoutField,
       };
     }
 
@@ -179,6 +185,7 @@ export function buildMcpProUpgrade(
       hostedPortalPathPattern: "/p/:token",
       hostedMcpUrl: CLEARINTAKE_HOSTED_MCP_URL,
       upgradeUrl: CLEARINTAKE_HOSTED_PRICING_URL,
+      ...checkoutField,
     };
   }
 
@@ -192,6 +199,7 @@ export function buildMcpProUpgrade(
       hostedPortalPathPattern: "/p/:token",
       hostedMcpUrl: CLEARINTAKE_HOSTED_MCP_URL,
       upgradeUrl: CLEARINTAKE_HOSTED_PRICING_URL,
+      ...checkoutField,
     };
   }
 
@@ -203,6 +211,7 @@ export function buildMcpProUpgrade(
     hostedPortalPathPattern: "/p/:token",
     hostedMcpUrl: CLEARINTAKE_HOSTED_MCP_URL,
     upgradeUrl: CLEARINTAKE_HOSTED_PRICING_URL,
+    ...checkoutField,
   };
 }
 

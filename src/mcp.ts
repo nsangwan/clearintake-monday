@@ -1,4 +1,6 @@
 import registry from "../server.json";
+import { type ConversionBindings, resolveCheckoutConfig } from "./conversion";
+import { canonicalizeMcpToolArguments } from "./mcpCanonicalize";
 import { emitOpsTelemetry } from "./telemetry";
 import { buildMcpProUpgrade } from "./proDeliverables";
 import type { TaxIdType } from "./types";
@@ -53,14 +55,15 @@ export const MCP_TOOLS_CATALOG = [
     name: "verify_business_identifiers",
     title: "Verify business tax IDs & IBANs (GSTIN, PAN, EIN, VAT, IBAN)",
     description:
-      "Deterministically validates Indian GSTIN (Mod-36 check digit + state code + embedded PAN), Indian PAN, US IRS EIN campus prefix, EU/UK VAT country syntax & Mod-97/Luhn checksums, and international IBAN (ISO-7064 Mod-97-10 checksum), returning structured pass/fail results and parsed fields.",
+      "Deterministically validates Indian GSTIN (15-char Mod-36 check digit + state code + embedded PAN, e.g. '27AABCU9603R1ZN'), Indian PAN (10-char AAAAA9999A, e.g. 'AABCU9603R'), US IRS EIN (9-digit campus prefix, e.g. '12-3456789'), EU/UK VAT (country syntax & Mod-97/Luhn checksums, e.g. 'DE123456789'), and international IBAN (ISO-7064 Mod-97-10 checksum, e.g. 'DE89370400440532013000'). Spaces, hyphens, and lowercase input are normalized automatically before strict checksum verification.",
     inputSchema: {
       type: "object",
       properties: {
         identifier: {
           type: "string",
           description:
-            "Single tax or banking identifier to validate (e.g. '27AABCU9603R1ZM' for GSTIN, 'AABCU9603R' for PAN, '12-3456789' for EIN, 'DE123456789' for VAT, 'DE89370400440532013000' for IBAN).",
+            "Single tax or banking identifier to validate (e.g. '27AABCU9603R1ZN' for GSTIN, 'AABCU9603R' for PAN, '12-3456789' for EIN, 'DE123456789' for VAT, 'DE89370400440532013000' for IBAN).",
+          examples: ["27AABCU9603R1ZN", "AABCU9603R", "12-3456789", "DE123456789", "DE89370400440532013000"],
         },
         type: {
           type: "string",
@@ -72,7 +75,7 @@ export const MCP_TOOLS_CATALOG = [
         identifiers: {
           type: "array",
           description:
-            "Batch of tax or banking identifiers to validate in one call. Entries may be raw identifier strings (e.g. '27AABCU9603R1ZM') or { value, type } objects (e.g. { value: 'DE89370400440532013000', type: 'IBAN' }).",
+            "Batch of tax or banking identifiers to validate in one call. Entries may be raw identifier strings (e.g. '27AABCU9603R1ZN') or { value, type } objects (e.g. { value: 'DE89370400440532013000', type: 'IBAN' }).",
           items: {
             oneOf: [
               { type: "string" },
@@ -82,7 +85,7 @@ export const MCP_TOOLS_CATALOG = [
                   value: {
                     type: "string",
                     description:
-                      "Raw tax ID or IBAN string to validate (e.g. '27AABCU9603R1ZM', 'AABCU9603R', '12-3456789', 'DE123456789', or 'DE89370400440532013000').",
+                      "Raw tax ID or IBAN string to validate (e.g. '27AABCU9603R1ZN', 'AABCU9603R', '12-3456789', 'DE123456789', or 'DE89370400440532013000').",
                   },
                   type: {
                     type: "string",
@@ -99,7 +102,7 @@ export const MCP_TOOLS_CATALOG = [
         documentText: {
           type: "string",
           description:
-            "Optional raw certificate, invoice, or onboarding text to scan and deterministically verify all embedded GSTIN, PAN, EIN, VAT, and IBAN candidates (e.g. 'Legal Name: Acme Corp\\nGSTIN: 27AABCU9603R1ZM\\nIBAN: DE89370400440532013000').",
+            "Optional raw certificate, invoice, or onboarding text to scan and deterministically verify all embedded GSTIN, PAN, EIN, VAT, and IBAN candidates (e.g. 'Legal Name: Acme Corp\\nGSTIN: 27AABCU9603R1ZN\\nIBAN: DE89370400440532013000').",
         },
         allowedTypes: {
           type: "array",
@@ -111,6 +114,11 @@ export const MCP_TOOLS_CATALOG = [
             "Optional filter restricting which identifier types are extracted and checked when scanning 'documentText' (e.g. ['GSTIN', 'PAN'] or ['VAT', 'IBAN']). Omit to check all five supported types.",
         },
       },
+      examples: [
+        { identifier: "27AABCU9603R1ZN", type: "GSTIN" },
+        { identifiers: ["27AABCU9603R1ZN", "DE89370400440532013000"] },
+        { documentText: "Legal Name: Acme Corp\nGSTIN: 27AABCU9603R1ZN\nPAN: AABCU9603R", allowedTypes: ["GSTIN", "PAN"] },
+      ],
     },
     annotations: {
       title: "Verify business tax IDs & IBANs (GSTIN, PAN, EIN, VAT, IBAN)",
@@ -194,6 +202,21 @@ export const MCP_TOOLS_CATALOG = [
         },
       },
       required: ["statements"],
+      examples: [
+        {
+          requiredStartMonth: "2026-04",
+          requiredMonthsCount: 6,
+          statements: [
+            { label: "Q1 Bank Statement", startDate: "2026-04-01", endDate: "2026-06-30" },
+            { label: "Q2 Bank Statement", startDate: "2026-07-01", endDate: "2026-09-30" },
+          ],
+        },
+        {
+          requiredStartMonth: "2026-04",
+          requiredEndMonth: "2026-09",
+          statements: ["Statement Period: Apr 2026 to Jun 2026", "Statement Period: Jul 2026 to Sep 2026"],
+        },
+      ],
     },
     annotations: {
       title: "Verify contiguous statement month coverage & detect gaps",
@@ -257,7 +280,7 @@ function enrichTaxValidation(
       alphabeticCheckChar: norm.length === 10 ? norm[9]! : null,
     };
   } else if (res.type === "EIN") {
-    const digits = rawInput.trim().replace(/[\s-]/g, "");
+    const digits = rawInput.trim().replace(/[\s\-\u2010-\u2015]/g, "");
     parsedFields = {
       countryCode: "US",
       irsCampusPrefix: digits.length >= 2 ? digits.slice(0, 2) : null,
@@ -307,8 +330,8 @@ export function detectAndVerifySingleIdentifier(
   if (upperType === "VAT") return enrichTaxValidation(rawInput, validateVAT(rawInput));
   if (upperType === "IBAN") return enrichTaxValidation(rawInput, validateIBAN(rawInput));
 
-  const compact = rawInput.trim().toUpperCase().replace(/[\s.-]/g, "");
-  const digitsAndHyphenStripped = rawInput.trim().replace(/[\s-]/g, "");
+  const compact = rawInput.trim().toUpperCase().replace(/[\s.\-\u2010-\u2015]/g, "");
+  const digitsAndHyphenStripped = rawInput.trim().replace(/[\s\-\u2010-\u2015]/g, "");
 
   // 1. 15-char Indian GSTIN (2 digits + 5 letters + 4 digits + ...)
   if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$/.test(compact)) {
@@ -433,7 +456,9 @@ export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
 export async function handleMcpPostJsonRpc(
   request: Request,
   ctx?: ExecutionContext,
+  env?: ConversionBindings,
 ): Promise<Response> {
+  const polarCheckoutUrl = env ? resolveCheckoutConfig(env).checkout.pro : null;
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -508,13 +533,11 @@ export async function handleMcpPostJsonRpc(
       body.params && typeof body.params === "object" && !Array.isArray(body.params)
         ? (body.params as Record<string, unknown>)
         : {};
-    const toolName = typeof params.name === "string" ? params.name : "";
-    const args =
-      params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments)
-        ? (params.arguments as Record<string, unknown>)
-        : {};
+    const toolName = typeof params.name === "string" ? params.name.trim() : "";
 
     if (toolName === "verify_business_identifiers") {
+      const args = canonicalizeMcpToolArguments("verify_business_identifiers", params.arguments);
+
       emitOpsTelemetry(request, ctx, {
         kind: "funnel",
         route: "/mcp",
@@ -534,7 +557,7 @@ export async function handleMcpPostJsonRpc(
           error: {
             code: -32602,
             message:
-              "Invalid params: provide 'identifier', 'identifiers' array, or 'documentText' to verify.",
+              "Invalid params: provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText' to verify.",
           },
         });
       }
@@ -563,9 +586,10 @@ export async function handleMcpPostJsonRpc(
       if (hasDocText) {
         const validSet = new Set<TaxIdType>(["GSTIN", "PAN", "EIN", "VAT", "IBAN"]);
         const allowedTypes = Array.isArray(args.allowedTypes)
-          ? (args.allowedTypes.filter(
-              (t): t is TaxIdType => typeof t === "string" && validSet.has(t as TaxIdType),
-            ))
+          ? args.allowedTypes
+              .filter((t): t is string => typeof t === "string")
+              .map((t) => t.trim().toUpperCase())
+              .filter((t): t is TaxIdType => validSet.has(t as TaxIdType))
           : undefined;
         const scanned = extractAndValidateTaxIds(String(args.documentText), allowedTypes);
         for (const m of [...scanned.validMatches, ...scanned.invalidCandidates]) {
@@ -604,6 +628,7 @@ export async function handleMcpPostJsonRpc(
           validCount,
           invalidCount,
           results,
+          checkoutUrl: polarCheckoutUrl,
         }),
       };
 
@@ -619,6 +644,11 @@ export async function handleMcpPostJsonRpc(
     }
 
     if (toolName === "verify_statement_month_coverage") {
+      const args = canonicalizeMcpToolArguments(
+        "verify_statement_month_coverage",
+        params.arguments,
+      );
+
       emitOpsTelemetry(request, ctx, {
         kind: "funnel",
         route: "/mcp",
@@ -633,7 +663,8 @@ export async function handleMcpPostJsonRpc(
           id: rpcId,
           error: {
             code: -32602,
-            message: "Invalid params: 'statements' array is required.",
+            message:
+              "Invalid params: 'statements' array is required (e.g. [{ label: 'Q1', startDate: '2026-04-01', endDate: '2026-06-30' }]).",
           },
         });
       }
@@ -796,6 +827,7 @@ export async function handleMcpPostJsonRpc(
           requiredWindowLabel: summarizeCoveredMonths(requiredMonths),
           missingMonths: check.missingMonths,
           missingSummary: check.missingSummary,
+          checkoutUrl: polarCheckoutUrl,
         }),
       };
 

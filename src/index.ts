@@ -213,7 +213,9 @@ const routes = {
             return withCors(handleMcpGetDiscovery());
           }
           if (method === "POST") {
-            return withCors(await handleMcpPostJsonRpc(request, ctx));
+            return withCors(
+              await handleMcpPostJsonRpc(request, ctx, env as ConversionBindings),
+            );
           }
         }
         if (method === "GET" && pathname === `/${CLEARINTAKE_INDEXNOW_KEY}.txt`) {
