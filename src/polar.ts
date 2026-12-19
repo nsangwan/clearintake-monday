@@ -1,4 +1,6 @@
 export const POLAR_PRODUCT_ID = "bdc6c297-79e1-45de-b3a6-85689a604468";
+export const DEFAULT_POLAR_PRO_CHECKOUT_URL =
+  "https://buy.polar.sh/polar_cl_mJ5YtqOeCwqaTJnhyWhUU8ytjw4eSZmUc1Yil2IARYc";
 const organization_id = "2ac2e0b7-0186-4cc8-bf1c-108d1e3171ab";
 const benefit_id = "faee8b7a-3191-4bc0-bd26-061991dc0921";
 

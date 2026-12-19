@@ -1,6 +1,11 @@
 import registry from "../server.json";
-import { type ConversionBindings, resolveCheckoutConfig } from "./conversion";
+import {
+  BILLING_CURRENCIES,
+  type ConversionBindings,
+  resolvePublicPolarCheckoutUrl,
+} from "./conversion";
 import { canonicalizeMcpToolArguments } from "./mcpCanonicalize";
+import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "./polar";
 import { emitOpsTelemetry } from "./telemetry";
 import { buildMcpProUpgrade } from "./proDeliverables";
 import type { TaxIdType } from "./types";
@@ -410,6 +415,7 @@ export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
     documentationUrl: `${origin}/how-to-use`,
     pricingUrl: `${origin}/pricing`,
     llmsTxtUrl: `${origin}/llms.txt`,
+    serverCardUrl: `${origin}/.well-known/mcp/server-card.json`,
     transport: {
       type: "streamable-http",
       url: `${origin}/mcp`,
@@ -433,6 +439,56 @@ export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
   };
 }
 
+export function buildMcpServerCard(
+  env?: ConversionBindings,
+  origin = CLEARINTAKE_BASE_URL,
+) {
+  const polarCheckoutUrl =
+    resolvePublicPolarCheckoutUrl(env) ?? DEFAULT_POLAR_PRO_CHECKOUT_URL;
+
+  return {
+    serverInfo: {
+      name: registry.name,
+      title: registry.title,
+      version: registry.version,
+      description: registry.description,
+      websiteUrl: origin,
+      icons: registry.icons,
+    },
+    mcpEndpoint: `${origin}/mcp`,
+    transport: {
+      type: "streamable-http",
+      endpoint: `${origin}/mcp`,
+    },
+    capabilities: {
+      tools: {
+        listChanged: false,
+      },
+    },
+    authentication: {
+      type: "none",
+      documentation: `${origin}/llms.txt`,
+    },
+    discovery: {
+      mcpManifest: `${origin}/.well-known/mcp.json`,
+      serverCard: `${origin}/.well-known/mcp/server-card.json`,
+      llmsTxt: `${origin}/llms.txt`,
+    },
+    pricing: {
+      freeTier:
+        "Free Starter ($0/mo) with unlimited deterministic Tax ID checksum & contiguous statement month-coverage MCP calls + 150,000 monthly Workers AI tokens",
+      proPlan: "ClearIntake Standalone Firm Pro ($49/mo)",
+      checkoutUrl: polarCheckoutUrl,
+      pricingUrl: `${origin}/pricing`,
+      mondayPricingUrl: `${origin}/monday-pricing`,
+      wiseB2bInvoiceUrl: `${origin}/?wise=1`,
+      wiseB2bInvoiceEndpoint: `${origin}/api/v1/lead`,
+      supportedCurrencies: [...BILLING_CURRENCIES],
+    },
+    tools: MCP_TOOLS_CATALOG,
+  };
+}
+
 export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
   return Response.json({
     name: MCP_SERVER_NAME,
@@ -449,6 +505,7 @@ export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
     transport: "streamable-http",
     endpoint: `${origin}/mcp`,
     manifestUrl: `${origin}/.well-known/mcp.json`,
+    serverCardUrl: `${origin}/.well-known/mcp/server-card.json`,
     tools: MCP_TOOLS_CATALOG,
   });
 }
@@ -458,7 +515,7 @@ export async function handleMcpPostJsonRpc(
   ctx?: ExecutionContext,
   env?: ConversionBindings,
 ): Promise<Response> {
-  const polarCheckoutUrl = env ? resolveCheckoutConfig(env).checkout.pro : null;
+  const polarCheckoutUrl = resolvePublicPolarCheckoutUrl(env);
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -551,6 +608,15 @@ export async function handleMcpPostJsonRpc(
       const hasDocText = typeof args.documentText === "string" && args.documentText.trim().length > 0;
 
       if (!hasSingle && !hasBatch && !hasDocText) {
+        const repairHint = {
+          rule: "MCP_MISSING_IDENTIFIERS",
+          recommendedAction:
+            "Provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText' containing GSTIN, PAN, EIN, VAT, or IBAN values.",
+          minimalValidExample: {
+            identifier: "27AABCU9603R1ZN",
+            type: "GSTIN",
+          },
+        };
         return Response.json({
           jsonrpc: "2.0",
           id: rpcId,
@@ -558,6 +624,15 @@ export async function handleMcpPostJsonRpc(
             code: -32602,
             message:
               "Invalid params: provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText' to verify.",
+            data: {
+              isError: true,
+              repairHint,
+              proUpgrade: {
+                plan: "ClearIntake Pro",
+                upgradeUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
+                ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
+              },
+            },
           },
         });
       }
@@ -601,6 +676,14 @@ export async function handleMcpPostJsonRpc(
       const invalidCount = results.length - validCount;
       const passed = results.length > 0 && invalidCount === 0;
 
+      let idRepairHint:
+        | {
+            rule: string;
+            recommendedAction: string;
+            minimalValidExample: { identifier: string; type: string };
+          }
+        | undefined;
+
       if (!passed) {
         const firstFailed = results.find((r) => !r.valid);
         const failRule = firstFailed
@@ -613,6 +696,16 @@ export async function handleMcpPostJsonRpc(
           rule: failRule,
           message: firstFailed?.reason ?? "No valid business identifiers detected in documentText.",
         });
+        idRepairHint = {
+          rule: failRule,
+          recommendedAction: firstFailed
+            ? `Correct the failing ${firstFailed.detectedType} value (${firstFailed.reason}) or supply a valid GSTIN, PAN, EIN, VAT, or IBAN string.`
+            : "Supply at least one valid GSTIN, PAN, EIN, VAT, or IBAN in 'identifier', 'identifiers', or 'documentText'.",
+          minimalValidExample: {
+            identifier: "27AABCU9603R1ZN",
+            type: "GSTIN",
+          },
+        };
       }
 
       const structured = {
@@ -621,6 +714,7 @@ export async function handleMcpPostJsonRpc(
         validCount,
         invalidCount,
         results,
+        ...(idRepairHint ? { repairHint: idRepairHint } : {}),
         proUpgrade: buildMcpProUpgrade({
           tool: "verify_business_identifiers",
           passed,
@@ -658,6 +752,18 @@ export async function handleMcpPostJsonRpc(
       });
 
       if (!Array.isArray(args.statements)) {
+        const repairHint = {
+          rule: "MCP_MISSING_STATEMENTS",
+          recommendedAction:
+            "Pass a 'statements' array of date-range objects ({ label, startDate, endDate } or { startMonth, endMonth }) or period strings, along with requiredStartMonth + requiredEndMonth (or requiredMonthsCount).",
+          minimalValidExample: {
+            requiredStartMonth: "2026-04",
+            requiredEndMonth: "2026-06",
+            statements: [
+              { label: "Q1 Bank Statement", startDate: "2026-04-01", endDate: "2026-06-30" },
+            ],
+          },
+        };
         return Response.json({
           jsonrpc: "2.0",
           id: rpcId,
@@ -665,6 +771,15 @@ export async function handleMcpPostJsonRpc(
             code: -32602,
             message:
               "Invalid params: 'statements' array is required (e.g. [{ label: 'Q1', startDate: '2026-04-01', endDate: '2026-06-30' }]).",
+            data: {
+              isError: true,
+              repairHint,
+              proUpgrade: {
+                plan: "ClearIntake Pro",
+                upgradeUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
+                ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
+              },
+            },
           },
         });
       }
@@ -777,6 +892,18 @@ export async function handleMcpPostJsonRpc(
       }
 
       if (requiredMonths.length === 0) {
+        const repairHint = {
+          rule: "MCP_MISSING_REQUIRED_WINDOW",
+          recommendedAction:
+            "Specify requiredStartMonth + requiredEndMonth (YYYY-MM), requiredStartMonth/requiredEndMonth + requiredMonthsCount, or an explicit requiredMonths array.",
+          minimalValidExample: {
+            requiredStartMonth: "2026-04",
+            requiredEndMonth: "2026-06",
+            statements: [
+              { label: "Q1 Bank Statement", startDate: "2026-04-01", endDate: "2026-06-30" },
+            ],
+          },
+        };
         return Response.json({
           jsonrpc: "2.0",
           id: rpcId,
@@ -784,6 +911,15 @@ export async function handleMcpPostJsonRpc(
             code: -32602,
             message:
               "Invalid params: specify requiredStartMonth + requiredEndMonth, or requiredStartMonth/requiredEndMonth + requiredMonthsCount, or requiredMonths.",
+            data: {
+              isError: true,
+              repairHint,
+              proUpgrade: {
+                plan: "ClearIntake Pro",
+                upgradeUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
+                ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
+              },
+            },
           },
         });
       }
@@ -793,6 +929,19 @@ export async function handleMcpPostJsonRpc(
         coveredMonths,
       });
 
+      let coverageRepairHint:
+        | {
+            rule: "month_coverage_gap";
+            missingMonths: string[];
+            recommendedAction: string;
+            minimalValidExample: {
+              requiredStartMonth: string;
+              requiredEndMonth: string;
+              statements: Array<{ label: string; startMonth: string; endMonth: string }>;
+            };
+          }
+        | undefined;
+
       if (!check.passed) {
         emitOpsTelemetry(request, ctx, {
           kind: "friction",
@@ -801,6 +950,23 @@ export async function handleMcpPostJsonRpc(
           rule: "month_coverage_gap",
           message: check.finding.summary,
         });
+        const gapText = check.missingSummary ?? check.missingMonths.join(", ");
+        coverageRepairHint = {
+          rule: "month_coverage_gap",
+          missingMonths: check.missingMonths,
+          recommendedAction: `Add statement entries covering ${gapText} (e.g. { label, startMonth: '${check.missingMonths[0]!}', endMonth: '${check.missingMonths[check.missingMonths.length - 1]!}' }), or adjust requiredStartMonth/requiredEndMonth to the covered window.`,
+          minimalValidExample: {
+            requiredStartMonth: requiredMonths[0]!,
+            requiredEndMonth: requiredMonths[requiredMonths.length - 1]!,
+            statements: [
+              {
+                label: "Complete Window Statement",
+                startMonth: requiredMonths[0]!,
+                endMonth: requiredMonths[requiredMonths.length - 1]!,
+              },
+            ],
+          },
+        };
       }
 
       const structured = {
@@ -819,6 +985,7 @@ export async function handleMcpPostJsonRpc(
         missingSummary: check.missingSummary,
         perStatementCoverage,
         summary: check.finding.summary,
+        ...(coverageRepairHint ? { repairHint: coverageRepairHint } : {}),
         proUpgrade: buildMcpProUpgrade({
           tool: "verify_statement_month_coverage",
           passed: check.passed,

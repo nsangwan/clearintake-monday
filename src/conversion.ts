@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "./polar";
 import { emitOpsTelemetry } from "./telemetry";
 
 export const BILLING_CURRENCIES = ["USD", "EUR", "GBP", "CAD"] as const;
@@ -88,6 +89,19 @@ export function resolveCheckoutConfig(env: ConversionBindings): CheckoutConfigRe
     checkout: { pro, business },
     currencies: [...BILLING_CURRENCIES],
   };
+}
+
+/**
+ * Resolves the Polar Pro checkout URL for MCP upgrade payloads and discovery endpoints.
+ * If an explicit env override is set, it is strictly validated (failing closed to null if invalid).
+ * When no override is configured, falls back to the verified live Polar Pro checkout URL.
+ */
+export function resolvePublicPolarCheckoutUrl(env?: ConversionBindings): string | null {
+  const explicitRaw = env?.POLAR_CHECKOUT_PRO_URL?.trim() || env?.POLAR_CHECKOUT_URL?.trim();
+  if (explicitRaw) {
+    return validatePolarCheckoutUrl(explicitRaw);
+  }
+  return DEFAULT_POLAR_PRO_CHECKOUT_URL;
 }
 
 function respondJson(payload: unknown, status = 200): Response {

@@ -1,0 +1,240 @@
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import worker from "../src/index";
+import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "../src/polar";
+
+const LIVE_POLAR_CHECKOUT_URL =
+  "https://buy.polar.sh/polar_cl_mJ5YtqOeCwqaTJnhyWhUU8ytjw4eSZmUc1Yil2IARYc";
+
+async function callMcpTool(
+  name: string,
+  args: unknown,
+  extraEnv?: Record<string, unknown>,
+) {
+  const ctx = createExecutionContext();
+  const req = new Request("https://clearintake.pistacks.com/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    }),
+  });
+  const mergedEnv = { ...env, ...extraEnv } as Env;
+  const res = await worker.fetch(req, mergedEnv, ctx);
+  await waitOnExecutionContext(ctx);
+  expect(res.status).toBe(200);
+  return (await res.json()) as Record<string, unknown>;
+}
+
+describe("GET & HEAD /.well-known/mcp/server-card.json", () => {
+  it("returns HTTP 200 JSON with Cache-Control, zero Set-Cookie, tools, and live Polar + Wise pricing", async () => {
+    const res = await exports.default.fetch(
+      "https://clearintake.pistacks.com/.well-known/mcp/server-card.json",
+      { method: "GET" },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(res.headers.get("Set-Cookie")).toBeNull();
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    const card = (await res.json()) as {
+      serverInfo: {
+        name: string;
+        title: string;
+        version: string;
+        description: string;
+        websiteUrl: string;
+      };
+      mcpEndpoint: string;
+      transport: { type: string; endpoint: string };
+      capabilities: { tools: { listChanged: boolean } };
+      discovery: { mcpManifest: string; serverCard: string; llmsTxt: string };
+      pricing: {
+        freeTier: string;
+        proPlan: string;
+        checkoutUrl: string;
+        pricingUrl: string;
+        wiseB2bInvoiceUrl: string;
+        wiseB2bInvoiceEndpoint: string;
+        supportedCurrencies: string[];
+      };
+      tools: Array<{ name: string }>;
+    };
+
+    expect(card.serverInfo).toMatchObject({
+      name: "io.github.nsangwan/clearintake",
+      version: "1.0.2",
+      websiteUrl: "https://clearintake.pistacks.com",
+    });
+    expect(card.mcpEndpoint).toBe("https://clearintake.pistacks.com/mcp");
+    expect(card.transport).toEqual({
+      type: "streamable-http",
+      endpoint: "https://clearintake.pistacks.com/mcp",
+    });
+    expect(card.capabilities).toEqual({ tools: { listChanged: false } });
+    expect(card.discovery).toEqual({
+      mcpManifest: "https://clearintake.pistacks.com/.well-known/mcp.json",
+      serverCard: "https://clearintake.pistacks.com/.well-known/mcp/server-card.json",
+      llmsTxt: "https://clearintake.pistacks.com/llms.txt",
+    });
+    expect(card.pricing.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+    expect(card.pricing.checkoutUrl).toBe(DEFAULT_POLAR_PRO_CHECKOUT_URL);
+    expect(card.pricing.proPlan).toContain("$49/mo");
+    expect(card.pricing.wiseB2bInvoiceUrl).toBe("https://clearintake.pistacks.com/?wise=1");
+    expect(card.pricing.wiseB2bInvoiceEndpoint).toBe("https://clearintake.pistacks.com/api/v1/lead");
+    expect(card.pricing.supportedCurrencies).toEqual(["USD", "EUR", "GBP", "CAD"]);
+    expect(card.tools.map((t) => t.name)).toEqual([
+      "verify_business_identifiers",
+      "verify_statement_month_coverage",
+    ]);
+  });
+
+  it("supports HEAD /.well-known/mcp/server-card.json with HTTP 200, matching headers, empty body, and zero Set-Cookie", async () => {
+    const res = await exports.default.fetch(
+      "https://clearintake.pistacks.com/.well-known/mcp/server-card.json",
+      { method: "HEAD" },
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(res.headers.get("Set-Cookie")).toBeNull();
+    expect(await res.text()).toBe("");
+  });
+});
+
+describe("GET /llms.txt", () => {
+  it("includes live Polar checkout URL, pricing, Wise B2B option, and server-card discovery link", async () => {
+    const res = await exports.default.fetch("https://clearintake.pistacks.com/llms.txt");
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    expect(res.headers.get("Set-Cookie")).toBeNull();
+
+    const text = await res.text();
+    expect(text).toContain("https://clearintake.pistacks.com/.well-known/mcp/server-card.json");
+    expect(text).toContain(LIVE_POLAR_CHECKOUT_URL);
+    expect(text).toContain("$49/mo");
+    expect(text).toContain("Wise B2B");
+    expect(text).toContain("https://clearintake.pistacks.com/?wise=1");
+    expect(text).toContain("https://clearintake.pistacks.com/api/v1/lead");
+  });
+});
+
+describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
+  it("returns actionable repairHint with minimalValidExample and live Polar checkoutUrl on month_coverage_gap", async () => {
+    const gapRpc = (await callMcpTool("verify_statement_month_coverage", {
+      requiredStartMonth: "2026-04",
+      requiredEndMonth: "2026-09",
+      statements: [
+        { label: "Q1 Statement", startDate: "2026-04-01", endDate: "2026-06-30" },
+        { label: "Sep Statement", startDate: "2026-09-01", endDate: "2026-09-30" },
+      ],
+    })) as {
+      result: {
+        structuredContent: {
+          passed: boolean;
+          missingMonths: string[];
+          repairHint?: {
+            rule: string;
+            missingMonths: string[];
+            recommendedAction: string;
+            minimalValidExample: Record<string, unknown>;
+          };
+          proUpgrade: {
+            trigger: string;
+            checkoutUrl?: string;
+            upgradeUrl: string;
+          };
+        };
+      };
+    };
+
+    const sc = gapRpc.result.structuredContent;
+    expect(sc.passed).toBe(false);
+    expect(sc.missingMonths).toEqual(["2026-07", "2026-08"]);
+    expect(sc.repairHint).toBeDefined();
+    expect(sc.repairHint?.rule).toBe("month_coverage_gap");
+    expect(sc.repairHint?.missingMonths).toEqual(["2026-07", "2026-08"]);
+    expect(sc.repairHint?.recommendedAction).toContain("2026-07");
+    expect(sc.proUpgrade.trigger).toBe("month_coverage_gap");
+    expect(sc.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+
+    // Retrying with repairHint.minimalValidExample must deterministically pass with no repairHint
+    const retryRpc = (await callMcpTool(
+      "verify_statement_month_coverage",
+      sc.repairHint!.minimalValidExample,
+    )) as {
+      result: {
+        structuredContent: {
+          passed: boolean;
+          missingMonths: string[];
+          repairHint?: unknown;
+          proUpgrade: { checkoutUrl?: string };
+        };
+      };
+    };
+    expect(retryRpc.result.structuredContent.passed).toBe(true);
+    expect(retryRpc.result.structuredContent.missingMonths).toEqual([]);
+    expect(retryRpc.result.structuredContent.repairHint).toBeUndefined();
+    expect(retryRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+  });
+
+  it("returns repairHint with minimalValidExample and live Polar checkoutUrl on checksum failure and -32602 invalid params", async () => {
+    const badIdRpc = (await callMcpTool("verify_business_identifiers", {
+      identifier: "27AABCU9603R1ZZ",
+      type: "GSTIN",
+    })) as {
+      result: {
+        structuredContent: {
+          passed: boolean;
+          repairHint?: {
+            rule: string;
+            recommendedAction: string;
+            minimalValidExample: Record<string, unknown>;
+          };
+          proUpgrade: { checkoutUrl?: string };
+        };
+      };
+    };
+    expect(badIdRpc.result.structuredContent.passed).toBe(false);
+    expect(badIdRpc.result.structuredContent.repairHint?.rule).toBe("tax_id_checksum:GSTIN");
+    expect(badIdRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+
+    // Retry with minimalValidExample passes
+    const retryIdRpc = (await callMcpTool(
+      "verify_business_identifiers",
+      badIdRpc.result.structuredContent.repairHint!.minimalValidExample,
+    )) as {
+      result: { structuredContent: { passed: boolean; repairHint?: unknown } };
+    };
+    expect(retryIdRpc.result.structuredContent.passed).toBe(true);
+    expect(retryIdRpc.result.structuredContent.repairHint).toBeUndefined();
+
+    // Missing statements param returns -32602 with repairHint + checkoutUrl
+    const missingStatementsRpc = (await callMcpTool("verify_statement_month_coverage", {})) as {
+      error: {
+        code: number;
+        data: {
+          isError: boolean;
+          repairHint: {
+            rule: string;
+            recommendedAction: string;
+            minimalValidExample: Record<string, unknown>;
+          };
+          proUpgrade: { checkoutUrl?: string };
+        };
+      };
+    };
+    expect(missingStatementsRpc.error.code).toBe(-32602);
+    expect(missingStatementsRpc.error.data.isError).toBe(true);
+    expect(missingStatementsRpc.error.data.repairHint.rule).toBe("MCP_MISSING_STATEMENTS");
+    expect(missingStatementsRpc.error.data.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+  });
+});

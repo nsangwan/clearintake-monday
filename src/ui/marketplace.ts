@@ -4,6 +4,8 @@
  * for ClearIntake (monday.com App ID 13051715).
  */
 
+import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "../polar";
+
 export const CLEARINTAKE_BASE_URL = "https://clearintake.pistacks.com";
 export const CLEARINTAKE_APP_ID = "13051715";
 export const CLEARINTAKE_INDEXNOW_KEY = "c1ea41a7e13051715f4c704e9a1b2c3d";
@@ -315,7 +317,9 @@ export function buildSitemapXml(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-export function buildLlmsTxt(): string {
+export function buildLlmsTxt(polarCheckoutUrl?: string | null): string {
+  const checkoutUrl = polarCheckoutUrl || DEFAULT_POLAR_PRO_CHECKOUT_URL;
+
   return `# ClearIntake — AI Client Document Verification Portal (PiStack)
 
 > Dual-surface monday.com Board/Item View and zero-login external client document verification portal. Compiles plain-English KYC, tax, and onboarding checklists into deterministic contiguous-month coverage checks, mathematical Tax ID checksums (PAN, Mod-36 GSTIN, IRS EIN, EU/UK VAT, ISO-7064 Mod-97 IBAN), and entity-name matching before syncing verified fields to monday.com.
@@ -334,10 +338,20 @@ export function buildLlmsTxt(): string {
 
 ## Streamable HTTP MCP Server (Claude Desktop, Cursor, Windsurf, AI Agents)
 - **MCP Endpoint:** ${CLEARINTAKE_BASE_URL}/mcp (\`POST\` JSON-RPC 2.0 \`initialize\`, \`tools/list\`, \`tools/call\`; \`GET\` discovery; CORS \`*\`)
+- **MCP Server Card:** ${CLEARINTAKE_BASE_URL}/.well-known/mcp/server-card.json
 - **MCP Registry Manifest:** ${CLEARINTAKE_BASE_URL}/.well-known/mcp.json (Official MCP Registry: \`io.github.nsangwan/clearintake\`)
 - **Tools Exposed:**
   1. \`verify_business_identifiers\` — Deterministically validates Indian \`GSTIN\` (Mod-36 check digit + state code), Indian \`PAN\`, US \`EIN\`, EU/UK \`VAT\` country syntax & checksums, and international \`IBAN\` (ISO-7064 Mod-97 checksum).
   2. \`verify_statement_month_coverage\` — Deterministically checks whether an array of bank/financial statement date ranges covers a required contiguous N-month window with zero missing gaps.
+
+## Pricing & Upgrade (Polar.sh Checkout & Wise B2B Invoice)
+- **Standalone Free Starter ($0/mo):** Unlimited deterministic Tax ID checksum & contiguous-month MCP calls + 150,000 monthly Workers AI tokens.
+- **Standalone Firm Pro ($49/mo via Polar.sh):** 1,500,000 monthly Workers AI tokens, hosted client portals (\`/p/:token\`), custom JSON packet webhooks, and 4-business-hour engineering support.
+- **Live Polar Checkout (Standalone Firm Pro $49/mo):** ${checkoutUrl}
+- **Wise B2B Invoice Request (USD, EUR, GBP, CAD):** ${CLEARINTAKE_BASE_URL}/?wise=1
+- **Wise B2B Invoice API:** \`POST ${CLEARINTAKE_BASE_URL}/api/v1/lead\`
+- **Live Pricing Config API:** \`GET ${CLEARINTAKE_BASE_URL}/api/v1/config\`
+- **monday.com Native Marketplace Plans:** ${CLEARINTAKE_BASE_URL}/monday-pricing (Free $0/mo, Team $19/mo, Pro $39/mo, Enterprise $79/mo)
 
 ## Architecture & Security Highlights
 - **AI Compiler + Deterministic Verifier:** Uses Cloudflare Workers AI (\`@cf/meta/llama-3.3-70b-instruct-fp8-fast\`) within a hard per-workspace monthly token cap (0 monday.com AI credits consumed) to compile typed JSON slot specs (zero \`eval()\`).

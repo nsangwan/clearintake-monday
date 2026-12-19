@@ -5,12 +5,14 @@ import {
   handleIntentPost,
   handleLeadPost,
   resolveCheckoutConfig,
+  resolvePublicPolarCheckoutUrl,
 } from "./conversion";
 import { parsePortalTokenRouting, verifyBillingWebhook } from "./crypto";
-import { POLAR_PRODUCT_ID, validatePolarLicense } from "./polar";
+import { DEFAULT_POLAR_PRO_CHECKOUT_URL, POLAR_PRODUCT_ID, validatePolarLicense } from "./polar";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
 import {
   buildMcpRegistryManifest,
+  buildMcpServerCard,
   MCP_HTTP_METHODS,
   handleMcpGetDiscovery,
   handleMcpPostJsonRpc,
@@ -204,6 +206,16 @@ const routes = {
         }
         if (
           method === "GET" &&
+          pathname === "/.well-known/mcp/server-card.json"
+        ) {
+          return withCors(
+            jsonResponse(buildMcpServerCard(env as ConversionBindings), 200, {
+              "Cache-Control": "public, max-age=300",
+            }),
+          );
+        }
+        if (
+          method === "GET" &&
           (pathname === "/.well-known/mcp.json" || pathname === "/mcp.json")
         ) {
           return withCors(Response.json(buildMcpRegistryManifest()));
@@ -335,7 +347,10 @@ const routes = {
         });
       }
       if (method === "GET" && pathname === "/llms.txt") {
-        return new Response(buildLlmsTxt(), {
+        const polarCheckoutUrl =
+          resolvePublicPolarCheckoutUrl(env as ConversionBindings) ??
+          DEFAULT_POLAR_PRO_CHECKOUT_URL;
+        return new Response(buildLlmsTxt(polarCheckoutUrl), {
           status: 200,
           headers: {
             "Content-Type": "text/plain; charset=utf-8",
