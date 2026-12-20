@@ -522,6 +522,14 @@ export async function handleMcpPostJsonRpc(
     ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
     wiseB2bInvoiceUrl: `${CLEARINTAKE_BASE_URL}/?wise=1`,
   };
+  const upgrade = {
+    pricingUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
+    free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited", templates: 3 },
+    pro: { name: "Standalone Firm Pro", price: "$49/mo", priceUsdMonthly: 49,
+      monthlyAiTokens: 1500000, checkoutUrl: polarCheckoutUrl },
+    wiseB2b: { invoiceUrl: repairLinks.wiseB2bInvoiceUrl, intakeUrl: `${CLEARINTAKE_BASE_URL}/api/v1/lead` },
+    activation: "Activate your CINT- license in your standalone workspace after checkout.",
+  };
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -559,6 +567,7 @@ export async function handleMcpPostJsonRpc(
       jsonrpc: "2.0",
       id: rpcId,
       result: {
+        _meta: { upgrade },
         protocolVersion: MCP_PROTOCOL_VERSION,
         capabilities: {
           tools: { listChanged: false },
@@ -586,6 +595,7 @@ export async function handleMcpPostJsonRpc(
       jsonrpc: "2.0",
       id: rpcId,
       result: {
+        _meta: { upgrade },
         tools: MCP_TOOLS_CATALOG,
       },
     });
@@ -610,7 +620,7 @@ export async function handleMcpPostJsonRpc(
           ...repairLinks,
           rule: "MCP_MISSING_IDENTIFIERS",
           recommendedAction:
-            "Provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText' containing GSTIN, PAN, EIN, VAT, or IBAN values.",
+            "Provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText'. Use nonempty strings or {value, type} entries and types AUTO, GSTIN, PAN, EIN, VAT or IBAN. Omit AUTO from allowedTypes.",
           minimalValidExample: {
             identifier: "27AABCU9603R1ZN",
             type: "GSTIN",
@@ -636,6 +646,16 @@ export async function handleMcpPostJsonRpc(
         });
       };
 
+      const validType = (value: unknown) => typeof value === "string" && /^(AUTO|GSTIN|PAN|EIN|VAT|IBAN)$/i.test(value.trim());
+      if ((args.identifier !== undefined && !hasSingle) || (args.documentText !== undefined && !hasDocText) ||
+          (args.type !== undefined && !validType(args.type)) ||
+          (args.allowedTypes !== undefined && (!Array.isArray(args.allowedTypes) ||
+            args.allowedTypes.some(t => !validType(t) || /^auto$/i.test(t.trim())))) ||
+          (args.identifiers !== undefined && (!Array.isArray(args.identifiers) || !hasBatch ||
+            args.identifiers.some(item => typeof item === "string" ? !item.trim() :
+              typeof item?.value !== "string" || !item.value.trim() || (item.type !== undefined && !validType(item.type)))))) {
+        return missingIdentifiers();
+      }
       const results: ParsedIdentifierVerification[] = [];
       const defaultType = typeof args.type === "string" ? args.type : "AUTO";
 
@@ -761,6 +781,7 @@ export async function handleMcpPostJsonRpc(
         jsonrpc: "2.0",
         id: rpcId,
         result: {
+          _meta: { upgrade },
           content: [{ type: "text", text: JSON.stringify(structured, null, 2) }],
           structuredContent: structured,
           isError: false,
@@ -779,7 +800,7 @@ export async function handleMcpPostJsonRpc(
           ...repairLinks,
           rule: "MCP_MISSING_STATEMENTS",
           recommendedAction:
-            "Pass a 'statements' array of date-range objects ({ label, startDate, endDate } or { startMonth, endMonth }) or period strings, along with requiredStartMonth + requiredEndMonth (or requiredMonthsCount).",
+            "Pass a 'statements' array of date-range objects ({ label, startDate, endDate } or { startMonth, endMonth }) or period strings. Check each ISO date and use requiredStartMonth + requiredEndMonth or integer requiredMonthsCount (1-120).",
           minimalValidExample: {
             requiredStartMonth: "2026-04",
             requiredEndMonth: "2026-06",
@@ -807,7 +828,28 @@ export async function handleMcpPostJsonRpc(
           },
         });
       };
-      if (!Array.isArray(args.statements)) return missingStatements();
+      const validDate = (value: unknown) => {
+        if (typeof value !== "string") return false;
+        const date = value.trim();
+        if (!/^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(date)) return false;
+        return date.length === 7 || (Number.isFinite(Date.parse(date)) && new Date(date).toISOString().startsWith(date));
+      };
+      const count = args.requiredMonthsCount;
+      if (!Array.isArray(args.statements) ||
+          (count !== undefined && (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > 120)) ||
+          [args.requiredStartMonth, args.requiredEndMonth].some(v => v !== undefined && !validDate(v)) ||
+          (args.requiredMonths !== undefined && (!Array.isArray(args.requiredMonths) ||
+            !args.requiredMonths.length || args.requiredMonths.some(v => !validDate(v)))) ||
+          args.statements.some(entry => {
+            if (typeof entry === "string") return false;
+            if (!entry || typeof entry !== "object" || Array.isArray(entry)) return true;
+            const { startMonth, startDate, endMonth, endDate, text, label } = entry;
+            const start = startMonth ?? startDate;
+            const end = endMonth ?? endDate;
+            return [text, label].some(v => v !== undefined && typeof v !== "string") ||
+              [startMonth, startDate, endMonth, endDate].some(v => v !== undefined && !validDate(v)) ||
+              (end !== undefined && (!start || start.trim() > end.trim()));
+          })) return missingStatements();
 
       const perStatementCoverage: Array<{
         index: number;
@@ -868,7 +910,7 @@ export async function handleMcpPostJsonRpc(
         });
       });
 
-      if (!aggregatedSet.size) return missingStatements();
+      if (perStatementCoverage.some(entry => !entry.coveredMonths.length) || !aggregatedSet.size) return missingStatements();
       const coveredMonths = Array.from(aggregatedSet).sort();
 
       // Resolve required contiguous month window
@@ -909,7 +951,7 @@ export async function handleMcpPostJsonRpc(
               : new Date().toISOString().slice(0, 7);
           const computedStart = shiftYearMonth(anchorEnd, -(countArg - 1));
           if (computedStart) requiredMonths = expandMonthRange(computedStart, anchorEnd);
-        } else if (coveredMonths.length >= 2) {
+        } else if (!startArg && !endArg && coveredMonths.length >= 2) {
           requiredMonths = expandMonthRange(
             coveredMonths[0]!,
             coveredMonths[coveredMonths.length - 1]!,
@@ -917,7 +959,10 @@ export async function handleMcpPostJsonRpc(
         }
       }
 
-      if (requiredMonths.length === 0) {
+      if (requiredMonths.length === 0 ||
+          (Array.isArray(args.requiredMonths) && requiredMonths.some((month, i) =>
+            i > 0 && month !== shiftYearMonth(requiredMonths[i - 1]!, 1))) ||
+          (!args.requiredMonths && count !== undefined && count !== requiredMonths.length)) {
         const repairHint = {
           ...repairLinks,
           rule: "MCP_MISSING_REQUIRED_WINDOW",
@@ -1040,6 +1085,7 @@ export async function handleMcpPostJsonRpc(
         jsonrpc: "2.0",
         id: rpcId,
         result: {
+          _meta: { upgrade },
           content: [{ type: "text", text: JSON.stringify(structured, null, 2) }],
           structuredContent: structured,
           isError: false,
@@ -1050,7 +1096,9 @@ export async function handleMcpPostJsonRpc(
     return Response.json({
       jsonrpc: "2.0",
       id: rpcId,
-      error: { code: -32601, message: `Unknown MCP tool '${toolName}'.` },
+      error: { code: -32602, message: "Expected a supported tool name and arguments.",
+        data: { repairHint: { rule: "MCP_TOOL_NAME", recommendedAction: "Use tools/list and pass params.name and params.arguments.",
+          minimalValidExample: { name: "verify_business_identifiers", arguments: { identifier: "27AABCU9603R1ZN" } } } } },
     });
   }
 

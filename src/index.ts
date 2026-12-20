@@ -10,7 +10,7 @@ import {
 export { PolarLedger } from "./polarWebhook";
 import { receivePolar } from "./polarWebhook";
 import { parsePortalTokenRouting, verifyBillingWebhook, verifyStandardWebhook } from "./crypto";
-import { DEFAULT_POLAR_PRO_CHECKOUT_URL, POLAR_PRODUCT_ID, validatePolarLicense } from "./polar";
+import { DEFAULT_POLAR_PRO_CHECKOUT_URL, validatePolarLicense } from "./polar";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
 import {
   buildMcpRegistryManifest,
@@ -177,6 +177,38 @@ function isExpectedClientError(err: unknown): boolean {
   );
 }
 
+async function applyProviderBilling(request: Request, env: Env, ctx: ExecutionContext, payload: Record<string, unknown>) {
+  const billingProvider = payload.provider;
+  if ((billingProvider !== "monday_mor" && billingProvider !== "dodo") ||
+      typeof payload.workspaceId !== "string" || typeof payload.status !== "string" ||
+      !["active", "paid", "canceled", "revoked"].includes(payload.status)) {
+    return new Response(null, { status: 400 });
+  }
+  const workspaceId = sanitizeWorkspaceId(payload.workspaceId);
+  const active = payload.status === "active" || payload.status === "paid";
+  const subscriptionId = payload.subscriptionId;
+  const planTier: PlanTier = !active ? "free" : billingProvider === "dodo" ? "pro_dodo" : "pro_monday_mor";
+
+  const stub = getWorkspaceStub(env, workspaceId);
+  const entitlement = await stub.updateWorkspaceEntitlement({
+    workspaceId,
+    planTier,
+    billingProvider: active ? billingProvider : "none",
+    billingSubscriptionId:
+      typeof subscriptionId === "string" ? subscriptionId : null,
+  });
+  if (active && planTier !== "free") {
+    emitOpsTelemetry(request, ctx, {
+      kind: "funnel",
+      route: "/api/v1/webhooks/billing",
+      stage: "checkout_paid",
+      context: `${billingProvider}:${planTier}`,
+      isBot: false,
+    });
+  }
+  return jsonResponse({ ok: true, entitlement });
+}
+
 const routes = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
@@ -184,16 +216,37 @@ const routes = {
       const { pathname } = url;
       const method = request.method === "HEAD" ? "GET" : request.method.toUpperCase();
 
-      if (pathname === "/api/webhooks/polar") {
+      const historicalBilling = pathname === "/api/v1/webhooks/billing";
+      if (pathname === "/api/webhooks/polar" || historicalBilling) {
         if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
         const limit = 256 * 1024;
         if (Number(request.headers.get("content-length")) > limit) return new Response(null, { status: 413 });
         try {
-          return await receivePolar(env, request.headers, await readBoundedBytes(request, limit));
+          const bytes = await readBoundedBytes(request, limit);
+          if (historicalBilling) {
+            const secret = (env as Env & { BILLING_WEBHOOK_SECRET?: string }).BILLING_WEBHOOK_SECRET;
+            const raw = new TextDecoder().decode(bytes);
+            if (secret && await verifyBillingWebhook(secret, request.headers, raw)) {
+              const payload = JSON.parse(raw);
+              if (payload?.provider === "monday_mor" || payload?.provider === "dodo") {
+                return await applyProviderBilling(request, env, ctx, payload);
+              }
+              // Preserve Standard deliveries to the old endpoint during secret migration.
+              const polarSecret = (env as Env & { POLAR_WEBHOOK_SECRET?: string }).POLAR_WEBHOOK_SECRET;
+              if (!polarSecret) return await receivePolar({ ...env, POLAR_WEBHOOK_SECRET: secret }, request.headers, bytes);
+            }
+          }
+          return await receivePolar(env, request.headers, bytes);
         } catch (err) {
           // Neither signed payloads nor provider/storage exceptions belong in telemetry.
           return new Response(null, { status: err instanceof PayloadTooLargeError ? 413 : 503 });
         }
+      }
+
+      if (method === "GET" && ["/checkout/pro", "/checkout/firm-pro", "/checkout/polar"].includes(pathname)) {
+        const checkout = resolvePublicPolarCheckoutUrl(env as ConversionBindings);
+        return checkout && new URL(checkout).hostname === "buy.polar.sh"
+          ? Response.redirect(checkout, 307) : new Response(null, { status: 503 });
       }
 
       if (method === "OPTIONS") {
@@ -403,7 +456,9 @@ const routes = {
         const workspaceId = sanitizeWorkspaceId(decodeURIComponent(wsOverviewMatch[1]!));
         const stub = getWorkspaceStub(env, workspaceId);
         const overview = await stub.getWorkspaceOverview(workspaceId);
-        return jsonResponse({ ok: true, ...overview });
+        return jsonResponse({ ok: true, ...overview,
+          entitlement: { ...overview.entitlement, billingSubscriptionId: null, webhookUrl: null },
+        });
       }
 
       const wsCapMatch = /^\/api\/v1\/workspace\/([^/]+)\/token-cap$/.exec(pathname);
@@ -415,13 +470,10 @@ const routes = {
         if (!Number.isFinite(monthlyTokenCap) || monthlyTokenCap < 0) {
           return jsonResponse({ ok: false, error: "Provide a valid non-negative monthlyTokenCap number." }, 400);
         }
-        const simulatedTokensUsed =
-          typeof body.simulatedTokensUsed === "number" ? body.simulatedTokensUsed : undefined;
         const stub = getWorkspaceStub(env, workspaceId);
         const tokenBudget = await stub.setMonthlyTokenCap({
           workspaceId,
           monthlyTokenCap,
-          simulatedTokensUsed,
         });
         return jsonResponse({ ok: true, tokenBudget });
       }
@@ -504,19 +556,29 @@ const routes = {
       }
 
       // 7. Polar.sh / Dodo / monday.com MoR Entitlements & Billing Webhook
-      if (method === "POST" && pathname === "/api/v1/entitlements") {
+      if (method === "POST" && (pathname === "/api/v1/entitlements" || pathname === "/api/v1/entitlements/lookup")) {
         const bytes = await readBoundedBytes(request, MAX_BODY_BYTES);
         const secret = (env as Env & { BILLING_WEBHOOK_SECRET?: string }).BILLING_WEBHOOK_SECRET;
         if (!secret || !await verifyStandardWebhook(secret, request.headers, bytes)) {
           return new Response(null, { status: 401 });
         }
         const body = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+        // Bind signed requests to their operation. A lookup cannot be replayed as a write.
+        if (pathname.endsWith("/lookup")) {
+          if (body?.action !== "lookup" || typeof body.receipt !== "string" ||
+              !/^(order|subscription):[a-zA-Z0-9_-]{1,128}$/.test(body.receipt)) {
+            return new Response(null, { status: 400 });
+          }
+          const receipt = await env.POLAR_LEDGER.getByName("clearintake").lookup(body.receipt);
+          return Response.json({ active: false, ...receipt }, { headers: { "Cache-Control": "no-store" } });
+        }
+        if (!body || body.action !== undefined || typeof body.workspaceId !== "string" || typeof body.planTier !== "string") {
+          return new Response(null, { status: 400 });
+        }
         const workspaceId = sanitizeWorkspaceId(body.workspaceId);
         const validTiers = new Set<PlanTier>(["free", "pro_monday_mor", "pro_polar", "pro_dodo"]);
-        const planTier: PlanTier =
-          typeof body.planTier === "string" && validTiers.has(body.planTier as PlanTier)
-            ? (body.planTier as PlanTier)
-            : "free";
+        if (!validTiers.has(body.planTier as PlanTier)) return new Response(null, { status: 400 });
+        const planTier = body.planTier as PlanTier;
         const rawProvider = typeof body.billingProvider === "string" ? body.billingProvider : "none";
         const billingProvider =
           rawProvider === "monday_mor" || rawProvider === "polar" || rawProvider === "dodo"
@@ -563,87 +625,9 @@ const routes = {
         if (validation === "invalid") {
           return jsonResponse({ ok: false, error: "This license is invalid or no longer active." }, 400);
         }
-        const entitlement = validation.customer
-          ? await env.POLAR_LEDGER.getByName("clearintake").activate(validation.customer, workspaceId)
-          : await getWorkspaceStub(env, workspaceId).updateWorkspaceEntitlement({
-              workspaceId, planTier: "pro_polar", billingProvider: "polar", billingSubscriptionId: null,
-            });
+        const entitlement = await env.POLAR_LEDGER.getByName("clearintake")
+          .activate(validation.customer, workspaceId, validation.expires);
         if (!entitlement) return jsonResponse({ ok: false, error: "License unavailable for this workspace." }, 400);
-        return jsonResponse({ ok: true, entitlement });
-      }
-
-      if (method === "POST" && pathname === "/api/v1/webhooks/billing") {
-        const rawText = await readBoundedBodyText(request);
-        const secrets = env as Env & { POLAR_WEBHOOK_SECRET?: string; BILLING_WEBHOOK_SECRET?: string };
-        const secret = secrets.POLAR_WEBHOOK_SECRET || secrets.BILLING_WEBHOOK_SECRET;
-        if (!secret || !await verifyBillingWebhook(secret, request.headers, rawText)) {
-          return jsonResponse({ ok: false, error: "Billing webhook HMAC signature verification failed." }, 401);
-        }
-
-        const payload = JSON.parse(rawText) as Record<string, unknown>;
-        const data = (payload.data ?? payload) as Record<string, unknown>;
-        // Real Polar deliveries on the historical route must share the same revocation ledger.
-        if (secrets.POLAR_WEBHOOK_SECRET && payload.data && data.id && request.headers.has("webhook-id")) {
-          return receivePolar(env, request.headers, new TextEncoder().encode(rawText))
-            .catch(() => new Response(null, { status: 503 }));
-        }
-        const metadata = data.metadata as Record<string, unknown> | undefined;
-        const productId = data.product_id ?? payload.product_id ?? (data.product as { id?: string })?.id;
-        if (productId && productId !== POLAR_PRODUCT_ID) {
-          return jsonResponse({ ok: true, ignored: "other_product" });
-        }
-        const workspace = metadata?.workspace_id ?? data.workspace_id ?? payload.workspace_id ?? payload.workspaceId;
-        if (typeof workspace !== "string" || !workspace.trim()) {
-          return jsonResponse({ ok: true, mode: "license_key_activation" });
-        }
-        const workspaceId = sanitizeWorkspaceId(workspace);
-        const providerRaw = typeof payload.provider === "string" ? payload.provider : "polar";
-        const billingProvider =
-          providerRaw === "dodo"
-            ? "dodo"
-            : providerRaw === "monday_mor"
-              ? "monday_mor"
-              : "polar";
-        const status = data.status ?? payload.status;
-        let active = status !== "canceled" && status !== "revoked";
-        if (billingProvider === "polar" && payload.data) {
-          // Organization-wide checkout and order creation events can precede payment.
-          if (productId !== POLAR_PRODUCT_ID || /^monday-/i.test(workspaceId)) {
-            return jsonResponse({ ok: true, ignored: "unrelated_workspace_or_product" });
-          }
-          if (payload.type === "subscription.revoked" || payload.type === "order.refunded") {
-            active = false;
-          } else if (payload.type !== "order.paid" && payload.type !== "subscription.active" &&
-                     status !== "active" && status !== "paid") {
-            return jsonResponse({ ok: true, ignored: "no_entitlement_change" });
-          }
-        }
-        const subscriptionId = data.subscription_id ?? payload.subscriptionId;
-        const planTier: PlanTier = !active
-          ? "free"
-          : billingProvider === "dodo"
-            ? "pro_dodo"
-            : billingProvider === "monday_mor"
-              ? "pro_monday_mor"
-              : "pro_polar";
-
-        const stub = getWorkspaceStub(env, workspaceId);
-        const entitlement = await stub.updateWorkspaceEntitlement({
-          workspaceId,
-          planTier,
-          billingProvider: active ? billingProvider : "none",
-          billingSubscriptionId:
-            typeof subscriptionId === "string" ? subscriptionId : null,
-        });
-        if (active && planTier !== "free") {
-          emitOpsTelemetry(request, ctx, {
-            kind: "funnel",
-            route: "/api/v1/webhooks/billing",
-            stage: "checkout_paid",
-            context: `${billingProvider}:${planTier}`,
-            isBot: false,
-          });
-        }
         return jsonResponse({ ok: true, entitlement });
       }
 

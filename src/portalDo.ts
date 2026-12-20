@@ -255,6 +255,8 @@ export class IntakePortalDO extends DurableObject<Env> {
         );
         this.ctx.storage.kv.delete("polarExpiry");
       }
+      // Also constrain caps persisted by older, unrestricted versions of the public setter.
+      meta.monthly_token_cap = Math.min(meta.monthly_token_cap, this.planCeiling(meta));
       return meta;
     }
 
@@ -1277,7 +1279,7 @@ export class IntakePortalDO extends DurableObject<Env> {
 
     const mondaySync = await executeMondaySync({
       mondayApiToken: mondayToken,
-      webhookUrl: auth.meta.webhook_url ?? undefined,
+      webhookUrl: auth.meta.plan_tier === "free" ? undefined : auth.meta.webhook_url ?? undefined,
       boardId: snap.mondayBoardId,
       itemId: snap.mondayItemId,
       clientName: snap.clientName,
@@ -1388,14 +1390,18 @@ export class IntakePortalDO extends DurableObject<Env> {
     return this.toEntitlementState(updated);
   }
 
+  private planCeiling(meta: WorkspaceMetaRow) {
+    return Number(meta.plan_tier === "free" ? this.env.DEFAULT_MONTHLY_AI_TOKEN_CAP : this.env.PRO_MONTHLY_AI_TOKEN_CAP);
+  }
+
   async setMonthlyTokenCap(params: {
     workspaceId: string;
     monthlyTokenCap: number;
     simulatedTokensUsed?: number;
   }): Promise<AiTokenBudgetSnapshot> {
-    this.ensureWorkspaceInitialized(params.workspaceId);
+    const meta = this.ensureWorkspaceInitialized(params.workspaceId);
     const now = new Date().toISOString();
-    const cap = Math.max(0, Math.floor(params.monthlyTokenCap));
+    const cap = Math.min(this.planCeiling(meta), Math.max(0, Math.floor(params.monthlyTokenCap)));
     this.ctx.storage.sql.exec(
       "UPDATE workspace_meta SET monthly_token_cap = ?, updated_at = ? WHERE workspace_id = ?",
       cap,

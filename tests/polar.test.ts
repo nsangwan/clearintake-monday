@@ -11,14 +11,15 @@ async function deliver(data: object, raw = false, tamper = false, age = 0, type 
   const encoder = new TextEncoder();
   const bytes = raw ? encoder.encode(secret) : Uint8Array.from(atob(secret.slice(6)), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", key, encoder.encode(`event.${timestamp}.${body}`));
+  const delivery = crypto.randomUUID();
+  const mac = await crypto.subtle.sign("HMAC", key, encoder.encode(`${delivery}.${timestamp}.${body}`));
   const signature = btoa(String.fromCharCode(...new Uint8Array(mac)));
   const bindings = { ...env, POLAR_WEBHOOK_SECRET: secret, BILLING_WEBHOOK_SECRET: "unused" };
   return worker.fetch(new Request("https://clearintake.example/api/v1/webhooks/billing", {
     method: "POST",
     body: tamper ? body + " " : body,
     headers: {
-      "webhook-id": "event",
+      "webhook-id": delivery,
       "webhook-timestamp": timestamp,
       "webhook-signature": `v1,bad v1,${signature}`,
     },
@@ -27,16 +28,16 @@ async function deliver(data: object, raw = false, tamper = false, age = 0, type 
 
 describe("Polar Standard Webhooks", () => {
   it.each([false, true])("accepts whsec_ signatures (raw secret %s) without upgrading the demo", async raw => {
-    const response = await deliver({ product_id: POLAR_PRODUCT_ID }, raw);
+    const response = await deliver({ id: "demo", product_id: POLAR_PRODUCT_ID }, raw);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, mode: "license_key_activation" });
+    expect(await response.json()).toEqual({ ok: true });
     expect((await overview("ws-clearintake-demo")).entitlement.planTier).toBe("free");
   });
 
   it("ignores other products before applying workspace metadata", async () => {
     const response = await deliver({ product_id: "other", metadata: { workspace_id: "ws-other" } });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, ignored: "other_product" });
+    expect(await response.json()).toEqual({ ok: true, ignored: true });
     expect((await overview("ws-other")).entitlement.planTier).toBe("free");
   });
 
@@ -53,8 +54,13 @@ describe("Polar Standard Webhooks", () => {
     expect((await overview("ws-pending")).entitlement.planTier).toBe("free");
   });
 
+  it("rejects historical Polar grants missing a receipt", async () => {
+    expect((await deliver({ product_id: POLAR_PRODUCT_ID, metadata: { workspace_id: "ws-invalid" } })).status).toBe(400);
+    expect((await overview("ws-invalid")).entitlement.planTier).toBe("free");
+  });
+
   it("uses workspace metadata for a matching order", async () => {
-    const response = await deliver({ product_id: POLAR_PRODUCT_ID, metadata: { workspace_id: "ws-order" } });
+    const response = await deliver({ id: "paid", product_id: POLAR_PRODUCT_ID, metadata: { workspace_id: "ws-order" } });
     expect(response.status).toBe(200);
     expect((await overview("ws-order")).entitlement.planTier).toBe("pro_polar");
   });
@@ -82,7 +88,7 @@ describe("Standalone license activation", () => {
       // Let workerd validate the real request options before simulating Polar.
       const request = new Request(url, init);
       expect(request.redirect).toBe("manual");
-      return Response.json({ ...scope, status: "granted" });
+      return Response.json({ ...scope, customer_id: "licensed", status: "granted" });
     });
     vi.stubGlobal("fetch", validate);
     const response = await activate("ws-license");
@@ -90,6 +96,7 @@ describe("Standalone license activation", () => {
     expect(await response.text()).not.toContain("CINT-test");
     expect(validate).toHaveBeenCalledWith("https://api.polar.sh/v1/customer-portal/license-keys/validate",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ key: "CINT-test", ...scope }) }));
+    expect((await activate("ws-second")).status).toBe(400);
     expect((await overview("ws-license")).entitlement).toMatchObject({
       planTier: "pro_polar", billingProvider: "polar", monthlyTokenCap: 1500000,
     });
@@ -106,8 +113,9 @@ describe("Standalone license activation", () => {
     vi.stubGlobal("fetch", vi.fn()
       .mockResolvedValueOnce(Response.json({ ...scope, status: "revoked" }))
       .mockResolvedValueOnce(Response.json({ ...scope, status: "granted", benefit_id: "other" }))
+      .mockResolvedValueOnce(Response.json({ ...scope, status: "granted" }))
       .mockRejectedValueOnce(new Error("offline")));
-    for (const status of [400, 400, 503]) expect((await activate("ws-invalid")).status).toBe(status);
+    for (const status of [400, 400, 400, 503]) expect((await activate("ws-invalid")).status).toBe(status);
     expect((await overview("ws-invalid")).entitlement.planTier).toBe("free");
   });
 });

@@ -96,7 +96,8 @@ function sanitizeValue(value: unknown, depth: number): unknown {
     return value;
   }
   if (Array.isArray(value)) {
-    const len = Math.min(value.length, MAX_ARRAY_ITEMS);
+    if (value.length > MAX_ARRAY_ITEMS) return null;
+    const len = value.length;
     const arr: unknown[] = new Array(len);
     for (let i = 0; i < len; i++) {
       arr[i] = sanitizeValue(value[i], depth + 1);
@@ -231,7 +232,7 @@ function unwrapEnvelopes(
 
 function pickFirstDefined(obj: Record<string, unknown>, keys: readonly string[]): unknown {
   for (const key of keys) {
-    if (key in obj && obj[key] !== undefined && obj[key] !== null) {
+    if (key in obj && obj[key] !== undefined) {
       return obj[key];
     }
   }
@@ -299,12 +300,12 @@ function canonicalizeStatementItem(item: unknown): unknown {
 
 function coerceArrayField(raw: unknown): unknown[] | undefined {
   if (Array.isArray(raw)) {
-    return raw.slice(0, MAX_ARRAY_ITEMS);
+    return raw.length <= MAX_ARRAY_ITEMS ? raw : undefined;
   }
   if (typeof raw === "string") {
     const parsed = tryParseJsonString(raw, "array");
     if (Array.isArray(parsed)) {
-      return parsed.slice(0, MAX_ARRAY_ITEMS);
+      return parsed.length <= MAX_ARRAY_ITEMS ? parsed : undefined;
     }
   }
   return undefined;
@@ -359,6 +360,7 @@ export function canonicalizeMcpToolArguments(
 
     if (identifier !== undefined) out.identifier = identifier;
     if (type !== undefined) out.type = type;
+    if (rawIdentifiers !== undefined && !identifiersArr) out.identifiers = null;
     if (identifiersArr !== undefined) {
       out.identifiers = identifiersArr.map((item) => canonicalizeIdentifierItem(item));
     }
@@ -372,8 +374,9 @@ export function canonicalizeMcpToolArguments(
       out.allowedTypes = rawAllowed
         .split(",")
         .map((s) => s.trim())
-        .filter((s) => s.length > 0)
-        .slice(0, 10);
+        .filter((s) => s.length > 0);
+    } else if (rawAllowed !== undefined) {
+      out.allowedTypes = null;
     }
 
     return out;
@@ -424,12 +427,16 @@ export function canonicalizeMcpToolArguments(
     out.requiredMonthsCount = rawCount;
   } else if (typeof rawCount === "string" && /^\s*\d{1,3}\s*$/.test(rawCount)) {
     out.requiredMonthsCount = Number.parseInt(rawCount.trim(), 10);
+  } else if (rawCount !== undefined) {
+    out.requiredMonthsCount = null;
   }
 
   const rawRequiredMonths = pickFirstDefined(unwrapped, ["requiredMonths", "expectedMonths"]);
   const requiredMonthsArr = coerceArrayField(rawRequiredMonths);
   if (requiredMonthsArr !== undefined) {
     out.requiredMonths = requiredMonthsArr;
+  } else if (rawRequiredMonths !== undefined) {
+    out.requiredMonths = null;
   }
 
   return out;

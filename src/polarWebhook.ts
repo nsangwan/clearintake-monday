@@ -41,17 +41,17 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
   if (!["order.paid", "order.refunded", "subscription.created", "subscription.active",
         "subscription.updated", "subscription.canceled", "subscription.revoked"].includes(type)) return ignored;
 
-  const configured = Object.entries(env)
-    .filter(([key, value]) => /^POLAR_PRODUCT_\w+_ID$/.test(key) && typeof value === "string" && value.trim())
-    .map(([, value]) => String(value).trim());
+  const configured = (env as Env & { POLAR_PRODUCT_PRO_ID?: string }).POLAR_PRODUCT_PRO_ID?.trim();
   const product = data?.product_id ?? data?.product?.id;
-  if (!(configured.length ? configured : [POLAR_PRODUCT_ID]).includes(product) ||
+  if (product !== (configured || POLAR_PRODUCT_ID) ||
       (data.product?.id != null && data.product.id !== product)) return ignored;
 
   const order = type.startsWith("order.");
   const source = id(data.id);
   const sub = order ? data.subscription_id ?? data.subscription?.id : source;
-  if (!source || (sub != null && !id(sub))) return new Response(null, { status: 400 });
+  if (!source || (sub != null && !id(sub)) ||
+      (order && data.subscription?.id != null && data.subscription.id !== sub) ||
+      (data.customer_id != null && data.customer?.id != null && data.customer_id !== data.customer.id)) return new Response(null, { status: 400 });
 
   let action: Event["action"] = "grant";
   let expires = null;
@@ -61,7 +61,7 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
   } else if (!order && data.cancel_at_period_end === true) {
     expires = Date.parse(data.ends_at ?? data.current_period_end);
     if (!Number.isFinite(expires)) expires = null;
-    action = expires !== null && expires <= Date.now() ? "revoke" : "schedule";
+    action = expires === null || expires <= Date.now() ? "revoke" : "schedule";
   } else if (!order && (type === "subscription.canceled" || data.status === "canceled")) {
     action = "revoke";
   } else if (order ? data.paid === false || (data.status && data.status !== "paid")
@@ -69,7 +69,7 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
     return ignored;
   }
 
-  const workspace = data.metadata?.workspace_id ?? data.metadata?.workspaceId;
+  const workspace = data.metadata?.workspace_id ?? data.metadata?.workspaceId ?? data.custom_field_data?.workspace_id;
   await env.POLAR_LEDGER.getByName("clearintake").apply({
     delivery: headers.get("webhook-id")!,
     purchase: sub ? `subscription:${sub}` : `order:${source}`,
@@ -78,7 +78,7 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
     workspace: typeof workspace === "string" && /^[A-Za-z0-9._:-]{3,80}$/.test(workspace) &&
       !/^(monday-|ws-clearintake-demo$|ws-default$)/i.test(workspace) ? workspace : undefined,
     action, expires,
-    time: Date.parse(payload.timestamp ?? data.modified_at) || Number(headers.get("webhook-timestamp")) * 1000,
+    time: Date.parse(data.modified_at) || Date.parse(payload.timestamp) || Number(headers.get("webhook-timestamp")) * 1000,
   });
   return Response.json({ ok: true });
 }
@@ -92,26 +92,72 @@ export class PolarLedger extends DurableObject<Env> {
       const delivery = "delivery:" + event.delivery;
       if (db.get(delivery)) return;
       const alias = event.order && "alias:" + event.order;
-      const key = (alias && db.get<string>(alias)) || event.purchase;
+      const prior = alias && db.get<string>(alias);
+      const key = prior?.startsWith("subscription:") ? prior : event.purchase;
+      // A subscription ID may first appear on a refund, or after a refund.
+      // Preserve the original assignment across retries, even after the alias changes.
+      const orderKey = event.order && "order:" + event.order;
+      const original = orderKey && orderKey !== key ? db.get<RecordState>(orderKey) : undefined;
+      if (original && orderKey) {
+        if (!original.active) event.action = "revoke";
+        if (original.workspace) {
+          await this.syncWorkspace(original.workspace, orderKey, { ...original, active: false, customer: undefined });
+        }
+        event.workspace = original.workspace ?? event.workspace;
+        event.customer = original.customer ?? event.customer;
+        if (original.active) {
+          await this.env.POLAR_ENTITLEMENTS.put(orderKey, JSON.stringify({ active: false, expires: null }));
+        }
+        if (original.customer && db.get("customer:" + original.customer) === orderKey) {
+          db.put("customer:" + original.customer, key);
+        }
+        db.delete(orderKey);
+      }
+      if (alias) db.put(alias, key);
       const old = db.get<RecordState>(key);
       if (old && event.action !== "revoke") {
-        if (!old.active || old.time > event.time) return;
-        if (old.expires !== null && (event.order || old.expires <= Date.now())) return;
+        if (!old.active || (old.expires !== null && old.expires <= Date.now())) return;
+        // Older receipts may fill missing identity fields but cannot change newer billing terms.
+        if (old.time > event.time || (old.expires !== null && (event.order || old.time === event.time))) {
+          event.action = old.expires === null ? "grant" : "schedule";
+          event.expires = old.expires;
+          event.time = old.time;
+        }
       }
-      if (event.action === "schedule" && !old) return;
+      // Keep an early cancellation without granting until payment is confirmed.
+      const pendingKey = "pending:" + key;
+      const pending = db.get<Event>(pendingKey);
+      if (event.action === "schedule" && !old) {
+        if (!pending || pending.time < event.time) db.put(pendingKey, event);
+        return;
+      }
+      if (pending && event.action === "grant" && (event.order || pending.time >= event.time)) {
+        event = { ...pending, workspace: pending.workspace ?? event.workspace, customer: pending.customer ?? event.customer };
+      }
+      db.delete(pendingKey);
 
       const customer = old?.customer ?? event.customer;
-      const workspace = old?.workspace ?? event.workspace ??
-        (customer ? db.get<string>("workspace:" + customer) : undefined);
+      const bound = customer ? db.get<string>("workspace:" + customer) : undefined;
+      const workspace = old?.workspace ?? bound ?? event.workspace;
       const state: RecordState = {
         customer, workspace, active: event.action !== "revoke",
         expires: event.action === "schedule" ? event.expires ?? old?.expires ?? null : null,
         time: event.time,
       };
-      if (alias) db.put(alias, key);
       db.put(key, state);
-      if (customer && (state.active || !db.get("customer:" + customer))) db.put("customer:" + customer, key);
-      if (workspace) await this.syncWorkspace(workspace, key, state);
+      if (customer) {
+        const current = db.get<string>("customer:" + customer);
+        if (!current || (state.active && (db.get<RecordState>(current)?.time ?? 0) <= state.time)) {
+          db.put("customer:" + customer, key);
+        }
+      }
+      if (workspace) {
+        const latest = db.get<{ key: string; time: number }>("latest:" + workspace);
+        if (!state.active || !latest || latest.key === key || latest.time <= state.time) {
+          if (state.active) db.put("latest:" + workspace, { key, time: state.time });
+          await this.syncWorkspace(workspace, key, state);
+        }
+      }
       // Several events can describe one payment within KV's per-key write interval.
       const snapshot = JSON.stringify({ active: state.active, expires: state.expires, customer });
       if (db.get("published:" + key) !== snapshot) {
@@ -122,27 +168,37 @@ export class PolarLedger extends DurableObject<Env> {
     });
   }
 
+  lookup(receipt: string) {
+    const db = this.ctx.storage.kv;
+    const key = receipt.startsWith("order:") ? db.get<string>("alias:" + receipt.slice(6)) ?? receipt : receipt;
+    const state = db.get<RecordState>(key);
+    if (!state?.active || (state.expires !== null && state.expires <= Date.now())) return null;
+    return { active: true, expires: state.expires, assigned: !!state.workspace };
+  }
+
   private syncWorkspace(workspace: string, key: string, state: RecordState) {
     return this.env.INTAKE_PORTAL_DO.getByName(workspace).syncPolar(workspace, key, state.active, state.expires, state.customer);
   }
 
   // Polar's validated license supplies the customer ID for checkouts without workspace metadata.
-  async activate(customer: string, workspace: string) {
+  async activate(customer: string, workspace: string, expires: number | null) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const db = this.ctx.storage.kv;
       const key = db.get<string>("customer:" + customer);
       const state = key && db.get<RecordState>(key);
       if (state && (!state.active || (state.expires !== null && state.expires <= Date.now()) ||
           (state.workspace && state.workspace !== workspace))) return null;
+      const previous = db.get<string>("workspace:" + customer);
+      if (!state && previous && previous !== workspace) return null;
       db.put("workspace:" + customer, workspace);
       if (key && state) {
+        db.put("latest:" + workspace, { key, time: state.time });
         db.put(key, { ...state, workspace });
         return this.syncWorkspace(workspace, key, state);
       }
-      return this.env.INTAKE_PORTAL_DO.getByName(workspace).updateWorkspaceEntitlement({
-        workspaceId: workspace, planTier: "pro_polar", billingProvider: "polar",
-        billingSubscriptionId: "customer:" + customer,
-      });
+      // A scoped license can precede the webhook. Bound this provisional grant to one billing cycle.
+      const until = Math.min(expires ?? Infinity, Date.now() + 31 * 86400000);
+      return this.env.INTAKE_PORTAL_DO.getByName(workspace).syncPolar(workspace, "customer:" + customer, true, until);
     });
   }
 }

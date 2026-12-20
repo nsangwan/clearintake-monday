@@ -149,4 +149,96 @@ describe("Polar webhook (local in-memory bindings)", () => {
     await send("subscription.revoked", subscription);
     expect(await plan()).toBe("pro_polar");
   });
+
+  it("rejects empty signatures quietly and ignores unrelated configured products", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect((await post("{}", { ...sign("{}"), "webhook-signature": "" })).status).toBe(401);
+    expect(spy).not.toHaveBeenCalled();
+    const body = JSON.stringify({ type: "order.paid", data: { id: "x", metadata, product_id: "foreign" } });
+    await post(body, sign(body), plain, { POLAR_PRODUCT_OTHER_ID: "foreign" });
+    expect(await plan()).toBe("free");
+  });
+
+  it("reads assigned receipts from the ledger only with a signed lookup, even without KV", async () => {
+    const body = JSON.stringify({ action: "lookup", receipt: "order:receipt" });
+    const lookup = (headers: HeadersInit, path = "entitlements/lookup") => {
+      const bindings = { ...env, BILLING_WEBHOOK_SECRET: plain };
+      return worker.fetch(new Request("https://clearintake.example/api/v1/" + path, {
+        method: "POST", body, headers,
+      }), bindings, createExecutionContext());
+    };
+    expect((await lookup({})).status).toBe(401);
+    expect((await lookup(sign(body), "entitlements")).status).toBe(400);
+    expect(await (await lookup(sign(body))).json()).toEqual({ active: false });
+    await send("order.paid", { ...product, id: "receipt", subscription_id: "sub", custom_field_data: metadata });
+    await env.POLAR_ENTITLEMENTS.delete("subscription:sub");
+    const result = await lookup(sign(body));
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toEqual({ active: true, assigned: true, expires: null });
+    expect(await plan()).toBe("pro_polar");
+    await send("order.refunded", { ...product, id: "receipt" });
+    expect(await (await lookup(sign(body))).json()).toEqual({ active: false });
+    expect(await plan()).toBe("free");
+  });
+
+  it("applies purchased AI headroom, then restores Free without allowing public resets", async () => {
+    const stub = env.INTAKE_PORTAL_DO.getByName(workspace);
+    await stub.setMonthlyTokenCap({ workspaceId: workspace, monthlyTokenCap: 150000, simulatedTokensUsed: 160000 });
+    const budget = async () => {
+      const res = await worker.fetch(new Request(`https://clearintake.example/api/v1/workspace/${workspace}/token-cap`, {
+        method: "POST", body: JSON.stringify({ monthlyTokenCap: 9999999, simulatedTokensUsed: 0 }),
+      }), env, createExecutionContext());
+      return (await res.json<{ tokenBudget: object }>()).tokenBudget;
+    };
+    expect(await budget()).toMatchObject({ exhausted: true, monthlyTokenCap: 150000 });
+    await send("subscription.active", { ...subscription, metadata });
+    expect(await budget()).toMatchObject({ exhausted: false, monthlyTokenCap: 1500000, totalTokens: 160000 });
+    await send("subscription.revoked", subscription);
+    expect(await budget()).toMatchObject({ exhausted: true, monthlyTokenCap: 150000 });
+  });
+
+  it("remembers a cancellation delivered before activation and ignores delayed updates", async () => {
+    const end = "2099-02-01T00:00:00Z";
+    await send("subscription.canceled", { ...subscription, cancel_at_period_end: true, ends_at: end, modified_at: "2026-02-01" });
+    expect(await plan()).toBe("free");
+    await send("subscription.active", { ...subscription, metadata, modified_at: "2026-01-01" });
+    await send("subscription.updated", { ...subscription, modified_at: "2026-01-02" });
+    expect(await plan()).toBe("pro_polar");
+    expect(await env.POLAR_LEDGER.getByName("clearintake").lookup("subscription:sub")).toMatchObject({ expires: Date.parse(end) });
+  });
+
+  it("links a refund that arrived before its order to the subscription", async () => {
+    await send("order.refunded", { ...product, id: "receipt" });
+    await send("order.paid", { ...product, id: "receipt", subscription_id: "sub", metadata });
+    await send("subscription.active", { ...subscription, metadata });
+    expect(await plan()).toBe("free");
+  });
+
+  it("assigns a delayed order without clearing a newer cancellation or losing its refund alias", async () => {
+    await send("subscription.active", { ...subscription, modified_at: "2026-01-02" });
+    await send("subscription.canceled", { ...subscription, cancel_at_period_end: true,
+      modified_at: "2026-01-03", ends_at: "2099-03-01" });
+    await send("order.paid", { ...product, metadata, subscription_id: "sub", id: "late", modified_at: "2026-01-01" });
+    expect(await plan()).toBe("pro_polar");
+    expect(await env.POLAR_LEDGER.getByName("clearintake").lookup("order:late")).toMatchObject({ expires: Date.parse("2099-03-01") });
+    await send("order.refunded", { ...product, id: "late" });
+    expect(await plan()).toBe("free");
+  });
+
+  it("revokes the original workspace and customer when the refund first supplies a subscription", async () => {
+    await send("order.paid", { ...product, metadata, id: "early", customer_id: "buyer" });
+    expect(await plan()).toBe("pro_polar");
+    await send("order.refunded", { ...product, id: "early", subscription_id: "sub" });
+    expect(await plan()).toBe("free");
+    const ledger = env.POLAR_LEDGER.getByName("clearintake");
+    expect(await ledger.lookup("order:early")).toBeNull();
+    expect(await ledger.activate("buyer", workspace, null)).toBeNull();
+  });
+
+  it("does not let a delayed older purchase replace the current workspace subscription", async () => {
+    await send("subscription.active", { ...subscription, metadata, modified_at: "2026-03-02" });
+    await send("order.paid", { ...product, metadata, id: "older", modified_at: "2026-03-01" });
+    await send("order.refunded", { ...product, id: "older" });
+    expect(await plan()).toBe("pro_polar");
+  });
 });

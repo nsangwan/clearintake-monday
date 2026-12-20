@@ -286,6 +286,14 @@ it("omits malformed probes and reports one anonymous friction event per failed G
   try {
     for (const [name, args] of [
       ["verify_business_identifiers", { type: "GSTIN", identifier: "test" }],
+      ["verify_business_identifiers", { identifiers: ["27AABCU9603R1ZN", {}] }],
+      ["verify_business_identifiers", { identifier: "27AABCU9603R1ZN", type: "WRONG" }],
+      ["verify_business_identifiers", { identifier: "27AABCU9603R1ZN", identifiers: 7 }],
+      ["verify_statement_month_coverage", { statements: ["2026-01", 5], requiredMonthsCount: 1 }],
+      ["verify_statement_month_coverage", { statements: ["2026-01", "2026-02"], requiredMonthsCount: "NaN" }],
+      ["verify_statement_month_coverage", { statements: ["2026-01"], requiredMonths: ["2026-01", "2026-13"] }],
+      ["verify_statement_month_coverage", { statements: ["2026-01", "2026-03"], requiredMonths: ["2026-01", "2026-03"] }],
+      ["verify_statement_month_coverage", { statements: [{ startDate: "2026-02-30" }], requiredMonthsCount: 1 }],
       ["verify_business_identifiers", { identifiers: [" ", {}, "\u200b"] }],
       ["verify_statement_month_coverage", { requiredMonthsCount: 2, statements: [] }],
       ["verify_statement_month_coverage", { requiredMonthsCount: 2, statements: ["junk"] }],
@@ -309,4 +317,36 @@ it("omits malformed probes and reports one anonymous friction event per failed G
   } finally {
     spy.mockRestore();
   }
+});
+
+it("offers the same free limits and upgrade paths on discovery and both tool results", async () => {
+  const fetchRpc = async (method: string) => (await exports.default.fetch("https://clearintake.example/mcp", {
+    method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method }),
+  })).json();
+  for (const response of [
+    await fetchRpc("initialize"), await fetchRpc("tools/list"),
+    await callMcpTool("verify_business_identifiers", { identifier: "27AABCU9603R1ZN" }),
+    await callMcpTool("verify_statement_month_coverage", { statements: ["2026-04"], requiredMonthsCount: 1 }),
+  ]) {
+    expect(response).toMatchObject({ result: { _meta: { upgrade: {
+      pricingUrl: "https://clearintake.pistacks.com/pricing",
+      free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited" },
+      pro: { price: "$49/mo", checkoutUrl: LIVE_POLAR_CHECKOUT_URL },
+      wiseB2b: { invoiceUrl: "https://clearintake.pistacks.com/?wise=1" },
+    } } } });
+  }
+});
+
+it("offers a repair for missing tool names", async () => {
+  expect(await callMcpTool("", {})).toMatchObject({
+    error: { code: -32602, data: { repairHint: { recommendedAction: expect.any(String) } } },
+  });
+});
+
+it.each(["pro", "firm-pro", "polar"])("redirects checkout/%s only to Polar", async tier => {
+  const result = await exports.default.fetch("https://clearintake.example/checkout/" + tier + "?next=https://invalid.example", {
+    redirect: "manual",
+  });
+  expect(result.status).toBe(307);
+  expect(result.headers.get("location")).toBe(LIVE_POLAR_CHECKOUT_URL);
 });
