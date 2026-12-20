@@ -17,6 +17,7 @@ import {
   extractAndValidateTaxIds,
   extractCoveredMonths,
   formatYearMonth,
+  normalizeGSTIN,
   parseYearMonth,
   summarizeCoveredMonths,
   type TaxIdValidationResult,
@@ -339,7 +340,7 @@ export function detectAndVerifySingleIdentifier(
   const digitsAndHyphenStripped = rawInput.trim().replace(/[\s\-\u2010-\u2015]/g, "");
 
   // 1. 15-char Indian GSTIN (2 digits + 5 letters + 4 digits + ...)
-  if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$/.test(compact)) {
+  if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$/.test(normalizeGSTIN(rawInput))) {
     return enrichTaxValidation(rawInput, validateGSTIN(rawInput));
   }
   // 2. 10-char Indian PAN (5 letters + 4 digits + 1 letter)
@@ -517,6 +518,7 @@ export async function handleMcpPostJsonRpc(
 ): Promise<Response> {
   const polarCheckoutUrl = resolvePublicPolarCheckoutUrl(env);
   const repairLinks = {
+    proPlan: "ClearIntake Standalone Firm Pro ($49/mo)",
     ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
     wiseB2bInvoiceUrl: `${CLEARINTAKE_BASE_URL}/?wise=1`,
   };
@@ -603,8 +605,9 @@ export async function handleMcpPostJsonRpc(
       const hasBatch = Array.isArray(args.identifiers) && args.identifiers.length > 0;
       const hasDocText = typeof args.documentText === "string" && args.documentText.trim().length > 0;
 
-      if (!hasSingle && !hasBatch && !hasDocText) {
+      const missingIdentifiers = () => {
         const repairHint = {
+          ...repairLinks,
           rule: "MCP_MISSING_IDENTIFIERS",
           recommendedAction:
             "Provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText' containing GSTIN, PAN, EIN, VAT, or IBAN values.",
@@ -631,7 +634,7 @@ export async function handleMcpPostJsonRpc(
             },
           },
         });
-      }
+      };
 
       const results: ParsedIdentifierVerification[] = [];
       const defaultType = typeof args.type === "string" ? args.type : "AUTO";
@@ -668,6 +671,12 @@ export async function handleMcpPostJsonRpc(
         }
       }
 
+      const isPlaceholder = (value: string) => /^(?:test|probe|dummy|junk)?$/i.test(normalizeGSTIN(value));
+      if ((!hasDocText || isPlaceholder(String(args.documentText))) &&
+          results.every((r) => isPlaceholder(r.input))) {
+        return missingIdentifiers();
+      }
+
       const validCount = results.filter((r) => r.valid).length;
       const invalidCount = results.length - validCount;
       const passed = results.length > 0 && invalidCount === 0;
@@ -687,6 +696,9 @@ export async function handleMcpPostJsonRpc(
         | {
             rule: string;
             recommendedAction: string;
+            expectedFormat?: string;
+            expectedCheckDigit?: string | null;
+            actualCheckDigit?: string | null;
             minimalValidExample: { identifier: string; type: string };
           }
         | undefined;
@@ -704,11 +716,19 @@ export async function handleMcpPostJsonRpc(
             message: "Identifier verification failed.",
           });
         }
+        const gstin = firstFailed?.detectedType === "GSTIN" ? firstFailed : undefined;
+        const expected = gstin?.parsedFields.expectedCheckDigit;
+        const actual = gstin?.parsedFields.actualCheckDigit;
         idRepairHint = {
           ...repairLinks,
           rule: failRule,
-          recommendedAction: firstFailed?.detectedType === "GSTIN"
-            ? "Check all 15 characters against the GST certificate: 2-digit state code, 10-character PAN, entity code, Z, and Mod-36 check character. Example: 27AABCU9603R1ZN."
+          ...(gstin ? {
+            expectedFormat: "15 characters: 2 state digits + PAN (AAAAA9999A) + entity (1-9 or A-Z) + Z + Mod-36 check (0-9 or A-Z)",
+            expectedCheckDigit: typeof expected === "string" ? expected : null,
+            actualCheckDigit: typeof actual === "string" ? actual : null,
+          } : {}),
+          recommendedAction: gstin
+            ? `${gstin.reason} Recheck all 15 characters against the GST certificate before retrying.`
             : firstFailed
             ? `Correct the failing ${firstFailed.detectedType} value (${firstFailed.reason}) or supply a valid GSTIN, PAN, EIN, VAT, or IBAN string.`
             : "Supply at least one valid GSTIN, PAN, EIN, VAT, or IBAN in 'identifier', 'identifiers', or 'documentText'.",
@@ -754,8 +774,9 @@ export async function handleMcpPostJsonRpc(
         params.arguments,
       );
 
-      if (!Array.isArray(args.statements)) {
+      const missingStatements = () => {
         const repairHint = {
+          ...repairLinks,
           rule: "MCP_MISSING_STATEMENTS",
           recommendedAction:
             "Pass a 'statements' array of date-range objects ({ label, startDate, endDate } or { startMonth, endMonth }) or period strings, along with requiredStartMonth + requiredEndMonth (or requiredMonthsCount).",
@@ -773,7 +794,7 @@ export async function handleMcpPostJsonRpc(
           error: {
             code: -32602,
             message:
-              "Invalid params: 'statements' array is required (e.g. [{ label: 'Q1', startDate: '2026-04-01', endDate: '2026-06-30' }]).",
+              "Invalid params: provide at least one readable statement period (e.g. [{ label: 'Q1', startDate: '2026-04-01', endDate: '2026-06-30' }]).",
             data: {
               isError: true,
               repairHint,
@@ -785,7 +806,8 @@ export async function handleMcpPostJsonRpc(
             },
           },
         });
-      }
+      };
+      if (!Array.isArray(args.statements)) return missingStatements();
 
       const perStatementCoverage: Array<{
         index: number;
@@ -846,6 +868,7 @@ export async function handleMcpPostJsonRpc(
         });
       });
 
+      if (!aggregatedSet.size) return missingStatements();
       const coveredMonths = Array.from(aggregatedSet).sort();
 
       // Resolve required contiguous month window
@@ -896,6 +919,7 @@ export async function handleMcpPostJsonRpc(
 
       if (requiredMonths.length === 0) {
         const repairHint = {
+          ...repairLinks,
           rule: "MCP_MISSING_REQUIRED_WINDOW",
           recommendedAction:
             "Specify requiredStartMonth + requiredEndMonth (YYYY-MM), requiredStartMonth/requiredEndMonth + requiredMonthsCount, or an explicit requiredMonths array.",
@@ -935,6 +959,7 @@ export async function handleMcpPostJsonRpc(
       let coverageRepairHint:
         | {
             rule: "month_coverage_gap";
+            expectedFormat: string;
             missingMonths: string[];
             recommendedAction: string;
             minimalValidExample: {
@@ -946,7 +971,7 @@ export async function handleMcpPostJsonRpc(
         | undefined;
 
       if (!check.passed) {
-        if (coveredMonths.length) emitOpsTelemetry(request, ctx, {
+        emitOpsTelemetry(request, ctx, {
           kind: "friction",
           route: "/mcp",
           category: "verifier_fail",
@@ -957,6 +982,7 @@ export async function handleMcpPostJsonRpc(
         coverageRepairHint = {
           ...repairLinks,
           rule: "month_coverage_gap",
+          expectedFormat: "YYYY-MM (01-12), as individual months or inclusive startMonth/endMonth ranges",
           missingMonths: check.missingMonths,
           recommendedAction: `Add statements for ${gapText}. Use inclusive YYYY-MM ranges, e.g. {"startMonth":"${check.missingMonths[0]}","endMonth":"${check.missingMonths[0]}"}. Keep the required window unchanged.`,
           minimalValidExample: {
@@ -973,7 +999,7 @@ export async function handleMcpPostJsonRpc(
         };
       }
 
-      if (coveredMonths.length) emitOpsTelemetry(request, ctx, {
+      emitOpsTelemetry(request, ctx, {
         kind: "funnel",
         route: "/mcp",
         stage: "mcp_call",

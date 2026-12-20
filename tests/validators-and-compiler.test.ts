@@ -116,6 +116,13 @@ describe("Deterministic Tax ID & IBAN Checksum Validators", () => {
     expect(validatePAN("AABCA0000K").valid).toBe(false);
   });
 
+  it("normalizes GSTIN separators without accepting punctuation or changing the check character", () => {
+    const prefix = " \t27-aab\u200bcu 96\u200c03r\u200d1\u2060z";
+    expect(validateGSTIN(prefix + "n\n")).toMatchObject({ valid: true, normalized: "27AABCU9603R1ZN" });
+    expect(validateGSTIN(prefix + "m").reason).toContain("checksum mismatch");
+    expect(validateGSTIN("27.AABCU9603R1ZN").valid).toBe(false);
+  });
+
   it("verifies Indian GSTIN 15-character structure and official Mod-36 checksum", () => {
     const prefix14 = "27AABCA4829K1Z";
     const checkChar = computeGstinCheckChar(prefix14);

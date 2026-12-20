@@ -119,11 +119,17 @@ export function computeGstinCheckChar(first14: string): string {
   return GSTIN_CHARSET[checkIndex]!;
 }
 
+export function normalizeGSTIN(raw: string): string {
+  const compact = raw.replace(/[\s\-\u00ad\u200b-\u200d\u2010-\u2015\u2060]/g, "");
+  // Only fold ASCII letters so Unicode lookalikes cannot become valid ID characters.
+  return /[^\x00-\x7f]/.test(compact) ? compact : compact.toUpperCase();
+}
+
 /**
  * Indian GSTIN (15 characters) with official Mod-36 weighted checksum verification.
  */
 export function validateGSTIN(raw: string): TaxIdValidationResult {
-  const normalized = raw.trim().toUpperCase().replace(/[\s\-\u2010-\u2015]/g, "");
+  const normalized = normalizeGSTIN(raw);
   if (normalized.length !== 15 || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) {
     return {
       valid: false,
@@ -407,13 +413,14 @@ export function extractAndValidateTaxIds(
 
   // 1. GSTIN (15 chars: 2 digits + 5 letters + 4 digits + 1 letter + 1 alnum + Z + 1 alnum, including bad check digits)
   if (allowed.has("GSTIN")) {
+    const gstinText = text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "");
     const labeledGstinRegex =
       /\bGSTIN\s*[:#-]?\s*([0-9]{2}[\s\-\u2010-\u2015]?[A-Z]{5}[\s\-\u2010-\u2015]?[0-9]{4}[\s\-\u2010-\u2015]?[A-Z][\s\-\u2010-\u2015]?[1-9A-Z][\s\-\u2010-\u2015]?Z[\s\-\u2010-\u2015]?[0-9A-Z])\b/gi;
-    for (const match of text.matchAll(labeledGstinRegex)) {
+    for (const match of gstinText.matchAll(labeledGstinRegex)) {
       recordResult(validateGSTIN(match[1]!));
     }
     const gstinRegex = /\b([0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z])\b/gi;
-    for (const match of text.matchAll(gstinRegex)) {
+    for (const match of gstinText.matchAll(gstinRegex)) {
       recordResult(validateGSTIN(match[1]!));
     }
   }

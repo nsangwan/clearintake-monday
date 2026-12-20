@@ -128,6 +128,33 @@ describe("GET /llms.txt", () => {
 });
 
 describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
+  it("auto-detects a formatted GSTIN and keeps a wrong check digit invalid in a batch", async () => {
+    const prefix = " 27-aab\u200bcu 9603r\u200d1-z";
+    const rpc = await callMcpTool("verify_business_identifiers", {
+      identifiers: [prefix + "n ", { type: "GSTIN", value: prefix + "m " }],
+    });
+    expect(rpc).toMatchObject({ result: { structuredContent: {
+      passed: false,
+      results: [
+        { valid: true, detectedType: "GSTIN", normalized: "27AABCU9603R1ZN" },
+        { valid: false, detectedType: "GSTIN", normalized: "27AABCU9603R1ZM" },
+      ],
+      repairHint: { expectedCheckDigit: "N", actualCheckDigit: "M" },
+    } } });
+  });
+
+  it("distinguishes a document without matches from a zero-width formatted GSTIN", async () => {
+    const scan = (documentText: string) => callMcpTool("verify_business_identifiers", {
+      documentText, allowedTypes: ["GSTIN"],
+    });
+    expect(await scan("Invoice without a tax ID")).toMatchObject({
+      result: { structuredContent: { passed: false, repairHint: { rule: "tax_id_checksum:NO_CANDIDATES" } } },
+    });
+    expect(await scan("GSTIN: 27-aab\u200bcu 9603r-1zn")).toMatchObject({
+      result: { structuredContent: { passed: true, validCount: 1 } },
+    });
+  });
+
   it("returns actionable repairHint with minimalValidExample and live Polar checkoutUrl on month_coverage_gap", async () => {
     const gapRpc = (await callMcpTool("verify_statement_month_coverage", {
       requiredStartMonth: "2026-04",
@@ -160,6 +187,8 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     expect(sc.passed).toBe(false);
     expect(sc.missingMonths).toEqual(["2026-07", "2026-08"]);
     expect(sc.repairHint).toMatchObject({
+      expectedFormat: expect.stringContaining("YYYY-MM"),
+      proPlan: expect.stringContaining("$49/mo"),
       recommendedAction: expect.stringContaining("YYYY-MM"),
       checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
       wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
@@ -209,7 +238,11 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     };
     expect(badIdRpc.result.structuredContent.passed).toBe(false);
     expect(badIdRpc.result.structuredContent.repairHint).toMatchObject({
-      recommendedAction: expect.stringMatching(/15 characters.*PAN.*Mod-36.*27AABCU9603R1ZN/),
+      expectedFormat: expect.stringContaining("AAAAA9999A"),
+      expectedCheckDigit: "N",
+      actualCheckDigit: "Z",
+      proPlan: expect.stringContaining("$49/mo"),
+      recommendedAction: expect.stringMatching(/checksum mismatch.*'N'.*'Z'.*15 characters.*certificate/),
       checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
       wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
     });
@@ -251,10 +284,20 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
 it("omits malformed probes and reports one anonymous friction event per failed GSTIN batch", async () => {
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 202 }));
   try {
-    await callMcpTool("verify_business_identifiers", { type: "GSTIN", identifier: "test" });
-    await callMcpTool("verify_statement_month_coverage", {
-      requiredStartMonth: "2026-01", requiredEndMonth: "2026-03", statements: ["junk"],
-    });
+    for (const [name, args] of [
+      ["verify_business_identifiers", { type: "GSTIN", identifier: "test" }],
+      ["verify_business_identifiers", { identifiers: [" ", {}, "\u200b"] }],
+      ["verify_statement_month_coverage", { requiredMonthsCount: 2, statements: [] }],
+      ["verify_statement_month_coverage", { requiredMonthsCount: 2, statements: ["junk"] }],
+    ] as const) {
+      expect(await callMcpTool(name, args)).toMatchObject({
+        error: { code: -32602, data: { repairHint: {
+          minimalValidExample: expect.any(Object),
+          checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
+          wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
+        } } },
+      });
+    }
     expect(spy).not.toHaveBeenCalled();
     await callMcpTool("verify_business_identifiers", {
       type: "GSTIN", identifiers: ["27AABCU9603R1ZZ", "27AABCU9603R1ZZ"],
