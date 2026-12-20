@@ -7,7 +7,9 @@ import {
   resolveCheckoutConfig,
   resolvePublicPolarCheckoutUrl,
 } from "./conversion";
-import { parsePortalTokenRouting, verifyBillingWebhook } from "./crypto";
+export { PolarLedger } from "./polarWebhook";
+import { receivePolar } from "./polarWebhook";
+import { parsePortalTokenRouting, verifyBillingWebhook, verifyStandardWebhook } from "./crypto";
 import { DEFAULT_POLAR_PRO_CHECKOUT_URL, POLAR_PRODUCT_ID, validatePolarLicense } from "./polar";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
 import {
@@ -52,8 +54,8 @@ class PayloadTooLargeError extends Error {
   }
 }
 
-async function readBoundedBodyText(request: Request, maxBytes = MAX_BODY_BYTES): Promise<string> {
-  if (!request.body) return "";
+async function readBoundedBytes(request: Request, maxBytes: number) {
+  if (!request.body) return new Uint8Array();
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -77,7 +79,11 @@ async function readBoundedBodyText(request: Request, maxBytes = MAX_BODY_BYTES):
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder("utf-8").decode(merged);
+  return merged;
+}
+
+async function readBoundedBodyText(request: Request, maxBytes = MAX_BODY_BYTES) {
+  return new TextDecoder().decode(await readBoundedBytes(request, maxBytes));
 }
 
 async function readBoundedJson(request: Request, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
@@ -178,6 +184,18 @@ const routes = {
       const { pathname } = url;
       const method = request.method === "HEAD" ? "GET" : request.method.toUpperCase();
 
+      if (pathname === "/api/webhooks/polar") {
+        if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+        const limit = 256 * 1024;
+        if (Number(request.headers.get("content-length")) > limit) return new Response(null, { status: 413 });
+        try {
+          return await receivePolar(env, request.headers, await readBoundedBytes(request, limit));
+        } catch (err) {
+          // Neither signed payloads nor provider/storage exceptions belong in telemetry.
+          return new Response(null, { status: err instanceof PayloadTooLargeError ? 413 : 503 });
+        }
+      }
+
       if (method === "OPTIONS") {
         return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
       }
@@ -271,7 +289,7 @@ const routes = {
       if (method === "GET" && pathname === "/monday-app-manifest.json") {
         return jsonResponse(mondayManifest, 200);
       }
-      if (method === "GET" && pathname === "/api/v1/health") {
+      if (method === "GET" && (pathname === "/api/v1/health" || pathname === "/health")) {
         return jsonResponse({
           ok: true,
           service: "clearintake-monday",
@@ -487,7 +505,12 @@ const routes = {
 
       // 7. Polar.sh / Dodo / monday.com MoR Entitlements & Billing Webhook
       if (method === "POST" && pathname === "/api/v1/entitlements") {
-        const body = await readBoundedJson(request);
+        const bytes = await readBoundedBytes(request, MAX_BODY_BYTES);
+        const secret = (env as Env & { BILLING_WEBHOOK_SECRET?: string }).BILLING_WEBHOOK_SECRET;
+        if (!secret || !await verifyStandardWebhook(secret, request.headers, bytes)) {
+          return new Response(null, { status: 401 });
+        }
+        const body = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
         const workspaceId = sanitizeWorkspaceId(body.workspaceId);
         const validTiers = new Set<PlanTier>(["free", "pro_monday_mor", "pro_polar", "pro_dodo"]);
         const planTier: PlanTier =
@@ -537,12 +560,15 @@ const routes = {
         if (validation === "unavailable") {
           return jsonResponse({ ok: false, error: "Polar validation is unavailable. Try again later." }, 503);
         }
-        if (validation !== "valid") {
+        if (validation === "invalid") {
           return jsonResponse({ ok: false, error: "This license is invalid or no longer active." }, 400);
         }
-        const entitlement = await getWorkspaceStub(env, workspaceId).updateWorkspaceEntitlement({
-          workspaceId, planTier: "pro_polar", billingProvider: "polar", billingSubscriptionId: null,
-        });
+        const entitlement = validation.customer
+          ? await env.POLAR_LEDGER.getByName("clearintake").activate(validation.customer, workspaceId)
+          : await getWorkspaceStub(env, workspaceId).updateWorkspaceEntitlement({
+              workspaceId, planTier: "pro_polar", billingProvider: "polar", billingSubscriptionId: null,
+            });
+        if (!entitlement) return jsonResponse({ ok: false, error: "License unavailable for this workspace." }, 400);
         return jsonResponse({ ok: true, entitlement });
       }
 
@@ -556,6 +582,11 @@ const routes = {
 
         const payload = JSON.parse(rawText) as Record<string, unknown>;
         const data = (payload.data ?? payload) as Record<string, unknown>;
+        // Real Polar deliveries on the historical route must share the same revocation ledger.
+        if (secrets.POLAR_WEBHOOK_SECRET && payload.data && data.id && request.headers.has("webhook-id")) {
+          return receivePolar(env, request.headers, new TextEncoder().encode(rawText))
+            .catch(() => new Response(null, { status: 503 }));
+        }
         const metadata = data.metadata as Record<string, unknown> | undefined;
         const productId = data.product_id ?? payload.product_id ?? (data.product as { id?: string })?.id;
         if (productId && productId !== POLAR_PRODUCT_ID) {

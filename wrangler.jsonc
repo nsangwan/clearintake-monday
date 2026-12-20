@@ -42,8 +42,12 @@
       "simple": { "limit": 20, "period": 60 }
     }
   ],
+  "kv_namespaces": [
+    { "binding": "POLAR_ENTITLEMENTS", "id": "e7b73671bfa74640b189d8ad09d355f5" }
+  ],
   "durable_objects": {
     "bindings": [
+      { "name": "POLAR_LEDGER", "class_name": "PolarLedger" },
       {
         "name": "INTAKE_PORTAL_DO",
         "class_name": "IntakePortalDO"
@@ -56,7 +60,8 @@
       "new_sqlite_classes": [
         "IntakePortalDO"
       ]
-    }
+    },
+    { "tag": "v2", "new_sqlite_classes": ["PolarLedger"] }
   ],
   "vars": {
     "APP_NAME": "ClearIntake",

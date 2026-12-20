@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { createExecutionContext, runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -403,16 +404,22 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
   });
 
   it("updates Polar.sh, Dodo Payments, and monday MoR workspace entitlements via API and billing webhook", async () => {
-    const entRes = await exports.default.fetch("https://clearintake.example/api/v1/entitlements", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        workspaceId: "ws-polar-pro",
-        planTier: "pro_polar",
-        billingProvider: "polar",
-        billingSubscriptionId: "sub_polar_88219",
-      }),
+    const adminUrl = "https://clearintake.example/api/v1/entitlements";
+    const adminBody = JSON.stringify({
+      workspaceId: "ws-polar-pro",
+      planTier: "pro_polar",
+      billingProvider: "polar",
+      billingSubscriptionId: "sub_polar_88219",
     });
+    expect((await exports.default.fetch(adminUrl, { method: "POST", body: adminBody })).status).toBe(401);
+    const stamp = String(Math.floor(Date.now() / 1000));
+    const mac = createHmac("sha256", "test-direct").update(`admin.${stamp}.${adminBody}`).digest("base64");
+    const bindings = { ...env, BILLING_WEBHOOK_SECRET: "test-direct" };
+    const entRes = await worker.fetch(new Request(adminUrl, {
+      method: "POST",
+      headers: { "webhook-id": "admin", "webhook-timestamp": stamp, "webhook-signature": "v1," + mac },
+      body: adminBody,
+    }), bindings, createExecutionContext());
     expect(entRes.status).toBe(200);
     const entJson = (await entRes.json()) as {
       entitlement: { planTier: string; monthlyTokenCap: number };
@@ -427,7 +434,6 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
       subscriptionId: "sub_dodo_99102",
     });
     const encoder = new TextEncoder();
-    const bindings = { ...env, BILLING_WEBHOOK_SECRET: "test-direct" };
     const key = await crypto.subtle.importKey("raw", encoder.encode(bindings.BILLING_WEBHOOK_SECRET),
       { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));

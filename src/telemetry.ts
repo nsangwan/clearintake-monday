@@ -222,7 +222,7 @@ export function emitOpsTelemetry(
     message: event.message,
     stack: event.stack,
     context: event.context,
-    referrer: event.referrer ?? (request.headers.get("referer") || undefined),
+    referrer: route === "/mcp" ? undefined : event.referrer ?? (request.headers.get("referer") || undefined),
     isBot: typeof event.isBot === "boolean" ? event.isBot : isCrawler,
   };
 

@@ -242,7 +242,20 @@ export class IntakePortalDO extends DurableObject<Env> {
       )
       .toArray();
     if (existing.length > 0) {
-      return existing[0]!;
+      const meta = existing[0]!;
+      const expiry = this.ctx.storage.kv.get<number>("polarExpiry");
+      if (meta.billing_provider === "polar" && expiry && expiry <= Date.now()) {
+        meta.plan_tier = "free";
+        meta.billing_provider = "none";
+        meta.billing_subscription_id = null;
+        meta.monthly_token_cap = Number(this.env.DEFAULT_MONTHLY_AI_TOKEN_CAP);
+        this.ctx.storage.sql.exec(
+          "UPDATE workspace_meta SET plan_tier='free', billing_provider='none', billing_subscription_id=NULL, monthly_token_cap=? WHERE workspace_id=?",
+          meta.monthly_token_cap, workspaceId,
+        );
+        this.ctx.storage.kv.delete("polarExpiry");
+      }
+      return meta;
     }
 
     const now = new Date().toISOString();
@@ -1316,6 +1329,20 @@ export class IntakePortalDO extends DurableObject<Env> {
     };
   }
 
+  async syncPolar(workspaceId: string, key: string, active: boolean, expires: number | null, customer?: string) {
+    const meta = this.ensureWorkspaceInitialized(workspaceId);
+    if (!active && (meta.billing_provider !== "polar" ||
+        (meta.billing_subscription_id !== key && meta.billing_subscription_id !== "customer:" + customer))) {
+      return this.toEntitlementState(meta);
+    }
+    const result = await this.updateWorkspaceEntitlement({
+      workspaceId, planTier: active ? "pro_polar" : "free",
+      billingProvider: active ? "polar" : "none", billingSubscriptionId: active ? key : null,
+    });
+    if (active && expires) this.ctx.storage.kv.put("polarExpiry", expires);
+    return result;
+  }
+
   async updateWorkspaceEntitlement(params: {
     workspaceId: string;
     planTier: PlanTier;
@@ -1327,6 +1354,7 @@ export class IntakePortalDO extends DurableObject<Env> {
   }): Promise<WorkspaceEntitlementState> {
     const meta = this.ensureWorkspaceInitialized(params.workspaceId);
     const defaultFreeCap = Number.parseInt(this.env.DEFAULT_MONTHLY_AI_TOKEN_CAP || "150000", 10) || 150000;
+    this.ctx.storage.kv.delete("polarExpiry");
     const defaultProCap = Number.parseInt(this.env.PRO_MONTHLY_AI_TOKEN_CAP || "1500000", 10) || 1500000;
     const nextCap =
       params.monthlyTokenCap !== undefined

@@ -1,6 +1,6 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "../src/polar";
 
@@ -159,7 +159,11 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     const sc = gapRpc.result.structuredContent;
     expect(sc.passed).toBe(false);
     expect(sc.missingMonths).toEqual(["2026-07", "2026-08"]);
-    expect(sc.repairHint).toBeDefined();
+    expect(sc.repairHint).toMatchObject({
+      recommendedAction: expect.stringContaining("YYYY-MM"),
+      checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
+      wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
+    });
     expect(sc.repairHint?.rule).toBe("month_coverage_gap");
     expect(sc.repairHint?.missingMonths).toEqual(["2026-07", "2026-08"]);
     expect(sc.repairHint?.recommendedAction).toContain("2026-07");
@@ -204,6 +208,11 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
       };
     };
     expect(badIdRpc.result.structuredContent.passed).toBe(false);
+    expect(badIdRpc.result.structuredContent.repairHint).toMatchObject({
+      recommendedAction: expect.stringMatching(/15 characters.*PAN.*Mod-36.*27AABCU9603R1ZN/),
+      checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
+      wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
+    });
     expect(badIdRpc.result.structuredContent.repairHint?.rule).toBe("tax_id_checksum:GSTIN");
     expect(badIdRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
 
@@ -237,4 +246,24 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     expect(missingStatementsRpc.error.data.repairHint.rule).toBe("MCP_MISSING_STATEMENTS");
     expect(missingStatementsRpc.error.data.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
   });
+});
+
+it("omits malformed probes and reports one anonymous friction event per failed GSTIN batch", async () => {
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 202 }));
+  try {
+    await callMcpTool("verify_business_identifiers", { type: "GSTIN", identifier: "test" });
+    await callMcpTool("verify_statement_month_coverage", {
+      requiredStartMonth: "2026-01", requiredEndMonth: "2026-03", statements: ["junk"],
+    });
+    expect(spy).not.toHaveBeenCalled();
+    await callMcpTool("verify_business_identifiers", {
+      type: "GSTIN", identifiers: ["27AABCU9603R1ZZ", "27AABCU9603R1ZZ"],
+    });
+    const events = spy.mock.calls.filter(([url]) => String(url).includes("ops.pistacks.com"))
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    expect(events.filter(e => e.kind === "friction")).toHaveLength(1);
+    expect(JSON.stringify(spy.mock.calls)).not.toContain("27AABCU9603R1ZZ");
+  } finally {
+    spy.mockRestore();
+  }
 });

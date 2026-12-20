@@ -166,20 +166,31 @@ export async function verifyBillingWebhook(secret: string, headers: Headers, bod
   const direct = headers.get("x-webhook-signature") || signature;
   if (await verifyHmacSha256Hex(secret, body, direct)) return true;
 
+  return verifyStandardWebhook(secret, headers, new TextEncoder().encode(body));
+}
+
+export async function verifyStandardWebhook(secret: string, headers: Headers, body: Uint8Array) {
+  if (!secret.trim()) return false;
+  const signature = headers.get("webhook-signature") || "";
   const id = headers.get("webhook-id");
   const timestamp = headers.get("webhook-timestamp");
-  if (!id || !timestamp || !/^\d+$/.test(timestamp) ||
-      Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  if (!id || !/^[A-Za-z0-9_-]{1,200}$/.test(id) || !timestamp || !/^\d+$/.test(timestamp) ||
+      Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300) return false;
 
   const encoder = new TextEncoder();
-  const message = encoder.encode(`${id}.${timestamp}.${body}`);
+  const prefix = encoder.encode(`${id}.${timestamp}.`);
+  const message = new Uint8Array(prefix.length + body.length);
+  message.set(prefix);
+  message.set(body, prefix.length);
   const keys = [encoder.encode(secret)];
   if (secret.startsWith("whsec_")) {
     const decoded = decodeBase64(secret.slice(6));
-    if (decoded?.length) keys.push(decoded);
+    if (!decoded?.length) return false;
+    keys.push(decoded);
   }
   const signatures = signature.split(/\s+/)
-    .filter((part) => part.startsWith("v1,"))
+    .filter((part) => /^v1,[A-Za-z0-9+/]{43}=$/.test(part))
+    .slice(0, 8)
     .map((part) => decodeBase64(part.slice(3)));
   for (const bytes of keys) {
     const key = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);

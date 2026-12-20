@@ -516,6 +516,10 @@ export async function handleMcpPostJsonRpc(
   env?: ConversionBindings,
 ): Promise<Response> {
   const polarCheckoutUrl = resolvePublicPolarCheckoutUrl(env);
+  const repairLinks = {
+    ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
+    wiseB2bInvoiceUrl: `${CLEARINTAKE_BASE_URL}/?wise=1`,
+  };
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -595,14 +599,6 @@ export async function handleMcpPostJsonRpc(
     if (toolName === "verify_business_identifiers") {
       const args = canonicalizeMcpToolArguments("verify_business_identifiers", params.arguments);
 
-      emitOpsTelemetry(request, ctx, {
-        kind: "funnel",
-        route: "/mcp",
-        stage: "mcp_call",
-        context: "tool:verify_business_identifiers",
-        isBot: false,
-      });
-
       const hasSingle = typeof args.identifier === "string" && args.identifier.trim().length > 0;
       const hasBatch = Array.isArray(args.identifiers) && args.identifiers.length > 0;
       const hasDocText = typeof args.documentText === "string" && args.documentText.trim().length > 0;
@@ -676,6 +672,17 @@ export async function handleMcpPostJsonRpc(
       const invalidCount = results.length - validCount;
       const passed = results.length > 0 && invalidCount === 0;
 
+      const firstFailed = results.find((r) => !r.valid);
+      const obviousProbe = !results.length || firstFailed?.detectedType === "UNKNOWN" ||
+        (firstFailed?.detectedType === "GSTIN" && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(firstFailed.normalized));
+      if (!obviousProbe) emitOpsTelemetry(request, ctx, {
+        kind: "funnel",
+        route: "/mcp",
+        stage: "mcp_call",
+        context: "tool:verify_business_identifiers",
+        isBot: false,
+      });
+
       let idRepairHint:
         | {
             rule: string;
@@ -685,20 +692,24 @@ export async function handleMcpPostJsonRpc(
         | undefined;
 
       if (!passed) {
-        const firstFailed = results.find((r) => !r.valid);
         const failRule = firstFailed
           ? `tax_id_checksum:${firstFailed.detectedType}`
           : "tax_id_checksum:NO_CANDIDATES";
-        emitOpsTelemetry(request, ctx, {
-          kind: "friction",
-          route: "/mcp",
-          category: "verifier_fail",
-          rule: failRule,
-          message: firstFailed?.reason ?? "No valid business identifiers detected in documentText.",
-        });
+        if (!obviousProbe) {
+          emitOpsTelemetry(request, ctx, {
+            kind: "friction",
+            route: "/mcp",
+            category: "verifier_fail",
+            rule: failRule,
+            message: "Identifier verification failed.",
+          });
+        }
         idRepairHint = {
+          ...repairLinks,
           rule: failRule,
-          recommendedAction: firstFailed
+          recommendedAction: firstFailed?.detectedType === "GSTIN"
+            ? "Check all 15 characters against the GST certificate: 2-digit state code, 10-character PAN, entity code, Z, and Mod-36 check character. Example: 27AABCU9603R1ZN."
+            : firstFailed
             ? `Correct the failing ${firstFailed.detectedType} value (${firstFailed.reason}) or supply a valid GSTIN, PAN, EIN, VAT, or IBAN string.`
             : "Supply at least one valid GSTIN, PAN, EIN, VAT, or IBAN in 'identifier', 'identifiers', or 'documentText'.",
           minimalValidExample: {
@@ -742,14 +753,6 @@ export async function handleMcpPostJsonRpc(
         "verify_statement_month_coverage",
         params.arguments,
       );
-
-      emitOpsTelemetry(request, ctx, {
-        kind: "funnel",
-        route: "/mcp",
-        stage: "mcp_call",
-        context: "tool:verify_statement_month_coverage",
-        isBot: false,
-      });
 
       if (!Array.isArray(args.statements)) {
         const repairHint = {
@@ -943,18 +946,19 @@ export async function handleMcpPostJsonRpc(
         | undefined;
 
       if (!check.passed) {
-        emitOpsTelemetry(request, ctx, {
+        if (coveredMonths.length) emitOpsTelemetry(request, ctx, {
           kind: "friction",
           route: "/mcp",
           category: "verifier_fail",
           rule: "month_coverage_gap",
-          message: check.finding.summary,
+          message: "Required statement months missing.",
         });
         const gapText = check.missingSummary ?? check.missingMonths.join(", ");
         coverageRepairHint = {
+          ...repairLinks,
           rule: "month_coverage_gap",
           missingMonths: check.missingMonths,
-          recommendedAction: `Add statement entries covering ${gapText} (e.g. { label, startMonth: '${check.missingMonths[0]!}', endMonth: '${check.missingMonths[check.missingMonths.length - 1]!}' }), or adjust requiredStartMonth/requiredEndMonth to the covered window.`,
+          recommendedAction: `Add statements for ${gapText}. Use inclusive YYYY-MM ranges, e.g. {"startMonth":"${check.missingMonths[0]}","endMonth":"${check.missingMonths[0]}"}. Keep the required window unchanged.`,
           minimalValidExample: {
             requiredStartMonth: requiredMonths[0]!,
             requiredEndMonth: requiredMonths[requiredMonths.length - 1]!,
@@ -968,6 +972,14 @@ export async function handleMcpPostJsonRpc(
           },
         };
       }
+
+      if (coveredMonths.length) emitOpsTelemetry(request, ctx, {
+        kind: "funnel",
+        route: "/mcp",
+        stage: "mcp_call",
+        context: "tool:verify_statement_month_coverage",
+        isBot: false,
+      });
 
       const structured = {
         passed: check.passed,
