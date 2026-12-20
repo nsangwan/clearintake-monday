@@ -1,3 +1,16 @@
+import { extractCoveredMonths } from "./validators";
+
+// Only coerce unambiguous calendar months. Leave other strings for ISO validation
+// or statement header extraction, and never infer a year from a month number.
+function canonicalMonth(value: unknown): unknown {
+  if (typeof value !== "string" && typeof value !== "number") return value;
+  const text = String(value).trim();
+  const compact = /^(20[0-9]{2})(0[1-9]|1[0-2])$/.exec(text);
+  if (compact) return compact[1] + "-" + compact[2];
+  if (/^[a-z]+\s+20[0-9]{2}$/i.test(text)) return extractCoveredMonths(text)[0] ?? value;
+  return value;
+}
+
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const WRAPPER_KEYS = ["payload", "data", "input", "intake", "request"] as const;
 
@@ -264,6 +277,7 @@ function canonicalizeIdentifierItem(item: unknown): unknown {
 }
 
 function canonicalizeStatementItem(item: unknown): unknown {
+  item = canonicalMonth(item);
   if (typeof item === "string") {
     const parsed = tryParseJsonString(item, "object");
     if (isPlainObject(parsed)) {
@@ -281,16 +295,19 @@ function canonicalizeStatementItem(item: unknown): unknown {
   if (label !== undefined) out.label = label;
 
   const startDate = pickFirstDefined(safe, ["startDate", "fromDate", "periodStart", "from"]);
-  if (startDate !== undefined) out.startDate = startDate;
+  if (startDate !== undefined) out.startDate = canonicalMonth(startDate);
 
   const endDate = pickFirstDefined(safe, ["endDate", "toDate", "periodEnd", "to"]);
-  if (endDate !== undefined) out.endDate = endDate;
+  if (endDate !== undefined) out.endDate = canonicalMonth(endDate);
 
   const startMonth = pickFirstDefined(safe, ["startMonth", "fromMonth"]);
-  if (startMonth !== undefined) out.startMonth = startMonth;
+  if (startMonth === undefined && startDate === undefined && safe.month !== undefined) {
+    out.startMonth = canonicalMonth(safe.month);
+  }
+  if (startMonth !== undefined) out.startMonth = canonicalMonth(startMonth);
 
   const endMonth = pickFirstDefined(safe, ["endMonth", "toMonth"]);
-  if (endMonth !== undefined) out.endMonth = endMonth;
+  if (endMonth !== undefined) out.endMonth = canonicalMonth(endMonth);
 
   const text = pickFirstDefined(safe, ["text", "content", "header", "rawText", "period"]);
   if (text !== undefined) out.text = text;
@@ -405,7 +422,7 @@ export function canonicalizeMcpToolArguments(
     "windowStart",
     "fromMonth",
   ]);
-  if (requiredStartMonth !== undefined) out.requiredStartMonth = requiredStartMonth;
+  if (requiredStartMonth !== undefined) out.requiredStartMonth = canonicalMonth(requiredStartMonth);
 
   const requiredEndMonth = pickFirstDefined(unwrapped, [
     "requiredEndMonth",
@@ -414,7 +431,7 @@ export function canonicalizeMcpToolArguments(
     "windowEnd",
     "toMonth",
   ]);
-  if (requiredEndMonth !== undefined) out.requiredEndMonth = requiredEndMonth;
+  if (requiredEndMonth !== undefined) out.requiredEndMonth = canonicalMonth(requiredEndMonth);
 
   const rawCount = pickFirstDefined(unwrapped, [
     "requiredMonthsCount",
@@ -434,7 +451,7 @@ export function canonicalizeMcpToolArguments(
   const rawRequiredMonths = pickFirstDefined(unwrapped, ["requiredMonths", "expectedMonths"]);
   const requiredMonthsArr = coerceArrayField(rawRequiredMonths);
   if (requiredMonthsArr !== undefined) {
-    out.requiredMonths = requiredMonthsArr;
+    out.requiredMonths = requiredMonthsArr.map(canonicalMonth);
   } else if (rawRequiredMonths !== undefined) {
     out.requiredMonths = null;
   }

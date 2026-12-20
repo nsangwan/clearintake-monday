@@ -11,11 +11,12 @@ async function callMcpTool(
   name: string,
   args: unknown,
   extraEnv?: Record<string, unknown>,
+  captureTelemetry = false,
 ) {
   const ctx = createExecutionContext();
-  const req = new Request("https://clearintake.pistacks.com/mcp", {
+  const req = new Request("https://clearintake.example/mcp", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(captureTelemetry ? { "x-ops-telemetry-test": "1" } : {}) },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
@@ -286,6 +287,12 @@ it("omits malformed probes and reports one anonymous friction event per failed G
   try {
     for (const [name, args] of [
       ["verify_business_identifiers", { type: "GSTIN", identifier: "test" }],
+      ["verify_business_identifiers", { gstin: "27AABCU9603R1Z" }],
+      ["verify_business_identifiers", { type: "GSTIN", identifiers: ["27AABCU9603R1ZM", "dummy"] }],
+      ["verify_statement_month_coverage", { statements: ["2026-02-30"], requiredMonthsCount: 2 }],
+      ["verify_statement_month_coverage", { statements: ["2026-03 to 2026-01"], requiredMonthsCount: 3 }],
+      ["verify_statement_month_coverage", { statements: ["Statement Period: 2026-03 to 2026-01"], requiredMonthsCount: 3 }],
+      ["verify_statement_month_coverage", { statements: [{ text: "Mar 2026 to Jan 2026" }], requiredMonthsCount: 3 }],
       ["verify_business_identifiers", { identifiers: ["27AABCU9603R1ZN", {}] }],
       ["verify_business_identifiers", { identifier: "27AABCU9603R1ZN", type: "WRONG" }],
       ["verify_business_identifiers", { identifier: "27AABCU9603R1ZN", identifiers: 7 }],
@@ -298,7 +305,7 @@ it("omits malformed probes and reports one anonymous friction event per failed G
       ["verify_statement_month_coverage", { requiredMonthsCount: 2, statements: [] }],
       ["verify_statement_month_coverage", { requiredMonthsCount: 2, statements: ["junk"] }],
     ] as const) {
-      expect(await callMcpTool(name, args)).toMatchObject({
+      expect(await callMcpTool(name, args, undefined, true)).toMatchObject({
         error: { code: -32602, data: { repairHint: {
           minimalValidExample: expect.any(Object),
           checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
@@ -309,7 +316,7 @@ it("omits malformed probes and reports one anonymous friction event per failed G
     expect(spy).not.toHaveBeenCalled();
     await callMcpTool("verify_business_identifiers", {
       type: "GSTIN", identifiers: ["27AABCU9603R1ZZ", "27AABCU9603R1ZZ"],
-    });
+    }, undefined, true);
     const events = spy.mock.calls.filter(([url]) => String(url).includes("ops.pistacks.com"))
       .map(([, init]) => JSON.parse(String(init?.body)));
     expect(events.filter(e => e.kind === "friction")).toHaveLength(1);
@@ -324,7 +331,7 @@ it("offers the same free limits and upgrade paths on discovery and both tool res
     method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method }),
   })).json();
   for (const response of [
-    await fetchRpc("initialize"), await fetchRpc("tools/list"),
+    await fetchRpc("ping"), await fetchRpc("initialize"), await fetchRpc("tools/list"),
     await callMcpTool("verify_business_identifiers", { identifier: "27AABCU9603R1ZN" }),
     await callMcpTool("verify_statement_month_coverage", { statements: ["2026-04"], requiredMonthsCount: 1 }),
   ]) {
@@ -349,4 +356,59 @@ it.each(["pro", "firm-pro", "polar"])("redirects checkout/%s only to Polar", asy
   });
   expect(result.status).toBe(307);
   expect(result.headers.get("location")).toBe(LIVE_POLAR_CHECKOUT_URL);
+});
+
+it("keeps synthetic negatives offline and emits one anonymized gap for an instrumented call", async () => {
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 202 }));
+  try {
+    const gap = { requiredStartMonth: "Dec 2025", requiredMonthsCount: "3", statements: ["Feb 2026", 202512, "2025-12"] };
+    await callMcpTool("verify_business_identifiers", { gstin: "27AABCU9603R1ZM" });
+    await callMcpTool("verify_statement_month_coverage", gap);
+    expect(spy).not.toHaveBeenCalled();
+    expect(await callMcpTool("verify_statement_month_coverage", gap, undefined, true)).toMatchObject({
+      result: { structuredContent: { passed: false, missingMonths: ["2026-01"],
+        repairHint: { checkoutUrl: LIVE_POLAR_CHECKOUT_URL, wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1" } } },
+    });
+    const events = spy.mock.calls.filter(([url]) => String(url).includes("ops.pistacks.com"))
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    expect(events.filter(e => e.kind === "friction")).toMatchObject([{ rule: "month_coverage_gap" }]);
+    expect(JSON.stringify(events)).not.toContain("2026-01");
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it("normalizes wrapped fiscal-year months and labeled GSTINs without changing the checksum", async () => {
+  expect(await callMcpTool("verify_statement_month_coverage", { payload: JSON.stringify({
+    required_months: ["Feb 2026", "Dec 2025", 202601, "2026-01"],
+    statements: [{ month: "202602" }, { start_month: "Dec 2025", end_month: 202601 }],
+  }) })).toMatchObject({ result: { structuredContent: { passed: true,
+    requiredWindow: { requiredMonths: ["2025-12", "2026-01", "2026-02"] } } } });
+  expect(await callMcpTool("verify_business_identifiers", {
+    input: { identifiers: ["GSTIN: 27-aabcu9603r-1zn", "GSTIN: 27-aabcu9603r-1zm"] },
+  })).toMatchObject({ result: { structuredContent: { passed: false, validCount: 1,
+    repairHint: { expectedCheckDigit: "N", actualCheckDigit: "M" } } } });
+});
+
+it.each([
+  ["{", -32700],
+  ["{}", -32600],
+  [JSON.stringify({ jsonrpc: "2.0", id: 2, method: "unknown" }), -32601],
+  [JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call" }), -32602],
+])("includes a retry and both upgrade links on protocol error %s", async (body, code) => {
+  const response = await exports.default.fetch("https://clearintake.example/mcp", { method: "POST", body });
+  expect(await response.json()).toMatchObject({ error: { code, data: { repairHint: {
+    recommendedAction: expect.any(String), minimalValidExample: expect.any(Object),
+    checkoutUrl: LIVE_POLAR_CHECKOUT_URL, wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
+  } } } });
+});
+
+
+it("keeps explicit statement dates authoritative over a month alias", async () => {
+  expect(await callMcpTool("verify_statement_month_coverage", {
+    statements: [{ month: "202601", startDate: "2026-03-01", endDate: "2026-03-31" }],
+    requiredMonthsCount: 3,
+  })).toMatchObject({ result: { structuredContent: {
+    passed: false, coveredMonths: ["2026-03"], missingMonths: ["2026-01", "2026-02"],
+  } } });
 });

@@ -145,7 +145,7 @@ export const MCP_TOOLS_CATALOG = [
         statements: {
           type: "array",
           description:
-            "Array of statement period objects or date/header strings to aggregate, e.g. [{ label: 'Q1 Statement', startDate: '2026-04-01', endDate: '2026-06-30' }] or ['2026-04 to 2026-06', '2026-08 to 2026-09'].",
+            "Array of statement period objects or date/header strings to aggregate, e.g. [{ label: 'Q1 Statement', startDate: '2026-04-01', endDate: '2026-06-30' }] or ['2026-04 to 2026-06', '2026-07 to 2026-09'].",
           items: {
             oneOf: [
               { type: "string" },
@@ -204,7 +204,7 @@ export const MCP_TOOLS_CATALOG = [
           type: "array",
           items: { type: "string" },
           description:
-            "Optional explicit list of required calendar months in 'YYYY-MM' format (e.g. ['2026-04', '2026-05', '2026-06']). Overrides start/end/count window parameters when provided.",
+            "Optional explicit list of required calendar months in YYYY-MM, Mon YYYY or YYYYMM format, sorted and deduplicated before checking contiguity (e.g. ['2026-04', '2026-05', '2026-06']). Overrides start/end/count window parameters when provided.",
         },
       },
       required: ["statements"],
@@ -330,7 +330,10 @@ export function detectAndVerifySingleIdentifier(
   requestedType = "AUTO",
 ): ParsedIdentifierVerification {
   const upperType = requestedType.trim().toUpperCase();
-  if (upperType === "GSTIN") return enrichTaxValidation(rawInput, validateGSTIN(rawInput));
+  const unlabeled = rawInput.replace(/^\s*GSTIN(?:\s*[:#]\s*|\s+)/i, "");
+  if (upperType === "GSTIN" || (upperType === "AUTO" && unlabeled !== rawInput)) {
+    return enrichTaxValidation(rawInput, validateGSTIN(unlabeled));
+  }
   if (upperType === "PAN") return enrichTaxValidation(rawInput, validatePAN(rawInput));
   if (upperType === "EIN") return enrichTaxValidation(rawInput, validateEIN(rawInput));
   if (upperType === "VAT") return enrichTaxValidation(rawInput, validateVAT(rawInput));
@@ -530,6 +533,13 @@ export async function handleMcpPostJsonRpc(
     wiseB2b: { invoiceUrl: repairLinks.wiseB2bInvoiceUrl, intakeUrl: `${CLEARINTAKE_BASE_URL}/api/v1/lead` },
     activation: "Activate your CINT- license in your standalone workspace after checkout.",
   };
+  const protocolRepair = (rule: string, recommendedAction: string) => ({
+    isError: true,
+    repairHint: {
+      ...repairLinks, rule, recommendedAction,
+      minimalValidExample: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+    },
+  });
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -542,7 +552,7 @@ export async function handleMcpPostJsonRpc(
       {
         jsonrpc: "2.0",
         id: null,
-        error: { code: -32700, message: "Parse error: invalid JSON body." },
+        error: { code: -32700, message: "Parse error: invalid JSON body.", data: protocolRepair("MCP_PARSE", "Send one JSON object with double-quoted keys.") },
       },
       { status: 400 },
     );
@@ -556,7 +566,7 @@ export async function handleMcpPostJsonRpc(
       {
         jsonrpc: "2.0",
         id: rpcId,
-        error: { code: -32600, message: "Invalid Request: expected JSON-RPC 2.0 envelope." },
+        error: { code: -32600, message: "Invalid Request: expected JSON-RPC 2.0 envelope.", data: protocolRepair("MCP_REQUEST", "Set jsonrpc to 2.0 as a string and provide a method.") },
       },
       { status: 400 },
     );
@@ -587,7 +597,7 @@ export async function handleMcpPostJsonRpc(
   }
 
   if (method === "ping") {
-    return Response.json({ jsonrpc: "2.0", id: rpcId, result: {} });
+    return Response.json({ jsonrpc: "2.0", id: rpcId, result: { _meta: { upgrade } } });
   }
 
   if (method === "tools/list") {
@@ -620,7 +630,7 @@ export async function handleMcpPostJsonRpc(
           ...repairLinks,
           rule: "MCP_MISSING_IDENTIFIERS",
           recommendedAction:
-            "Provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText'. Use nonempty strings or {value, type} entries and types AUTO, GSTIN, PAN, EIN, VAT or IBAN. Omit AUTO from allowedTypes.",
+            "Send identifier, identifiers (strings or {value, type}), or documentText. For GSTIN use 2 state digits + PAN + entity + Z + Mod-36 check character. Remove placeholders and check every item.",
           minimalValidExample: {
             identifier: "27AABCU9603R1ZN",
             type: "GSTIN",
@@ -692,8 +702,11 @@ export async function handleMcpPostJsonRpc(
       }
 
       const isPlaceholder = (value: string) => /^(?:test|probe|dummy|junk)?$/i.test(normalizeGSTIN(value));
-      if ((!hasDocText || isPlaceholder(String(args.documentText))) &&
-          results.every((r) => isPlaceholder(r.input))) {
+      // Invalid arguments are not verification outcomes. Check every batch item
+      // before emitting telemetry, even when an earlier item failed its checksum.
+      if ((hasDocText && isPlaceholder(String(args.documentText))) ||
+          results.some(r => isPlaceholder(r.input) || r.detectedType === "UNKNOWN" ||
+            (r.detectedType === "GSTIN" && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(r.normalized)))) {
         return missingIdentifiers();
       }
 
@@ -702,9 +715,7 @@ export async function handleMcpPostJsonRpc(
       const passed = results.length > 0 && invalidCount === 0;
 
       const firstFailed = results.find((r) => !r.valid);
-      const obviousProbe = !results.length || firstFailed?.detectedType === "UNKNOWN" ||
-        (firstFailed?.detectedType === "GSTIN" && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(firstFailed.normalized));
-      if (!obviousProbe) emitOpsTelemetry(request, ctx, {
+      if (results.length) emitOpsTelemetry(request, ctx, {
         kind: "funnel",
         route: "/mcp",
         stage: "mcp_call",
@@ -727,7 +738,7 @@ export async function handleMcpPostJsonRpc(
         const failRule = firstFailed
           ? `tax_id_checksum:${firstFailed.detectedType}`
           : "tax_id_checksum:NO_CANDIDATES";
-        if (!obviousProbe) {
+        if (firstFailed) {
           emitOpsTelemetry(request, ctx, {
             kind: "friction",
             route: "/mcp",
@@ -834,6 +845,22 @@ export async function handleMcpPostJsonRpc(
         if (!/^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(date)) return false;
         return date.length === 7 || (Number.isFinite(Date.parse(date)) && new Date(date).toISOString().startsWith(date));
       };
+      const reversed = (start: string, end: string) =>
+        start.length === end.length ? start > end : start.slice(0, 7) > end.slice(0, 7);
+      const invalidPeriod = (text: string) => {
+        for (const [date] of text.matchAll(/\b\d{4}-\d{2}(?:-\d{2})?\b/g)) {
+          if (!validDate(date)) return true;
+        }
+        // The text extractor also finds individual dates. Reject reversed ranges
+        // before those endpoints can masquerade as two separate statements.
+        const ranges = /\b(\d{4}-\d{2}(?:-\d{2})?|[a-z]+\s+20\d{2})\s*(?:to|through|thru|[-–—])\s*(\d{4}-\d{2}(?:-\d{2})?|[a-z]+\s+20\d{2})\b/gi;
+        for (const [, from, to] of text.matchAll(ranges)) {
+          const start = validDate(from) ? from : normalizeToYearMonth(from!);
+          const end = validDate(to) ? to : normalizeToYearMonth(to!);
+          if (start && end && reversed(start, end)) return true;
+        }
+        return false;
+      };
       const count = args.requiredMonthsCount;
       if (!Array.isArray(args.statements) ||
           (count !== undefined && (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > 120)) ||
@@ -841,14 +868,15 @@ export async function handleMcpPostJsonRpc(
           (args.requiredMonths !== undefined && (!Array.isArray(args.requiredMonths) ||
             !args.requiredMonths.length || args.requiredMonths.some(v => !validDate(v)))) ||
           args.statements.some(entry => {
-            if (typeof entry === "string") return false;
+            if (typeof entry === "string") return invalidPeriod(entry);
             if (!entry || typeof entry !== "object" || Array.isArray(entry)) return true;
             const { startMonth, startDate, endMonth, endDate, text, label } = entry;
             const start = startMonth ?? startDate;
             const end = endMonth ?? endDate;
-            return [text, label].some(v => v !== undefined && typeof v !== "string") ||
+            return (typeof text === "string" && invalidPeriod(text)) ||
+              [text, label].some(v => v !== undefined && typeof v !== "string") ||
               [startMonth, startDate, endMonth, endDate].some(v => v !== undefined && !validDate(v)) ||
-              (end !== undefined && (!start || start.trim() > end.trim()));
+              (end !== undefined && (!start || reversed(start.trim(), end.trim())));
           })) return missingStatements();
 
       const perStatementCoverage: Array<{
@@ -916,10 +944,10 @@ export async function handleMcpPostJsonRpc(
       // Resolve required contiguous month window
       let requiredMonths: string[] = [];
       if (Array.isArray(args.requiredMonths) && args.requiredMonths.length > 0) {
-        requiredMonths = args.requiredMonths
+        requiredMonths = [...new Set(args.requiredMonths
           .filter((x): x is string => typeof x === "string")
           .map((x) => normalizeToYearMonth(x))
-          .filter((x): x is string => x !== null);
+          .filter((x): x is string => x !== null))].sort();
       } else {
         const startArg =
           typeof args.requiredStartMonth === "string"
@@ -967,7 +995,7 @@ export async function handleMcpPostJsonRpc(
           ...repairLinks,
           rule: "MCP_MISSING_REQUIRED_WINDOW",
           recommendedAction:
-            "Specify requiredStartMonth + requiredEndMonth (YYYY-MM), requiredStartMonth/requiredEndMonth + requiredMonthsCount, or an explicit requiredMonths array.",
+            "Specify requiredStartMonth + requiredEndMonth (YYYY-MM), requiredStartMonth/requiredEndMonth + requiredMonthsCount, or a contiguous requiredMonths array with no skipped months.",
           minimalValidExample: {
             requiredStartMonth: "2026-04",
             requiredEndMonth: "2026-06",
@@ -1097,7 +1125,7 @@ export async function handleMcpPostJsonRpc(
       jsonrpc: "2.0",
       id: rpcId,
       error: { code: -32602, message: "Expected a supported tool name and arguments.",
-        data: { repairHint: { rule: "MCP_TOOL_NAME", recommendedAction: "Use tools/list and pass params.name and params.arguments.",
+        data: { isError: true, repairHint: { ...repairLinks, rule: "MCP_TOOL_NAME", recommendedAction: "Use tools/list and pass params.name and params.arguments.",
           minimalValidExample: { name: "verify_business_identifiers", arguments: { identifier: "27AABCU9603R1ZN" } } } } },
     });
   }
@@ -1105,6 +1133,6 @@ export async function handleMcpPostJsonRpc(
   return Response.json({
     jsonrpc: "2.0",
     id: rpcId,
-    error: { code: -32601, message: `Method '${method}' not found.` },
+    error: { code: -32601, message: `Method '${method}' not found.`, data: protocolRepair("MCP_METHOD", "Use tools/list, then tools/call with a listed tool name.") },
   });
 }

@@ -11,7 +11,7 @@ async function callMcpTool(
   args: unknown,
   customEnv?: Record<string, unknown>,
 ) {
-  const req = new Request("https://clearintake.pistacks.com/mcp", {
+  const req = new Request("https://clearintake.example/mcp", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -253,7 +253,7 @@ describe("MCP Input Canonicalization & Conversion Hardening", () => {
     const rawJson =
       '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"verify_business_identifiers","arguments":{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"prototype":{"polluted":true},"payload":"{\\"__proto__\\":{\\"polluted2\\":true},\\"identifier\\":\\"27AABCU9603R1ZN\\"}"}}}';
 
-    const res = await exports.default.fetch("https://clearintake.pistacks.com/mcp", {
+    const res = await exports.default.fetch("https://clearintake.example/mcp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: rawJson,
