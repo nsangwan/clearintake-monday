@@ -233,10 +233,10 @@ const routes = {
               }
               // Preserve Standard deliveries to the old endpoint during secret migration.
               const polarSecret = (env as Env & { POLAR_WEBHOOK_SECRET?: string }).POLAR_WEBHOOK_SECRET;
-              if (!polarSecret) return await receivePolar({ ...env, POLAR_WEBHOOK_SECRET: secret }, request, bytes, ctx);
+              if (!polarSecret) return await receivePolar({ ...env, POLAR_WEBHOOK_SECRET: secret }, request, bytes);
             }
           }
-          return await receivePolar(env, request, bytes, ctx);
+          return await receivePolar(env, request, bytes);
         } catch (err) {
           // Neither signed payloads nor provider/storage exceptions belong in telemetry.
           return new Response(null, { status: err instanceof PayloadTooLargeError ? 413 : 503 });

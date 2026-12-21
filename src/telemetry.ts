@@ -3,6 +3,28 @@ export const CLEARINTAKE_APP_SLUG = "clearintake-monday";
 export const DEFAULT_SENTRY_DSN =
   "https://b3fd1dcd26cddf9f902c90889f5a3044@o4511750465650688.ingest.de.sentry.io/4512593907089488";
 
+// Authenticated Polar orders have no browser or user-agent attribution.
+export async function sendPolarPayment(payment: string): Promise<boolean> {
+  try {
+    const result = await fetch("https://ops.pistacks.com/v1/event", {
+      method: "POST",
+      redirect: "manual",
+      signal: AbortSignal.timeout(5000),
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": CLEARINTAKE_APP_SLUG + ":" + payment,
+      },
+      body: JSON.stringify({
+        app: CLEARINTAKE_APP_SLUG, kind: "funnel", stage: "checkout_paid",
+        route: "/api/webhooks/polar", context: "polar:pro", isBot: false,
+      }),
+    });
+    return result.ok;
+  } catch {
+    return false;
+  }
+}
+
 const CRAWLER_UA_RE =
   /bot|crawl|spider|slurp|bingpreview|headless|curl|wget|python-urllib|lighthouse|gtmetrix|facebookexternalhit/i;
 

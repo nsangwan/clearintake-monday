@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { verifyStandardWebhook } from "./crypto";
-import { emitOpsTelemetry } from "./telemetry";
+import { sendPolarPayment } from "./telemetry";
 import { POLAR_PRODUCT_ID } from "./polar";
 
 type Event = {
@@ -26,7 +26,7 @@ function id(value: unknown) {
   return typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value) ? value : undefined;
 }
 
-export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string }, request: Request, bytes: Uint8Array, ctx: ExecutionContext) {
+export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string }, request: Request, bytes: Uint8Array) {
   const { headers } = request;
   if (!await verifyStandardWebhook(env.POLAR_WEBHOOK_SECRET ?? "", headers, bytes)) {
     return new Response(null, { status: 401 });
@@ -72,7 +72,7 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
   }
 
   const workspace = data.metadata?.workspace_id ?? data.metadata?.workspaceId ?? data.custom_field_data?.workspace_id;
-  const firstPayment = await env.POLAR_LEDGER.getByName("clearintake").apply({
+  await env.POLAR_LEDGER.getByName("clearintake").apply({
     delivery: headers.get("webhook-id")!,
     purchase: sub ? `subscription:${sub}` : `order:${source}`,
     order: order ? source : undefined,
@@ -82,9 +82,6 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
     action, expires,
     time: Date.parse(data.modified_at) || Date.parse(payload.timestamp) || Number(headers.get("webhook-timestamp")) * 1000,
   });
-  if (firstPayment) {
-    emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "checkout_paid", context: "polar:pro", isBot: false });
-  }
   return Response.json({ ok: true });
 }
 
@@ -116,7 +113,6 @@ export class PolarLedger extends DurableObject<Env> {
         if (original.customer && db.get("customer:" + original.customer) === orderKey) {
           db.put("customer:" + original.customer, key);
         }
-        if (db.get("paid:" + orderKey)) db.put("paid:" + key, true);
         db.delete(orderKey);
       }
       if (alias) db.put(alias, key);
@@ -170,13 +166,40 @@ export class PolarLedger extends DurableObject<Env> {
         await this.env.POLAR_ENTITLEMENTS.put(key, snapshot);
         db.put("published:" + key, snapshot);
       }
-      db.put(delivery, true);
-      // Count the first paid order per purchase, excluding renewals and redeliveries.
-      if (event.order && state.active && !db.get("paid:" + key)) {
-        db.put("paid:" + key, true);
-        return true;
+      const paid = event.order && state.active && (state.expires === null || state.expires > Date.now())
+        ? "paid:order:" + event.order : undefined;
+      // Arm before committing the delivery. A crash can leave a harmless empty alarm,
+      // but cannot leave an acknowledged payment without a recovery path.
+      const storage = this.ctx.storage;
+      if (paid && !db.get(paid) && await storage.getAlarm() === null) {
+        await storage.setAlarm(Date.now() + 5000);
       }
+      storage.transactionSync(() => {
+        if (paid && !db.get(paid)) {
+          db.put(paid, true);
+          db.put("ops:" + Date.now() + ":" + paid, paid);
+        }
+        db.put(delivery, true);
+      });
     });
+  }
+
+  async alarm() {
+    const storage = this.ctx.storage;
+    const db = storage.kv;
+    const batch = [...db.list<string>({ prefix: "ops:", limit: 5 })];
+    if (!batch.length) return;
+    // Only the alarm sends. Pre-arm recovery even for a reset during outbound I/O.
+    await storage.setAlarm(Date.now() + 60000);
+    await Promise.all(batch.map(async ([key, paid]) => {
+      const sent = await sendPolarPayment(paid);
+      storage.transactionSync(() => {
+        db.delete(key);
+        // Move failures behind newer payments so one outage cannot starve the queue.
+        if (!sent) db.put("ops:" + Date.now() + ":" + paid, paid);
+      });
+    }));
+    if (![...db.list({ prefix: "ops:", limit: 1 })].length) await storage.deleteAlarm();
   }
 
   lookup(receipt: string) {

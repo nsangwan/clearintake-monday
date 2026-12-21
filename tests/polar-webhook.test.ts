@@ -1,4 +1,4 @@
-import { createExecutionContext, reset, runInDurableObject } from "cloudflare:test";
+import { createExecutionContext, reset, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,9 +17,9 @@ function post(body: string, headers: HeadersInit = {}, secret = plain, vars = {}
   return worker.fetch(new Request(endpoint, { method: "POST", body, headers }), bindings, createExecutionContext());
 }
 
-function sign(body: string, age = 0, delivery = crypto.randomUUID() as string) {
+function sign(body: string, age = 0, delivery = crypto.randomUUID() as string, secret = plain) {
   const timestamp = String(Math.floor(Date.now() / 1000) - age);
-  const mac = createHmac("sha256", plain).update(`${delivery}.${timestamp}.${body}`).digest("base64");
+  const mac = createHmac("sha256", secret).update(`${delivery}.${timestamp}.${body}`).digest("base64");
   return { "webhook-id": delivery, "webhook-timestamp": timestamp, "webhook-signature": "v1,bad v1," + mac };
 }
 
@@ -44,16 +44,59 @@ describe("Polar webhook (local in-memory bindings)", () => {
     expect(response.headers.get("Allow")).toBe("POST");
   });
 
-  it("counts one paid checkout across signed retries and renewals", async () => {
+  it("queues distinct orders on one subscription exactly once across concurrent retries", async () => {
+    const ledger = env.POLAR_LEDGER.getByName("clearintake");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
-    for (const [id, delivery] of [["first", "one"], ["first", "one"], ["first", "two"], ["renewal", "three"]] as const) {
-      const body = JSON.stringify({ type: "order.paid", data: { ...product, id, subscription_id: "sub" } });
-      const request = new Request("https://clearintake.pistacks.com/api/webhooks/polar", {
-        method: "POST", body, headers: sign(body, 0, delivery),
+    await Promise.all(["one", "one", "two"].map(delivery =>
+      send("order.paid", { ...product, id: "first", subscription_id: "sub" }, delivery)));
+    await send("order.paid", { ...product, id: "second", subscription_id: "sub" });
+    expect(spy).not.toHaveBeenCalled();
+    expect(await runDurableObjectAlarm(ledger)).toBe(true);
+    expect(spy).toHaveBeenCalledTimes(2);
+    for (const [url, init] of spy.mock.calls) {
+      expect(url).toBe("https://ops.pistacks.com/v1/event");
+      expect(init?.redirect).toBe("manual");
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        app: "clearintake-monday", kind: "funnel", stage: "checkout_paid", isBot: false,
       });
-      expect((await worker.fetch(request, { ...env, POLAR_WEBHOOK_SECRET: plain } as Env, createExecutionContext())).status).toBe(200);
     }
-    expect(spy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))).toMatchObject([{ stage: "checkout_paid" }]);
+    await send("order.paid", { ...product, id: "first", subscription_id: "sub" });
+    expect(await runDurableObjectAlarm(ledger)).toBe(false);
+  });
+
+  it("recovers failed Ops delivery without replaying fulfillment or filtering the webhook UA", async () => {
+    const ledger = env.POLAR_LEDGER.getByName("clearintake");
+    const spy = vi.spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 202 }));
+    const data = { id: "retry", product: { id: POLAR_PRODUCT_ID }, metadata };
+    const body = JSON.stringify({ type: "order.paid", data });
+    expect((await post(body, { ...sign(body), "user-agent": "PiStackVerifier bot" })).status).toBe(200);
+    for (let i = 0; i < 3; i++) {
+      expect(await runDurableObjectAlarm(ledger)).toBe(true);
+      expect(await plan()).toBe("pro_polar");
+      expect(await env.POLAR_ENTITLEMENTS.get("order:retry", "json")).toMatchObject({ active: true });
+    }
+    expect(spy).toHaveBeenCalledTimes(3);
+    const keys = spy.mock.calls.map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(keys[0]).toBeTruthy();
+    expect(new Set(keys).size).toBe(1);
+    expect(await runDurableObjectAlarm(ledger)).toBe(false);
+  });
+
+  it("handles UTF-8 and decoded secrets with multiple v1 signatures and ignores unknown events", async () => {
+    const body = JSON.stringify({ type: "future.event", data: { ...product, metadata } });
+    const secret = "clé-支付";
+    const headers = sign(body, 0, "utf8", secret);
+    headers["webhook-signature"] = "v1," + btoa("x".repeat(32)) + " " + headers["webhook-signature"];
+    for (const key of [secret, "whsec_" + Buffer.from(secret).toString("base64")]) {
+      expect((await post(body, headers, key)).status).toBe(200);
+    }
+    for (const timestamp of ["NaN", "1e9", "9".repeat(400), "-1"]) {
+      expect((await post(body, { ...headers, "webhook-timestamp": timestamp }, secret)).status).toBe(401);
+    }
+    expect(await plan()).toBe("free");
   });
 
   it("bounds actual bytes before authentication", async () => {
