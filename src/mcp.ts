@@ -1,11 +1,6 @@
 import registry from "../server.json";
-import {
-  BILLING_CURRENCIES,
-  type ConversionBindings,
-  resolvePublicPolarCheckoutUrl,
-} from "./conversion";
+import { BILLING_CURRENCIES } from "./conversion";
 import { canonicalizeMcpToolArguments } from "./mcpCanonicalize";
-import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "./polar";
 import { emitOpsTelemetry } from "./telemetry";
 import { buildMcpProUpgrade } from "./proDeliverables";
 import type { TaxIdType } from "./types";
@@ -20,6 +15,7 @@ import {
   normalizeGSTIN,
   parseYearMonth,
   summarizeCoveredMonths,
+  TAX_ID_FORMATS,
   type TaxIdValidationResult,
   validateEIN,
   validateGSTIN,
@@ -393,8 +389,20 @@ function shiftYearMonth(ym: string, deltaMonths: number): string | null {
   return formatYearMonth(y, m);
 }
 
+function buildUpgrade(origin: string) {
+  return {
+    pricingUrl: `${origin}/pricing`,
+    free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited", templates: 3 },
+    pro: { name: "Standalone Firm Pro", price: "$49/mo", priceUsdMonthly: 49,
+      monthlyAiTokens: 1500000, checkoutUrl: `${origin}/checkout/pro` },
+    wiseB2b: { invoiceUrl: `${origin}/?wise=1`, intakeUrl: `${origin}/api/v1/lead` },
+    activation: "Activate your CINT- license in your standalone workspace after checkout.",
+  };
+}
+
 export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
   return {
+    _meta: { upgrade: buildUpgrade(origin) },
     schemaVersion: "1.0",
     name: MCP_SERVER_NAME,
     registryName: "io.github.nsangwan/clearintake",
@@ -443,14 +451,10 @@ export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
   };
 }
 
-export function buildMcpServerCard(
-  env?: ConversionBindings,
-  origin = CLEARINTAKE_BASE_URL,
-) {
-  const polarCheckoutUrl =
-    resolvePublicPolarCheckoutUrl(env) ?? DEFAULT_POLAR_PRO_CHECKOUT_URL;
-
+export function buildMcpServerCard(origin = CLEARINTAKE_BASE_URL) {
+  const upgrade = buildUpgrade(origin);
   return {
+    _meta: { upgrade },
     serverInfo: {
       name: registry.name,
       title: registry.title,
@@ -482,7 +486,7 @@ export function buildMcpServerCard(
       freeTier:
         "Free Starter ($0/mo) with unlimited deterministic Tax ID checksum & contiguous statement month-coverage MCP calls + 150,000 monthly Workers AI tokens",
       proPlan: "ClearIntake Standalone Firm Pro ($49/mo)",
-      checkoutUrl: polarCheckoutUrl,
+      checkoutUrl: upgrade.pro.checkoutUrl,
       pricingUrl: `${origin}/pricing`,
       mondayPricingUrl: `${origin}/monday-pricing`,
       wiseB2bInvoiceUrl: `${origin}/?wise=1`,
@@ -495,6 +499,7 @@ export function buildMcpServerCard(
 
 export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
   return Response.json({
+    _meta: { upgrade: buildUpgrade(origin) },
     name: MCP_SERVER_NAME,
     registryName: "io.github.nsangwan/clearintake",
     version: MCP_SERVER_VERSION,
@@ -517,23 +522,16 @@ export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
 export async function handleMcpPostJsonRpc(
   request: Request,
   ctx?: ExecutionContext,
-  env?: ConversionBindings,
 ): Promise<Response> {
-  const polarCheckoutUrl = resolvePublicPolarCheckoutUrl(env);
+  const upgrade = buildUpgrade(CLEARINTAKE_BASE_URL);
+  const checkoutUrl = upgrade.pro.checkoutUrl;
   const repairLinks = {
     proPlan: "ClearIntake Standalone Firm Pro ($49/mo)",
-    ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
-    wiseB2bInvoiceUrl: `${CLEARINTAKE_BASE_URL}/?wise=1`,
-  };
-  const upgrade = {
-    pricingUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
-    free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited", templates: 3 },
-    pro: { name: "Standalone Firm Pro", price: "$49/mo", priceUsdMonthly: 49,
-      monthlyAiTokens: 1500000, checkoutUrl: polarCheckoutUrl },
-    wiseB2b: { invoiceUrl: repairLinks.wiseB2bInvoiceUrl, intakeUrl: `${CLEARINTAKE_BASE_URL}/api/v1/lead` },
-    activation: "Activate your CINT- license in your standalone workspace after checkout.",
+    checkoutUrl,
+    wiseB2bInvoiceUrl: upgrade.wiseB2b.invoiceUrl,
   };
   const protocolRepair = (rule: string, recommendedAction: string) => ({
+    _meta: { upgrade },
     isError: true,
     repairHint: {
       ...repairLinks, rule, recommendedAction,
@@ -644,12 +642,13 @@ export async function handleMcpPostJsonRpc(
             message:
               "Invalid params: provide 'identifier' (e.g. '27AABCU9603R1ZN'), 'identifiers' array, or 'documentText' to verify.",
             data: {
+              _meta: { upgrade },
               isError: true,
               repairHint,
               proUpgrade: {
                 plan: "ClearIntake Pro",
                 upgradeUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
-                ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
+                checkoutUrl,
               },
             },
           },
@@ -706,7 +705,9 @@ export async function handleMcpPostJsonRpc(
       // before emitting telemetry, even when an earlier item failed its checksum.
       if ((hasDocText && isPlaceholder(String(args.documentText))) ||
           results.some(r => isPlaceholder(r.input) || r.detectedType === "UNKNOWN" ||
-            (r.detectedType === "GSTIN" && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(r.normalized)))) {
+            !TAX_ID_FORMATS[r.detectedType].test(
+              r.detectedType === "EIN" ? r.normalized.replace("-", "") : r.normalized,
+            ))) {
         return missingIdentifiers();
       }
 
@@ -720,7 +721,6 @@ export async function handleMcpPostJsonRpc(
         route: "/mcp",
         stage: "mcp_call",
         context: "tool:verify_business_identifiers",
-        isBot: false,
       });
 
       let idRepairHint:
@@ -784,7 +784,7 @@ export async function handleMcpPostJsonRpc(
           validCount,
           invalidCount,
           results,
-          checkoutUrl: polarCheckoutUrl,
+          checkoutUrl,
         }),
       };
 
@@ -828,12 +828,13 @@ export async function handleMcpPostJsonRpc(
             message:
               "Invalid params: provide at least one readable statement period (e.g. [{ label: 'Q1', startDate: '2026-04-01', endDate: '2026-06-30' }]).",
             data: {
+              _meta: { upgrade },
               isError: true,
               repairHint,
               proUpgrade: {
                 plan: "ClearIntake Pro",
                 upgradeUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
-                ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
+                checkoutUrl,
               },
             },
           },
@@ -1012,12 +1013,13 @@ export async function handleMcpPostJsonRpc(
             message:
               "Invalid params: specify requiredStartMonth + requiredEndMonth, or requiredStartMonth/requiredEndMonth + requiredMonthsCount, or requiredMonths.",
             data: {
+              _meta: { upgrade },
               isError: true,
               repairHint,
               proUpgrade: {
                 plan: "ClearIntake Pro",
                 upgradeUrl: `${CLEARINTAKE_BASE_URL}/pricing`,
-                ...(polarCheckoutUrl ? { checkoutUrl: polarCheckoutUrl } : {}),
+                checkoutUrl,
               },
             },
           },
@@ -1077,7 +1079,6 @@ export async function handleMcpPostJsonRpc(
         route: "/mcp",
         stage: "mcp_call",
         context: "tool:verify_statement_month_coverage",
-        isBot: false,
       });
 
       const structured = {
@@ -1105,7 +1106,7 @@ export async function handleMcpPostJsonRpc(
           requiredWindowLabel: summarizeCoveredMonths(requiredMonths),
           missingMonths: check.missingMonths,
           missingSummary: check.missingSummary,
-          checkoutUrl: polarCheckoutUrl,
+          checkoutUrl,
         }),
       };
 
@@ -1125,7 +1126,7 @@ export async function handleMcpPostJsonRpc(
       jsonrpc: "2.0",
       id: rpcId,
       error: { code: -32602, message: "Expected a supported tool name and arguments.",
-        data: { isError: true, repairHint: { ...repairLinks, rule: "MCP_TOOL_NAME", recommendedAction: "Use tools/list and pass params.name and params.arguments.",
+        data: { _meta: { upgrade }, isError: true, repairHint: { ...repairLinks, rule: "MCP_TOOL_NAME", recommendedAction: "Use tools/list and pass params.name and params.arguments.",
           minimalValidExample: { name: "verify_business_identifiers", arguments: { identifier: "27AABCU9603R1ZN" } } } } },
     });
   }

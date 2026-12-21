@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { verifyStandardWebhook } from "./crypto";
+import { emitOpsTelemetry } from "./telemetry";
 import { POLAR_PRODUCT_ID } from "./polar";
 
 type Event = {
@@ -25,7 +26,8 @@ function id(value: unknown) {
   return typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value) ? value : undefined;
 }
 
-export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string }, headers: Headers, bytes: Uint8Array) {
+export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string }, request: Request, bytes: Uint8Array, ctx: ExecutionContext) {
+  const { headers } = request;
   if (!await verifyStandardWebhook(env.POLAR_WEBHOOK_SECRET ?? "", headers, bytes)) {
     return new Response(null, { status: 401 });
   }
@@ -70,7 +72,7 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
   }
 
   const workspace = data.metadata?.workspace_id ?? data.metadata?.workspaceId ?? data.custom_field_data?.workspace_id;
-  await env.POLAR_LEDGER.getByName("clearintake").apply({
+  const firstPayment = await env.POLAR_LEDGER.getByName("clearintake").apply({
     delivery: headers.get("webhook-id")!,
     purchase: sub ? `subscription:${sub}` : `order:${source}`,
     order: order ? source : undefined,
@@ -80,6 +82,9 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
     action, expires,
     time: Date.parse(data.modified_at) || Date.parse(payload.timestamp) || Number(headers.get("webhook-timestamp")) * 1000,
   });
+  if (firstPayment) {
+    emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "checkout_paid", context: "polar:pro", isBot: false });
+  }
   return Response.json({ ok: true });
 }
 
@@ -111,6 +116,7 @@ export class PolarLedger extends DurableObject<Env> {
         if (original.customer && db.get("customer:" + original.customer) === orderKey) {
           db.put("customer:" + original.customer, key);
         }
+        if (db.get("paid:" + orderKey)) db.put("paid:" + key, true);
         db.delete(orderKey);
       }
       if (alias) db.put(alias, key);
@@ -132,7 +138,7 @@ export class PolarLedger extends DurableObject<Env> {
         return;
       }
       if (pending && event.action === "grant" && (event.order || pending.time >= event.time)) {
-        event = { ...pending, workspace: pending.workspace ?? event.workspace, customer: pending.customer ?? event.customer };
+        event = { ...pending, order: event.order, workspace: pending.workspace ?? event.workspace, customer: pending.customer ?? event.customer };
       }
       db.delete(pendingKey);
 
@@ -165,6 +171,11 @@ export class PolarLedger extends DurableObject<Env> {
         db.put("published:" + key, snapshot);
       }
       db.put(delivery, true);
+      // Count the first paid order per purchase, excluding renewals and redeliveries.
+      if (event.order && state.active && !db.get("paid:" + key)) {
+        db.put("paid:" + key, true);
+        return true;
+      }
     });
   }
 

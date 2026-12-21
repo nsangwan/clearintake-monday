@@ -10,7 +10,7 @@ import {
 export { PolarLedger } from "./polarWebhook";
 import { receivePolar } from "./polarWebhook";
 import { parsePortalTokenRouting, verifyBillingWebhook, verifyStandardWebhook } from "./crypto";
-import { DEFAULT_POLAR_PRO_CHECKOUT_URL, validatePolarLicense } from "./polar";
+import { validatePolarLicense } from "./polar";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
 import {
   buildMcpRegistryManifest,
@@ -233,20 +233,27 @@ const routes = {
               }
               // Preserve Standard deliveries to the old endpoint during secret migration.
               const polarSecret = (env as Env & { POLAR_WEBHOOK_SECRET?: string }).POLAR_WEBHOOK_SECRET;
-              if (!polarSecret) return await receivePolar({ ...env, POLAR_WEBHOOK_SECRET: secret }, request.headers, bytes);
+              if (!polarSecret) return await receivePolar({ ...env, POLAR_WEBHOOK_SECRET: secret }, request, bytes, ctx);
             }
           }
-          return await receivePolar(env, request.headers, bytes);
+          return await receivePolar(env, request, bytes, ctx);
         } catch (err) {
           // Neither signed payloads nor provider/storage exceptions belong in telemetry.
           return new Response(null, { status: err instanceof PayloadTooLargeError ? 413 : 503 });
         }
       }
 
-      if (method === "GET" && ["/checkout/pro", "/checkout/firm-pro", "/checkout/polar"].includes(pathname)) {
+      if (method === "GET" && /^\/(?:api\/)?checkout\/(?:pro|firm-pro|polar)\/?$/.test(pathname)) {
+        if (request.method === "GET" && !/prefetch|prerender/i.test(
+          [request.headers.get("purpose"), request.headers.get("sec-purpose")].join(" "),
+        )) {
+          emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "upgrade_click", context: "polar:pro" });
+        }
         const checkout = resolvePublicPolarCheckoutUrl(env as ConversionBindings);
-        return checkout && new URL(checkout).hostname === "buy.polar.sh"
-          ? Response.redirect(checkout, 307) : new Response(null, { status: 503 });
+        if (checkout && new URL(checkout).hostname === "buy.polar.sh") {
+          return new Response(null, { status: 307, headers: { Location: checkout, "Cache-Control": "no-store" } });
+        }
+        return htmlResponse(renderPricingPage({ polarCheckoutUrl: null }));
       }
 
       if (method === "OPTIONS") {
@@ -280,7 +287,7 @@ const routes = {
           pathname === "/.well-known/mcp/server-card.json"
         ) {
           return withCors(
-            jsonResponse(buildMcpServerCard(env as ConversionBindings), 200, {
+            jsonResponse(buildMcpServerCard(), 200, {
               "Cache-Control": "public, max-age=300",
             }),
           );
@@ -297,7 +304,7 @@ const routes = {
           }
           if (method === "POST") {
             return withCors(
-              await handleMcpPostJsonRpc(request, ctx, env as ConversionBindings),
+              await handleMcpPostJsonRpc(request, ctx),
             );
           }
         }
@@ -418,10 +425,7 @@ const routes = {
         });
       }
       if (method === "GET" && pathname === "/llms.txt") {
-        const polarCheckoutUrl =
-          resolvePublicPolarCheckoutUrl(env as ConversionBindings) ??
-          DEFAULT_POLAR_PRO_CHECKOUT_URL;
-        return new Response(buildLlmsTxt(polarCheckoutUrl), {
+        return new Response(buildLlmsTxt(), {
           status: 200,
           headers: {
             "Content-Type": "text/plain; charset=utf-8",

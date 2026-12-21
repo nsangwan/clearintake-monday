@@ -44,6 +44,18 @@ describe("Polar webhook (local in-memory bindings)", () => {
     expect(response.headers.get("Allow")).toBe("POST");
   });
 
+  it("counts one paid checkout across signed retries and renewals", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
+    for (const [id, delivery] of [["first", "one"], ["first", "one"], ["first", "two"], ["renewal", "three"]] as const) {
+      const body = JSON.stringify({ type: "order.paid", data: { ...product, id, subscription_id: "sub" } });
+      const request = new Request("https://clearintake.pistacks.com/api/webhooks/polar", {
+        method: "POST", body, headers: sign(body, 0, delivery),
+      });
+      expect((await worker.fetch(request, { ...env, POLAR_WEBHOOK_SECRET: plain } as Env, createExecutionContext())).status).toBe(200);
+    }
+    expect(spy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))).toMatchObject([{ stage: "checkout_paid" }]);
+  });
+
   it("bounds actual bytes before authentication", async () => {
     expect((await post("a".repeat(262144))).status).toBe(401);
     const body = new ReadableStream<Uint8Array>({
@@ -115,6 +127,7 @@ describe("Polar webhook (local in-memory bindings)", () => {
     expect(await plan()).toBe("pro_polar");
     expect(await env.POLAR_ENTITLEMENTS.get("subscription:sub", "json")).toMatchObject({ expires: Date.parse(scheduled.current_period_end) });
     await send("subscription.revoked", subscription);
+    expect(await env.POLAR_LEDGER.getByName("clearintake").lookup("subscription:sub")).toBeNull();
     await send("subscription.active", { ...subscription, metadata });
     await send("order.paid", { ...product, id: "renewal", subscription_id: "sub", metadata });
     expect(await plan()).toBe("free");
@@ -129,6 +142,12 @@ describe("Polar webhook (local in-memory bindings)", () => {
       expect(ctx.storage.kv.get("polarExpiry")).toBe(Date.parse("2099-01-01T00:00:00Z"));
       ctx.storage.kv.put("polarExpiry", Date.now() - 1);
     });
+    const ledger = env.POLAR_LEDGER.getByName("clearintake");
+    await runInDurableObject(ledger, async (_, ctx) => {
+      const record = ctx.storage.kv.get<object>("subscription:sub");
+      ctx.storage.kv.put("subscription:sub", { ...record, expires: Date.now() - 1 });
+    });
+    expect(await ledger.lookup("subscription:sub")).toBeNull();
     expect(await plan()).toBe("free");
   });
 

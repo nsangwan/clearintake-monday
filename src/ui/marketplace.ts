@@ -4,7 +4,6 @@
  * for ClearIntake (monday.com App ID 13051715).
  */
 
-import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "../polar";
 
 export const CLEARINTAKE_BASE_URL = "https://clearintake.pistacks.com";
 export const CLEARINTAKE_APP_ID = "13051715";
@@ -317,8 +316,8 @@ export function buildSitemapXml(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-export function buildLlmsTxt(polarCheckoutUrl?: string | null): string {
-  const checkoutUrl = polarCheckoutUrl || DEFAULT_POLAR_PRO_CHECKOUT_URL;
+export function buildLlmsTxt(): string {
+  const checkoutUrl = `${CLEARINTAKE_BASE_URL}/checkout/pro`;
 
   return `# ClearIntake — AI Client Document Verification Portal (PiStack)
 

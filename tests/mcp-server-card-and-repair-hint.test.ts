@@ -4,8 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "../src/polar";
 
-const LIVE_POLAR_CHECKOUT_URL =
-  "https://buy.polar.sh/polar_cl_mJ5YtqOeCwqaTJnhyWhUU8ytjw4eSZmUc1Yil2IARYc";
+const TRACKED_CHECKOUT_URL = "https://clearintake.pistacks.com/checkout/pro";
 
 async function callMcpTool(
   name: string,
@@ -84,8 +83,8 @@ describe("GET & HEAD /.well-known/mcp/server-card.json", () => {
       serverCard: "https://clearintake.pistacks.com/.well-known/mcp/server-card.json",
       llmsTxt: "https://clearintake.pistacks.com/llms.txt",
     });
-    expect(card.pricing.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
-    expect(card.pricing.checkoutUrl).toBe(DEFAULT_POLAR_PRO_CHECKOUT_URL);
+    expect(card.pricing.checkoutUrl).toBe(TRACKED_CHECKOUT_URL);
+    expect(card).toMatchObject({ _meta: { upgrade: { pro: { checkoutUrl: TRACKED_CHECKOUT_URL } } } });
     expect(card.pricing.proPlan).toContain("$49/mo");
     expect(card.pricing.wiseB2bInvoiceUrl).toBe("https://clearintake.pistacks.com/?wise=1");
     expect(card.pricing.wiseB2bInvoiceEndpoint).toBe("https://clearintake.pistacks.com/api/v1/lead");
@@ -120,7 +119,7 @@ describe("GET /llms.txt", () => {
 
     const text = await res.text();
     expect(text).toContain("https://clearintake.pistacks.com/.well-known/mcp/server-card.json");
-    expect(text).toContain(LIVE_POLAR_CHECKOUT_URL);
+    expect(text).toContain(TRACKED_CHECKOUT_URL);
     expect(text).toContain("$49/mo");
     expect(text).toContain("Wise B2B");
     expect(text).toContain("https://clearintake.pistacks.com/?wise=1");
@@ -191,14 +190,14 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
       expectedFormat: expect.stringContaining("YYYY-MM"),
       proPlan: expect.stringContaining("$49/mo"),
       recommendedAction: expect.stringContaining("YYYY-MM"),
-      checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
+      checkoutUrl: TRACKED_CHECKOUT_URL,
       wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
     });
     expect(sc.repairHint?.rule).toBe("month_coverage_gap");
     expect(sc.repairHint?.missingMonths).toEqual(["2026-07", "2026-08"]);
     expect(sc.repairHint?.recommendedAction).toContain("2026-07");
     expect(sc.proUpgrade.trigger).toBe("month_coverage_gap");
-    expect(sc.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+    expect(sc.proUpgrade.checkoutUrl).toBe(TRACKED_CHECKOUT_URL);
 
     // Retrying with repairHint.minimalValidExample must deterministically pass with no repairHint
     const retryRpc = (await callMcpTool(
@@ -217,7 +216,7 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     expect(retryRpc.result.structuredContent.passed).toBe(true);
     expect(retryRpc.result.structuredContent.missingMonths).toEqual([]);
     expect(retryRpc.result.structuredContent.repairHint).toBeUndefined();
-    expect(retryRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+    expect(retryRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(TRACKED_CHECKOUT_URL);
   });
 
   it("returns repairHint with minimalValidExample and live Polar checkoutUrl on checksum failure and -32602 invalid params", async () => {
@@ -244,11 +243,11 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
       actualCheckDigit: "Z",
       proPlan: expect.stringContaining("$49/mo"),
       recommendedAction: expect.stringMatching(/checksum mismatch.*'N'.*'Z'.*15 characters.*certificate/),
-      checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
+      checkoutUrl: TRACKED_CHECKOUT_URL,
       wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
     });
     expect(badIdRpc.result.structuredContent.repairHint?.rule).toBe("tax_id_checksum:GSTIN");
-    expect(badIdRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+    expect(badIdRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(TRACKED_CHECKOUT_URL);
 
     // Retry with minimalValidExample passes
     const retryIdRpc = (await callMcpTool(
@@ -278,7 +277,7 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     expect(missingStatementsRpc.error.code).toBe(-32602);
     expect(missingStatementsRpc.error.data.isError).toBe(true);
     expect(missingStatementsRpc.error.data.repairHint.rule).toBe("MCP_MISSING_STATEMENTS");
-    expect(missingStatementsRpc.error.data.proUpgrade.checkoutUrl).toBe(LIVE_POLAR_CHECKOUT_URL);
+    expect(missingStatementsRpc.error.data.proUpgrade.checkoutUrl).toBe(TRACKED_CHECKOUT_URL);
   });
 });
 
@@ -287,6 +286,10 @@ it("omits malformed probes and reports one anonymous friction event per failed G
   try {
     for (const [name, args] of [
       ["verify_business_identifiers", { type: "GSTIN", identifier: "test" }],
+      ["verify_business_identifiers", { type: "EIN", identifier: "123" }],
+      ["verify_business_identifiers", { type: "IBAN", identifier: "DE00" }],
+      ["verify_business_identifiers", { type: "VAT", identifier: "1" }],
+      ["verify_business_identifiers", { type: "PAN", identifier: "abc" }],
       ["verify_business_identifiers", { gstin: "27AABCU9603R1Z" }],
       ["verify_business_identifiers", { type: "GSTIN", identifiers: ["27AABCU9603R1ZM", "dummy"] }],
       ["verify_statement_month_coverage", { statements: ["2026-02-30"], requiredMonthsCount: 2 }],
@@ -306,9 +309,9 @@ it("omits malformed probes and reports one anonymous friction event per failed G
       ["verify_statement_month_coverage", { requiredMonthsCount: 2, statements: ["junk"] }],
     ] as const) {
       expect(await callMcpTool(name, args, undefined, true)).toMatchObject({
-        error: { code: -32602, data: { repairHint: {
+        error: { code: -32602, data: { _meta: { upgrade: { pro: { checkoutUrl: TRACKED_CHECKOUT_URL } } }, repairHint: {
           minimalValidExample: expect.any(Object),
-          checkoutUrl: LIVE_POLAR_CHECKOUT_URL,
+          checkoutUrl: TRACKED_CHECKOUT_URL,
           wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
         } } },
       });
@@ -338,7 +341,7 @@ it("offers the same free limits and upgrade paths on discovery and both tool res
     expect(response).toMatchObject({ result: { _meta: { upgrade: {
       pricingUrl: "https://clearintake.pistacks.com/pricing",
       free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited" },
-      pro: { price: "$49/mo", checkoutUrl: LIVE_POLAR_CHECKOUT_URL },
+      pro: { price: "$49/mo", checkoutUrl: TRACKED_CHECKOUT_URL },
       wiseB2b: { invoiceUrl: "https://clearintake.pistacks.com/?wise=1" },
     } } } });
   }
@@ -346,7 +349,7 @@ it("offers the same free limits and upgrade paths on discovery and both tool res
 
 it("offers a repair for missing tool names", async () => {
   expect(await callMcpTool("", {})).toMatchObject({
-    error: { code: -32602, data: { repairHint: { recommendedAction: expect.any(String) } } },
+    error: { code: -32602, data: { _meta: { upgrade: { pro: { checkoutUrl: TRACKED_CHECKOUT_URL } } }, repairHint: { recommendedAction: expect.any(String) } } },
   });
 });
 
@@ -355,7 +358,7 @@ it.each(["pro", "firm-pro", "polar"])("redirects checkout/%s only to Polar", asy
     redirect: "manual",
   });
   expect(result.status).toBe(307);
-  expect(result.headers.get("location")).toBe(LIVE_POLAR_CHECKOUT_URL);
+  expect(result.headers.get("location")).toBe(DEFAULT_POLAR_PRO_CHECKOUT_URL);
 });
 
 it("keeps synthetic negatives offline and emits one anonymized gap for an instrumented call", async () => {
@@ -367,7 +370,7 @@ it("keeps synthetic negatives offline and emits one anonymized gap for an instru
     expect(spy).not.toHaveBeenCalled();
     expect(await callMcpTool("verify_statement_month_coverage", gap, undefined, true)).toMatchObject({
       result: { structuredContent: { passed: false, missingMonths: ["2026-01"],
-        repairHint: { checkoutUrl: LIVE_POLAR_CHECKOUT_URL, wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1" } } },
+        repairHint: { checkoutUrl: TRACKED_CHECKOUT_URL, wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1" } } },
     });
     const events = spy.mock.calls.filter(([url]) => String(url).includes("ops.pistacks.com"))
       .map(([, init]) => JSON.parse(String(init?.body)));
@@ -399,7 +402,7 @@ it.each([
   const response = await exports.default.fetch("https://clearintake.example/mcp", { method: "POST", body });
   expect(await response.json()).toMatchObject({ error: { code, data: { repairHint: {
     recommendedAction: expect.any(String), minimalValidExample: expect.any(Object),
-    checkoutUrl: LIVE_POLAR_CHECKOUT_URL, wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
+    checkoutUrl: TRACKED_CHECKOUT_URL, wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
   } } } });
 });
 
@@ -411,4 +414,49 @@ it("keeps explicit statement dates authoritative over a month alias", async () =
   })).toMatchObject({ result: { structuredContent: {
     passed: false, coveredMonths: ["2026-03"], missingMonths: ["2026-01", "2026-02"],
   } } });
+});
+
+it("tracks real checkout GETs and tool runs only on production hosts", async () => {
+  const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
+  try {
+    const visit = async (path: string, headers = {}, method = "GET", host = "clearintake.pistacks.com") => {
+      const ctx = createExecutionContext();
+      const body = method === "POST" ? JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
+        params: { name: "verify_business_identifiers", arguments: { identifier: "27AABCU9603R1ZN" } } }) : undefined;
+      const result = await worker.fetch(new Request(`https://${host}${path}`, { method, headers, body }), env, ctx);
+      await waitOnExecutionContext(ctx);
+      return result;
+    };
+    await visit("/checkout/pro?internal=1");
+    await visit("/checkout/pro", {}, "HEAD");
+    await visit("/checkout/pro", { "sec-purpose": "prefetch" });
+    await visit("/checkout/pro", { "x-pistack-internal": "1" });
+    await visit("/mcp", { "x-pistack-internal": "1" }, "POST");
+    await visit("/mcp", { "x-pistack-synthetic": "1" }, "POST");
+    await visit("/mcp", {}, "POST", "preview.workers.dev");
+    await visit("/mcp", { "user-agent": "PiStackVerifier/1.0" }, "POST");
+    expect(spy).not.toHaveBeenCalled();
+    await visit("/mcp", { "user-agent": "MCPClient/1.0" }, "POST");
+    await visit("/mcp", { "user-agent": "GPTBot" }, "POST", "clearintake.preps.in");
+    for (const tier of ["pro", "firm-pro", "polar"]) {
+      expect((await visit("/api/checkout/" + tier)).status).toBe(307);
+    }
+    const events = spy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(events).toMatchObject([
+      { stage: "mcp_call", isBot: false }, { stage: "mcp_call", isBot: true },
+      ...Array(3).fill({ stage: "upgrade_click" }),
+    ]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it.each(["https://evil.example/checkout", "https://sandbox.polar.sh/test"])("offers Wise when Polar is unavailable (%s)", async url => {
+  const result = await worker.fetch(new Request("https://clearintake.example/api/checkout/pro"),
+    { ...env, POLAR_CHECKOUT_PRO_URL: url } as Env, createExecutionContext());
+  expect(result.status).toBe(200);
+  expect(result.headers.get("content-type")).toContain("text/html");
+  const html = await result.text();
+  expect(html).toContain('href="/?wise=1"');
+  expect(html).not.toContain(url);
 });

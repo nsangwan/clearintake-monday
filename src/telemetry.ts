@@ -4,7 +4,7 @@ export const DEFAULT_SENTRY_DSN =
   "https://b3fd1dcd26cddf9f902c90889f5a3044@o4511750465650688.ingest.de.sentry.io/4512593907089488";
 
 const CRAWLER_UA_RE =
-  /googlebot|bingbot|slurp|duckduckbot|baiduspider|yandexbot|claudebot|gptbot|oai-searchbot|perplexitybot|facebookexternalhit|twitterbot|linkedinbot/i;
+  /bot|crawl|spider|slurp|bingpreview|headless|curl|wget|python-urllib|lighthouse|gtmetrix|facebookexternalhit/i;
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const BEARER_RE = /\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/-]+=*/gi;
@@ -174,21 +174,16 @@ function buildSentryEnvelopeBody(params: {
   return `${envelopeHeader}\n${itemHeader}\n${JSON.stringify(eventItem)}\n`;
 }
 
-function shouldSkipTelemetryInLocalTests(request: Request): boolean {
-  if (request.headers.get("x-ops-telemetry-test") === "1") {
-    return false;
+const PRODUCTION_HOSTS = new Set(["clearintake.pistacks.com", "clearintake.preps.in"]);
+
+function shouldSkipTelemetry(request: Request): boolean {
+  const { hostname: host, searchParams } = new URL(request.url);
+  if (searchParams.get("internal") === "1" || /pistackverifier/i.test(request.headers.get("user-agent") ?? "") ||
+      ["x-pistack-internal", "x-pistack-synthetic"].some(name => /^(1|true)$/i.test(request.headers.get(name) ?? ""))) {
+    return true;
   }
-  try {
-    const host = new URL(request.url).hostname.toLowerCase();
-    return (
-      host.endsWith(".example") ||
-      host === "example.com" ||
-      host === "localhost" ||
-      host === "127.0.0.1"
-    );
-  } catch {
-    return false;
-  }
+  if (host.endsWith(".example") && request.headers.get("x-ops-telemetry-test") === "1") return false;
+  return !PRODUCTION_HOSTS.has(host);
 }
 
 export function emitOpsTelemetry(
@@ -196,7 +191,7 @@ export function emitOpsTelemetry(
   ctx: ExecutionContext | undefined,
   event: OpsTelemetryEvent,
 ): void {
-  if (shouldSkipTelemetryInLocalTests(request)) {
+  if (shouldSkipTelemetry(request)) {
     return;
   }
 
@@ -209,7 +204,7 @@ export function emitOpsTelemetry(
 
   const route = event.route ?? sanitizeTelemetryRoute(pathname);
   const ua = request.headers.get("user-agent") || "";
-  const isCrawler = CRAWLER_UA_RE.test(ua);
+  const isCrawler = ua.trim().length < 8 || CRAWLER_UA_RE.test(ua);
 
   const payload = {
     app: CLEARINTAKE_APP_SLUG,

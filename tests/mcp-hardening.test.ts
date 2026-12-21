@@ -296,11 +296,11 @@ describe("MCP Input Canonicalization & Conversion Hardening", () => {
       "https://clearintake.pistacks.com/pricing",
     );
     expect(withValidPolar.result.structuredContent.proUpgrade.checkoutUrl).toBe(
-      "https://buy.polar.sh/polar_cl_test123",
+      "https://clearintake.pistacks.com/checkout/pro",
     );
     expect(JSON.stringify(withValidPolar)).not.toContain("whsec_super_secret");
 
-    // Invalid/untrusted checkout URL fails closed (omitted)
+    // Invalid overrides stay behind the first-party Wise fallback.
     const withBadPolar = (await callMcpTool(
       "verify_business_identifiers",
       { identifier: validGstin },
@@ -314,7 +314,7 @@ describe("MCP Input Canonicalization & Conversion Hardening", () => {
         };
       };
     };
-    expect(withBadPolar.result.structuredContent.proUpgrade.checkoutUrl).toBeUndefined();
+    expect(withBadPolar.result.structuredContent.proUpgrade.checkoutUrl).toBe("https://clearintake.pistacks.com/checkout/pro");
     expect(withBadPolar.result.structuredContent.proUpgrade.upgradeUrl).toBe(
       "https://clearintake.pistacks.com/pricing",
     );

@@ -54,6 +54,14 @@ const SHORT_MONTH_NAMES = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
+export const TAX_ID_FORMATS: Record<TaxIdType, RegExp> = {
+  GSTIN: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/,
+  PAN: /^[A-Z]{5}[0-9]{4}[A-Z]$/,
+  EIN: /^[0-9]{9}$/,
+  VAT: /^[A-Z]{2}[A-Z0-9]{6,12}$/,
+  IBAN: /^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/,
+};
+
 export interface TaxIdValidationResult {
   valid: boolean;
   type: TaxIdType;
@@ -67,7 +75,7 @@ export interface TaxIdValidationResult {
  */
 export function validatePAN(raw: string): TaxIdValidationResult {
   const normalized = raw.trim().toUpperCase().replace(/[\s\-\u2010-\u2015]/g, "");
-  if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalized)) {
+  if (!TAX_ID_FORMATS.PAN.test(normalized)) {
     return {
       valid: false,
       type: "PAN",
@@ -130,7 +138,7 @@ export function normalizeGSTIN(raw: string): string {
  */
 export function validateGSTIN(raw: string): TaxIdValidationResult {
   const normalized = normalizeGSTIN(raw);
-  if (normalized.length !== 15 || !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) {
+  if (!TAX_ID_FORMATS.GSTIN.test(normalized)) {
     return {
       valid: false,
       type: "GSTIN",
@@ -180,7 +188,7 @@ export function validateGSTIN(raw: string): TaxIdValidationResult {
  */
 export function validateEIN(raw: string): TaxIdValidationResult {
   const digits = raw.trim().replace(/[\s\-\u2010-\u2015]/g, "");
-  if (!/^[0-9]{9}$/.test(digits)) {
+  if (!TAX_ID_FORMATS.EIN.test(digits)) {
     return {
       valid: false,
       type: "EIN",
@@ -220,7 +228,7 @@ export function validateEIN(raw: string): TaxIdValidationResult {
  */
 export function validateVAT(raw: string): TaxIdValidationResult {
   const normalized = raw.trim().toUpperCase().replace(/[\s.\-\u2010-\u2015]/g, "");
-  if (normalized.length < 8 || normalized.length > 14 || !/^[A-Z]{2}[A-Z0-9]{6,12}$/.test(normalized)) {
+  if (!TAX_ID_FORMATS.VAT.test(normalized)) {
     return {
       valid: false,
       type: "VAT",
@@ -329,7 +337,7 @@ export function validateVAT(raw: string): TaxIdValidationResult {
  */
 export function validateIBAN(raw: string): TaxIdValidationResult {
   const normalized = raw.trim().toUpperCase().replace(/[\s\-\u2010-\u2015]/g, "");
-  if (normalized.length < 15 || normalized.length > 34 || !/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(normalized)) {
+  if (!TAX_ID_FORMATS.IBAN.test(normalized)) {
     return {
       valid: false,
       type: "IBAN",
