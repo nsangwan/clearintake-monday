@@ -285,6 +285,7 @@ it("omits malformed probes and reports one anonymous friction event per failed G
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 202 }));
   try {
     for (const [name, args] of [
+      ["verify_business_identifiers", {}],
       ["verify_business_identifiers", { type: "GSTIN", identifier: "test" }],
       ["verify_business_identifiers", { type: "EIN", identifier: "123" }],
       ["verify_business_identifiers", { type: "IBAN", identifier: "DE00" }],

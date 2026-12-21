@@ -656,7 +656,8 @@ export async function handleMcpPostJsonRpc(
       };
 
       const validType = (value: unknown) => typeof value === "string" && /^(AUTO|GSTIN|PAN|EIN|VAT|IBAN)$/i.test(value.trim());
-      if ((args.identifier !== undefined && !hasSingle) || (args.documentText !== undefined && !hasDocText) ||
+      if ((!hasSingle && !hasBatch && !hasDocText) ||
+          (args.identifier !== undefined && !hasSingle) || (args.documentText !== undefined && !hasDocText) ||
           (args.type !== undefined && !validType(args.type)) ||
           (args.allowedTypes !== undefined && (!Array.isArray(args.allowedTypes) ||
             args.allowedTypes.some(t => !validType(t) || /^auto$/i.test(t.trim())))) ||
