@@ -395,6 +395,7 @@ function buildUpgrade(origin: string) {
     free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited", templates: 3 },
     pro: { name: "Standalone Firm Pro", price: "$49/mo", priceUsdMonthly: 49,
       monthlyAiTokens: 1500000, checkoutUrl: `${origin}/checkout/pro` },
+    firmPro: { checkoutUrl: `${origin}/checkout/firm-pro` },
     wiseB2b: { invoiceUrl: `${origin}/?wise=1`, intakeUrl: `${origin}/api/v1/lead` },
     activation: "Activate your CINT- license in your standalone workspace after checkout.",
   };
@@ -609,6 +610,12 @@ export async function handleMcpPostJsonRpc(
     });
   }
 
+  const invalidVerification = (message: string, details: object) => Response.json({
+    jsonrpc: "2.0",
+    id: rpcId,
+    error: { code: -32602, message, data: { ...details, _meta: { upgrade }, isError: true } },
+  });
+
   if (method === "tools/call") {
     const params =
       body.params && typeof body.params === "object" && !Array.isArray(body.params)
@@ -716,14 +723,9 @@ export async function handleMcpPostJsonRpc(
       const invalidCount = results.length - validCount;
       const passed = results.length > 0 && invalidCount === 0;
 
-      const firstFailed = results.find((r) => !r.valid);
-      if (results.length) emitOpsTelemetry(request, ctx, {
-        kind: "funnel",
-        route: "/mcp",
-        stage: "mcp_call",
-        context: "tool:verify_business_identifiers",
-      });
-
+      // Prioritize a GSTIN failure even in a mixed batch with another invalid ID.
+      const firstFailed = results.find(r => !r.valid && r.detectedType === "GSTIN")
+        ?? results.find(r => !r.valid);
       let idRepairHint:
         | {
             rule: string;
@@ -739,15 +741,6 @@ export async function handleMcpPostJsonRpc(
         const failRule = firstFailed
           ? `tax_id_checksum:${firstFailed.detectedType}`
           : "tax_id_checksum:NO_CANDIDATES";
-        if (firstFailed) {
-          emitOpsTelemetry(request, ctx, {
-            kind: "friction",
-            route: "/mcp",
-            category: "verifier_fail",
-            rule: failRule,
-            message: "Identifier verification failed.",
-          });
-        }
         const gstin = firstFailed?.detectedType === "GSTIN" ? firstFailed : undefined;
         const expected = gstin?.parsedFields.expectedCheckDigit;
         const actual = gstin?.parsedFields.actualCheckDigit;
@@ -788,6 +781,26 @@ export async function handleMcpPostJsonRpc(
           checkoutUrl,
         }),
       };
+
+      if (firstFailed?.detectedType === "GSTIN") {
+        return invalidVerification("GSTIN checksum mismatch.", structured);
+      }
+      if (results.length) emitOpsTelemetry(request, ctx, {
+        kind: "funnel",
+        route: "/mcp",
+        stage: "mcp_call",
+        context: "tool:verify_business_identifiers",
+      });
+
+      if (firstFailed && idRepairHint) {
+        emitOpsTelemetry(request, ctx, {
+          kind: "friction",
+          route: "/mcp",
+          category: "verifier_fail",
+          rule: idRepairHint.rule,
+          message: "Identifier verification failed.",
+        });
+      }
 
       return Response.json({
         jsonrpc: "2.0",
@@ -1047,13 +1060,6 @@ export async function handleMcpPostJsonRpc(
         | undefined;
 
       if (!check.passed) {
-        emitOpsTelemetry(request, ctx, {
-          kind: "friction",
-          route: "/mcp",
-          category: "verifier_fail",
-          rule: "month_coverage_gap",
-          message: "Required statement months missing.",
-        });
         const gapText = check.missingSummary ?? check.missingMonths.join(", ");
         coverageRepairHint = {
           ...repairLinks,
@@ -1074,13 +1080,6 @@ export async function handleMcpPostJsonRpc(
           },
         };
       }
-
-      emitOpsTelemetry(request, ctx, {
-        kind: "funnel",
-        route: "/mcp",
-        stage: "mcp_call",
-        context: "tool:verify_statement_month_coverage",
-      });
 
       const structured = {
         passed: check.passed,
@@ -1110,6 +1109,16 @@ export async function handleMcpPostJsonRpc(
           checkoutUrl,
         }),
       };
+
+      if (!check.passed) {
+        return invalidVerification("Required statement months missing.", structured);
+      }
+      emitOpsTelemetry(request, ctx, {
+        kind: "funnel",
+        route: "/mcp",
+        stage: "mcp_call",
+        context: "tool:verify_statement_month_coverage",
+      });
 
       return Response.json({
         jsonrpc: "2.0",

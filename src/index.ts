@@ -20,7 +20,7 @@ import {
   handleMcpPostJsonRpc,
 } from "./mcp";
 import { IntakePortalDO } from "./portalDo";
-import { emitOpsTelemetry, reportUnhandledWorkerError } from "./telemetry";
+import { emitOpsTelemetry, reportUnhandledWorkerError, trackCheckout } from "./telemetry";
 import { DEMO_TEMPLATES } from "./templates";
 import type { PlanTier } from "./types";
 import {
@@ -244,16 +244,13 @@ const routes = {
       }
 
       if (method === "GET" && /^\/(?:api\/)?checkout\/(?:pro|firm-pro|polar)\/?$/.test(pathname)) {
-        if (request.method === "GET" && !/prefetch|prerender/i.test(
-          [request.headers.get("purpose"), request.headers.get("sec-purpose")].join(" "),
-        )) {
-          emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "upgrade_click", context: "polar:pro" });
-        }
         const checkout = resolvePublicPolarCheckoutUrl(env as ConversionBindings);
-        if (checkout && new URL(checkout).hostname === "buy.polar.sh") {
-          return new Response(null, { status: 307, headers: { Location: checkout, "Cache-Control": "no-store" } });
-        }
-        return htmlResponse(renderPricingPage({ polarCheckoutUrl: null }));
+        const response = checkout && new URL(checkout).hostname === "buy.polar.sh"
+          ? new Response(null, { status: 307, headers: { Location: checkout } })
+          : htmlResponse(renderPricingPage({ polarCheckoutUrl: null }));
+        response.headers.set("Cache-Control", "no-store");
+        trackCheckout(request, ctx, response);
+        return response;
       }
 
       if (method === "OPTIONS") {

@@ -1,3 +1,5 @@
+import { sha256Hex } from "./crypto";
+
 export const OPS_INGEST_URL = "https://ops.pistacks.com/v1/ingest";
 export const CLEARINTAKE_APP_SLUG = "clearintake-monday";
 export const DEFAULT_SENTRY_DSN =
@@ -12,7 +14,7 @@ export async function sendPolarPayment(payment: string): Promise<boolean> {
       signal: AbortSignal.timeout(5000),
       headers: {
         "Content-Type": "application/json",
-        "Idempotency-Key": CLEARINTAKE_APP_SLUG + ":" + payment,
+        "Idempotency-Key": await sha256Hex(CLEARINTAKE_APP_SLUG + ":" + payment),
       },
       body: JSON.stringify({
         app: CLEARINTAKE_APP_SLUG, kind: "funnel", stage: "checkout_paid",
@@ -208,6 +210,37 @@ function shouldSkipTelemetry(request: Request): boolean {
   return !PRODUCTION_HOSTS.has(host);
 }
 
+function safeReferrer(raw: string | null) {
+  if (!raw) return;
+  try {
+    const url = new URL(raw);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return url.origin + sanitizeTelemetryRoute(url.pathname);
+    }
+  } catch {
+    // Ignore malformed attribution without dropping the event.
+  }
+}
+
+const CHECKOUT_COOKIE = "__Host-clearintake_checkout";
+
+export function trackCheckout(request: Request, ctx: ExecutionContext, response: Response) {
+  const h = request.headers;
+  const ua = h.get("user-agent") ?? "";
+  if (request.method !== "GET" || shouldSkipTelemetry(request) ||
+      h.get("sec-fetch-mode") !== "navigate" || h.get("sec-fetch-dest") !== "document" ||
+      h.get("sec-fetch-user") !== "?1" ||
+      !["none", "same-origin", "same-site", "cross-site"].includes(h.get("sec-fetch-site") ?? "") ||
+      !/^Mozilla\/5\.0\b/i.test(ua) || CRAWLER_UA_RE.test(ua) || /preview|python/i.test(ua) ||
+      (request.cf?.botManagement as { verifiedBot?: boolean } | undefined)?.verifiedBot ||
+      ["purpose", "sec-purpose", "x-purpose", "x-moz", "x-request-purpose"].some(name =>
+        /prefetch|prerender|preview/i.test(h.get(name) ?? "")) ||
+      h.get("cookie")?.split(";").some(pair => pair.trim() === CHECKOUT_COOKIE + "=1")) return;
+
+  emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "upgrade_click", context: "polar:pro" });
+  response.headers.append("Set-Cookie", CHECKOUT_COOKIE + "=1; Max-Age=30; HttpOnly; Secure; SameSite=Lax; Path=/");
+}
+
 export function emitOpsTelemetry(
   request: Request,
   ctx: ExecutionContext | undefined,
@@ -239,7 +272,7 @@ export function emitOpsTelemetry(
     message: event.message,
     stack: event.stack,
     context: event.context,
-    referrer: route === "/mcp" ? undefined : event.referrer ?? (request.headers.get("referer") || undefined),
+    referrer: route === "/mcp" ? undefined : safeReferrer(event.referrer ?? request.headers.get("referer")),
     isBot: typeof event.isBot === "boolean" ? event.isBot : isCrawler,
   };
 

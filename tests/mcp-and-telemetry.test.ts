@@ -263,8 +263,8 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
       }),
     });
     const failRpc = (await failRes.json()) as {
-      result: {
-        structuredContent: {
+      error: {
+        data: {
           passed: boolean;
           invalidCount: number;
           results: Array<{ valid: boolean; reason: string }>;
@@ -277,14 +277,14 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
         };
       };
     };
-    expect(failRpc.result.structuredContent.passed).toBe(false);
-    expect(failRpc.result.structuredContent.invalidCount).toBe(2);
-    expect(failRpc.result.structuredContent.results[0]!.reason).toContain("Mod-36");
-    expect(failRpc.result.structuredContent.results[1]!.reason).toContain("Mod-97");
-    expect(failRpc.result.structuredContent.proUpgrade.trigger).toBe("checksum_error");
-    expect(failRpc.result.structuredContent.proUpgrade.reason).toContain("GSTIN/IBAN");
-    expect(failRpc.result.structuredContent.proUpgrade.reason).toContain("Mod-36");
-    expect(failRpc.result.structuredContent.proUpgrade.deliverables[0]).toContain("GSTIN Mod-36, PAN, and IBAN checksum gates");
+    expect(failRpc.error.data.passed).toBe(false);
+    expect(failRpc.error.data.invalidCount).toBe(2);
+    expect(failRpc.error.data.results[0]!.reason).toContain("Mod-36");
+    expect(failRpc.error.data.results[1]!.reason).toContain("Mod-97");
+    expect(failRpc.error.data.proUpgrade.trigger).toBe("checksum_error");
+    expect(failRpc.error.data.proUpgrade.reason).toContain("GSTIN/IBAN");
+    expect(failRpc.error.data.proUpgrade.reason).toContain("Mod-36");
+    expect(failRpc.error.data.proUpgrade.deliverables[0]).toContain("GSTIN Mod-36, PAN, and IBAN checksum gates");
   });
 
   it("executes tools/call verify_statement_month_coverage for contiguous pass and gap detection", async () => {
@@ -350,8 +350,8 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
       }),
     });
     const gapRpc = (await gapRes.json()) as {
-      result: {
-        structuredContent: {
+      error: {
+        data: {
           passed: boolean;
           missingMonths: string[];
           missingSummary: string;
@@ -367,16 +367,16 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
         };
       };
     };
-    expect(gapRpc.result.structuredContent.passed).toBe(false);
-    expect(gapRpc.result.structuredContent.missingMonths).toEqual(["2026-07"]);
-    expect(gapRpc.result.structuredContent.missingSummary).toBe("Jul 2026 missing");
-    expect(gapRpc.result.structuredContent.proUpgrade.plan).toBe("ClearIntake Pro");
-    expect(gapRpc.result.structuredContent.proUpgrade.trigger).toBe("month_coverage_gap");
-    expect(gapRpc.result.structuredContent.proUpgrade.reason).toContain("5/6 months covered");
-    expect(gapRpc.result.structuredContent.proUpgrade.reason).toContain("Jul 2026 missing");
-    expect(gapRpc.result.structuredContent.proUpgrade.deliverables[0]).toContain("/p/:token");
-    expect(gapRpc.result.structuredContent.proUpgrade.hostedMcpUrl).toBe("https://clearintake.pistacks.com/mcp");
-    expect(gapRpc.result.structuredContent.proUpgrade.upgradeUrl).toBe("https://clearintake.pistacks.com/pricing");
+    expect(gapRpc.error.data.passed).toBe(false);
+    expect(gapRpc.error.data.missingMonths).toEqual(["2026-07"]);
+    expect(gapRpc.error.data.missingSummary).toBe("Jul 2026 missing");
+    expect(gapRpc.error.data.proUpgrade.plan).toBe("ClearIntake Pro");
+    expect(gapRpc.error.data.proUpgrade.trigger).toBe("month_coverage_gap");
+    expect(gapRpc.error.data.proUpgrade.reason).toContain("5/6 months covered");
+    expect(gapRpc.error.data.proUpgrade.reason).toContain("Jul 2026 missing");
+    expect(gapRpc.error.data.proUpgrade.deliverables[0]).toContain("/p/:token");
+    expect(gapRpc.error.data.proUpgrade.hostedMcpUrl).toBe("https://clearintake.pistacks.com/mcp");
+    expect(gapRpc.error.data.proUpgrade.upgradeUrl).toBe("https://clearintake.pistacks.com/pricing");
   });
 });
 

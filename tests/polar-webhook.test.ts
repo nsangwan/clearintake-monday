@@ -1,6 +1,6 @@
 import { createExecutionContext, reset, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { POLAR_PRODUCT_ID } from "../src/polar";
@@ -80,7 +80,10 @@ describe("Polar webhook (local in-memory bindings)", () => {
     }
     expect(spy).toHaveBeenCalledTimes(3);
     const keys = spy.mock.calls.map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
-    expect(keys[0]).toBeTruthy();
+    expect(keys[0]).toBe(createHash("sha256").update("clearintake-monday:paid:order:retry").digest("hex"));
+    for (const [, init] of spy.mock.calls) {
+      expect(JSON.parse(String(init?.body))).toMatchObject({ stage: "checkout_paid", isBot: false });
+    }
     expect(new Set(keys).size).toBe(1);
     expect(await runDurableObjectAlarm(ledger)).toBe(false);
   });

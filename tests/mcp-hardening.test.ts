@@ -206,8 +206,8 @@ describe("MCP Input Canonicalization & Conversion Hardening", () => {
       identifier: "  27-aabcu9603r-1zm  ",
       type: "GSTIN",
     })) as {
-      result: {
-        structuredContent: {
+      error: {
+        data: {
           passed: boolean;
           invalidCount: number;
           results: Array<{
@@ -219,9 +219,9 @@ describe("MCP Input Canonicalization & Conversion Hardening", () => {
         };
       };
     };
-    expect(badGstin.result.structuredContent.passed).toBe(false);
-    expect(badGstin.result.structuredContent.invalidCount).toBe(1);
-    const r = badGstin.result.structuredContent.results[0]!;
+    expect(badGstin.error.data.passed).toBe(false);
+    expect(badGstin.error.data.invalidCount).toBe(1);
+    const r = badGstin.error.data.results[0]!;
     expect(r.valid).toBe(false);
     expect(r.normalized).toBe("27AABCU9603R1ZM");
     expect(r.reason).toContain("Mod-36 checksum mismatch");
@@ -236,17 +236,17 @@ describe("MCP Input Canonicalization & Conversion Hardening", () => {
       required_end_month: "2026-06",
       statements: [{ start_date: "2026-04-01", end_date: "2026-04-30" }],
     })) as {
-      result: {
-        structuredContent: {
+      error: {
+        data: {
           passed: boolean;
           missingMonths: string[];
           missingSummary: string;
         };
       };
     };
-    expect(gap.result.structuredContent.passed).toBe(false);
-    expect(gap.result.structuredContent.missingMonths).toEqual(["2026-05", "2026-06"]);
-    expect(gap.result.structuredContent.missingSummary).toBe("May–Jun 2026 missing");
+    expect(gap.error.data.passed).toBe(false);
+    expect(gap.error.data.missingMonths).toEqual(["2026-05", "2026-06"]);
+    expect(gap.error.data.missingSummary).toBe("May–Jun 2026 missing");
   });
 
   it("blocks prototype pollution (__proto__, constructor, prototype) in raw and stringified payloads", async () => {
