@@ -1,0 +1,1117 @@
+Department family,Entity,Date,Expense type,Expense area,Supplier,Transaction number,Amount,Description,Supplier Postcode
+HMRC,HMRC,01/04/2025,PROJECT Mandays HMRC,ETG Portfolio Management,GARTNER UK LTD,5100000063,173463.6,Project - Contract Mandays (HMRC controlled),TW20 9AH
+HMRC,HMRC,01/04/2025,SW Licence Sup Off shelf,HMRC Communications,PROBRAND LIMITED,5100000046,39345.6,Software Licence ,B1 1TT
+HMRC,HMRC,01/04/2025,SW Licence Sup Off shelf,Fraud Investigation Service,SAADIAN TECHNOLOGIES UK LTD,5100000090,39810,Software Licence Support - off the shelf,EC1A 4EN
+HMRC,HMRC,01/04/2025,Electronic newspaper,Large Business Service,PRENAX UK,5100000058,59802.13,Electronic newspaper,OX17 3SN
+HMRC,HMRC,01/04/2025,Lifecycle Replace,Estates,Wates Property Services Ltd,5100000057,283763.1,Lifecycle Replacement project,EN1 3XA
+HMRC,HMRC,01/04/2025,Lifecycle Replace,Estates,Wates Property Services Ltd,5100000067,35233.2,Lifecycle Replacement project,EN1 3XA
+HMRC,HMRC,01/04/2025,Project support,CDIO - Core,ALEXANDER MANN SOLUTIONS LTD,5100079392,201600,Project support,EC2M 5TQ
+HMRC,HMRC,01/04/2025,PROJECT Mandays Supp,CDIO - Core,DIGITAL WORKS CONSULTING LTD,5100079391,57400,Project - Contract Mandays (supplier controlled),N20 0LD
+HMRC,HMRC,01/04/2025,SW Licence Sup Managed Serv,CDIO - Core,PEGASYSTEMS LTD,5100000044,836707.92,Software Licence Support ,RG1 3JH
+HMRC,HMRC,01/04/2025,Phones - LL Rental,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100079378,12494.57,Telephones - Landlines Rental,E1 8EE
+HMRC,HMRC,01/04/2025,WAN maint or supp,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100079378,283504.88,Wide area network WAN maintenance or support,E1 8EE
+HMRC,HMRC,01/04/2025,PROJECT Mandays HMRC,CDIO - Core,EVIDEN TECHNOLOGY SERVICES LIMITED,5100000081,37277.47,Project - Contract Mandays (HMRC controlled),WC1V 6EA
+HMRC,HMRC,01/04/2025,Contin Labor Build,Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100000041,33445,Contractor Service,WC1V 6EA
+HMRC,HMRC,02/04/2025,Consultancy - ,CSG Strategy and Change,ALEXANDER MANN SOLUTIONS LTD,5100000110,81337,Consultancy - Organisation and Change Management,EC2M 5TQ
+HMRC,HMRC,02/04/2025,IT Software Licenses and Support,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900007730,12710.38,IT Software Licenses and Support,WV14 0UJ
+HMRC,HMRC,02/04/2025,Telephones-Landline,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900007730,271581.34,Telephones-Landline,WV14 0UJ
+HMRC,HMRC,02/04/2025,Mail and Fulfilment,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,5100000301,161667,Mail and Fulfilment,WV14 0UJ
+HMRC,HMRC,02/04/2025,PROJECT Mandays Supp,"Knowledge, Analysis & Intelligence",EQUAL EXPERTS UK LTD,5100000109,45586.64,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,02/04/2025,Research (VAT rec),"Knowledge, Analysis & Intelligence",IFF RESEARCH LTD,5100000123,23253,Research (VAT recoverable),SE1 0HR
+HMRC,HMRC,02/04/2025,Subscriptions to Pub,Fraud Investigation Service,PRICEWATERHOUSECOOPERS LLP,5100000113,29041.64,Subscriptions to Publications (Irrecoverable VAT),WC2N 6RH
+HMRC,HMRC,02/04/2025,Subscriptions to Pub,Large Business Service,PRICEWATERHOUSECOOPERS LLP,5100000113,20936.99,Subscriptions to Publications (Irrecoverable VAT),WC2N 6RH
+HMRC,HMRC,02/04/2025,Lifecycle Replace,Estates,Wates Property Services Ltd,5100000152,246272.81,Lifecycle Replacement project,EN1 3XA
+HMRC,HMRC,02/04/2025,Lifecycle Replace,Estates,Wates Property Services Ltd,5100000153,49460.22,Lifecycle Replacement project,EN1 3XA
+HMRC,HMRC,02/04/2025,Project support,Estates,Tetra Tech Limited,5100000151,56635.2,Project support,LS1 4ER
+HMRC,HMRC,02/04/2025,Rent (Irrec VAT),Estates,Stratford City Car Park Limited,5100000300,93240,Rent (Irrecoverable VAT),E14 5HP
+HMRC,HMRC,02/04/2025,Rent (Irrec VAT),Estates,Stratford City Car Park Limited,5100000302,93240,Rent (Irrecoverable VAT),E14 5HP
+HMRC,HMRC,02/04/2025,Employee education,HR,ERNST & YOUNG LLP,5100000222,30000,Employee education,SE1 2AF
+HMRC,HMRC,02/04/2025,Maintenance fees,CDIO - Core,SPECIALIST COMPUTER CTR (NON EDI),5100000349,75398.11,Maintenance fees,B11 2LE
+HMRC,HMRC,02/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100000350,27559.35,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,02/04/2025,SW Licence Sup Managed Serv,CDIO - Core,PEGASYSTEMS LTD,5100000325,4861416.16,Software Licence Support ,RG1 3JH
+HMRC,HMRC,02/04/2025,Contact Platform Ser,CDIO - Core,CAPGEMINI,5100000328,723540.91,Contact Platform Services,TF3 3BD
+HMRC,HMRC,02/04/2025,Contact Platform Ser,CDIO - Core,CAPGEMINI,5100000333,121973.17,Contact Platform Services,TF3 3BD
+HMRC,HMRC,02/04/2025,Contact Platform Ser,CDIO - Core,CAPGEMINI,5100000334,27271.21,Contact Platform Services,TF3 3BD
+HMRC,HMRC,02/04/2025,Contact Platform Ser,CDIO - Core,CAPGEMINI,5100000336,22964.42,Contact Platform Services,TF3 3BD
+HMRC,HMRC,02/04/2025,Consultancy – IT,CDIO - Core,Coforge,5100000224,84273.75,Consultancy – IT,EC3M 4AJ
+HMRC,HMRC,02/04/2025,Consultancy – IT,CDIO - Core,Coforge,5100000225,27450,Consultancy – IT,EC3M 4AJ
+HMRC,HMRC,02/04/2025,Consultancy – IT,CDIO - Core,Coforge,5100000226,27450,Consultancy – IT,EC3M 4AJ
+HMRC,HMRC,02/04/2025,SW Licence Sup Off shelf,CDIO - Core,CDW LTD,5100000307,86350.51,Software Licence Support - off the shelf,EC4M 7RB
+HMRC,HMRC,02/04/2025,PROJECT Mandays HMRC,CDIO - Core,COGNIZANT Technology Solutions,5100000108,41598,Project - Contract Mandays (HMRC controlled),EC2M 4AG
+HMRC,HMRC,02/04/2025,Subscriptions to Pub,HMRC Legal Group,PRICEWATERHOUSECOOPERS LLP,5100000113,16891.37,Legal Online Services,WC2N 6RH
+HMRC,HMRC,02/04/2025,Recruitment services,HMRC Legal Group,PEOPLESCOUT LIMITED,5100000322,26584.3,Recruitment Services,W1T 7RQ
+HMRC,HMRC,02/04/2025,Soft Licence Integral,Change Delivery DG & Programme Office,Quantexa Ltd,5100000115,352500,Software Licences - integral to IT Infrastructure,SE1 7ND
+HMRC,HMRC,02/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000338,89086.09,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,03/04/2025,GovDept Serv(VAT Ex),Benefits & Credits Delivery,NATIONAL SAVINGS & INVESTMENTS,5100000606,91233.78,Government departments services (Vat Exempt),SW1V 2QX
+HMRC,HMRC,03/04/2025,GovDept Serv(VAT Ex),CSG Transformation,NATIONAL SAVINGS & INVESTMENTS,5100000611,283143.28,Government departments services (Vat Exempt),SW1V 2QX
+HMRC,HMRC,03/04/2025,GovDept Serv(VAT Ex),CSG Transformation,NATIONAL SAVINGS & INVESTMENTS,5100000546,67502.02,Government departments services (Vat Exempt),SW1V 2QX
+HMRC,HMRC,03/04/2025,Soft Licence Off shelf,Individuals & Small Business Compliance,BOXXE LTD,5100000565,457278.1,Software Licences - off the shelf & not integral to IT Infrastructure,YO31 7RE
+HMRC,HMRC,03/04/2025,Furniture & Fixtures,Estates,Senator International Ltd,5100000384,47229.08,New furniture for quiet space at Croydon RC,BB5 5YE
+HMRC,HMRC,03/04/2025,Minor Works Irrec VAT,Estates,"Convergint Technologies UK, Limited",5100000386,61709.27,Reader upgrade of Gov Pass usage,TN6 3JZ
+HMRC,HMRC,03/04/2025,Minor Works Irrec VAT,Estates,VINCI CONSTRUCTION UK LTD,5100000369,46773.11,"DEFRA onboarding into Worthing, Stage 4 technical design costs",WD24 4WW
+HMRC,HMRC,03/04/2025,SW Licence Sup Managed Serv,Estates,FM SYSTEMS EUROPE LTD,5100000378,25450,Occupeye annual subscription costs,BB1 3NY
+HMRC,HMRC,03/04/2025,Facilities Mgmt.,Estates,OCS GROUP UK LIMITED,5100000397,308645.96,Estates -  Hard FM  contract,IP28 6LG
+HMRC,HMRC,03/04/2025,Facilities Mgmt.,Estates,OCS GROUP UK LIMITED,5100000398,92255.07,Estates -  Hard FM  contract,IP28 6LG
+HMRC,HMRC,03/04/2025,Facilities Mgmt.,Estates,OCS GROUP UK LIMITED,5100000399,330301.26,Estates -  Hard FM  contract,IP28 6LG
+HMRC,HMRC,03/04/2025,Facilities Mgmt.,Estates,Wates Property Services Ltd,5100000395,155529.41,Estates -  Hard FM  contract,EN1 3XA
+HMRC,HMRC,03/04/2025,Facilities Mgmt.,Estates,Wates Property Services Ltd,5100000396,340843.86,Estates -  Hard FM  contract,EN1 3XA
+HMRC,HMRC,03/04/2025,Insurance Irrec VAT,Estates,Workman Holding Account,5100000550,200636.36,Insurance Irrec VAT,EC2V 6EE
+HMRC,HMRC,03/04/2025,Insurance Irrec VAT,Estates,Workman Holding Account,5100000627,90927.8,Insurance Irrec VAT,EC2V 6EE
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000563,25769.76,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000566,31737.79,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000569,29268.54,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000589,31737.79,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000590,31737.79,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000591,31421.78,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000593,25708.4,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,Prop. Man. (Ir VAT),Estates,Re:volve Property Services Ltd,5100000594,25708.4,Property Management Services (Irrecoverable VAT),SK9 1NT
+HMRC,HMRC,03/04/2025,OHS,HR,VITA HEALTH SOLUTIONS LTD,5100000586,22909.25,Occupational health or safety services,EC4Y 8EN
+HMRC,HMRC,03/04/2025,Employee education,CDIO - Core,CSL - KPMG LLP,5100000403,102207.05,Employee education,E14 5GL
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,CDIO - Core,Pennant International Limited,5100000372,94077.5,Project - Contract Mandays (supplier controlled),GL51 6TL
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,CDIO - Core,EVIDEN TECHNOLOGY SERVICES LIMITED,5100000617,36639.19,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,03/04/2025,Soft Licence Off Bespo,CDIO - Core,Hitachi Vantara Ltd.,5100000392,879800,Software Licences - supplier bespoken ,SL24HD
+HMRC,HMRC,03/04/2025,Soft Licence Off shelf,CDIO - Core,BOXXE LTD,5100000561,597546,Software Licences - off the shelf & not integral to IT Infrastructure,YO31 7RE
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100000388,64869.92,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100000389,64869.92,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,03/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007824,24231.82,Virtual Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007846,48447.6,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007847,50251.74,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,Amazon Web Services UK,1900007922,191918.93,Virtual Hosting and Infrastructure,EC2A 2FA
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007830,664108.76,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007831,91457.91,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007841,57251.09,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007853,210623.48,Virtual Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007855,476986.57,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007882,21873.34,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,SW Licence Sup Off shelf,CDIO - Core,RELX (UK) LTD T/A LEXISNEXIS,5100000544,67800,Software Licence Support - off the shelf,SM2 5AS
+HMRC,HMRC,03/04/2025,Electronic newspaper,CDIO - Core,RELX (UK) LTD T/A LEXISNEXIS,5100000553,790769,Electronic newspaper,SM2 5AS
+HMRC,HMRC,03/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007891,768480.34,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,03/04/2025,PROJECT Mandays HMRC,CDIO - Core,VERSION 1 SOLUTIONS LTD,5100000607,50460,Project - Contract Mandays (HMRC controlled),B97 4DL
+HMRC,HMRC,03/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,SYNYEGA LTD,5100000362,38175,Project - Contract Mandays (HMRC controlled),WA3 6FW
+HMRC,HMRC,03/04/2025,Consultancy - Techni,Change Delivery DG & Programme Office,SYNYEGA LTD,5100000363,27442.08,Consultancy - Technical,WA3 6FW
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,Posterity Milestone Consortium,5100000585,68707.78,Project - Contract Mandays (supplier controlled),FY8 4QZ
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100000370,143098.35,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100000371,143098.35,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000416,38105,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000417,23232,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000418,67910,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000419,42472,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000421,38324,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000420,100053.2,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,03/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000422,103452,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,03/04/2025,Contin Labor Build,Change Delivery DG & Programme Office,DELOITTE LLP (L),5100000557,364098.94,Contractor Service,EC4A 3HQ
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,ETG Customer Process Design,CAPGEMINI,5100000695,30185.59,Project - Contract Mandays Flagging (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,Contingent Labour-Other,ETG Directors & Private Office,ALEXANDER MANN SOLUTIONS LTD,5100000765,25130.4,Contingent Labour - Other Specialist Contractors,EC2M 5TQ
+HMRC,HMRC,04/04/2025,Legal Ser. (ZR VAT),Debt Management,HASTINGS & CO,5100000910,60624.4,Legal Services (Zero Rated VAT),G3 8AZ
+HMRC,HMRC,04/04/2025,Paper surveys,"Knowledge, Analysis & Intelligence",OFFICE FOR NATIONAL STATISTICS,5100000690,84187.92,Paper surveys,NP10 8XG
+HMRC,HMRC,04/04/2025,Maintenance fees,"Risk, Control and Financial Accounting",CAPGEMINI,5100000696,29449.87,ETMP System Maintenance,TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Compliance Operations Directorate,Coforge,5100000924,55000,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Compliance Operations Directorate,Coforge,5100000925,55000,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Compliance Operations Directorate,Coforge,5100000926,55000,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Large Business Service,CAPGEMINI,5100000862,46860.38,Development costs of HMRC IT Systems.,TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100000649,65032.5,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,04/04/2025,Building management,Estates,Tetra Tech Limited,5100000953,144480,Audit of BMS system at various sites to enable smart building rollout,LS1 4ER
+HMRC,HMRC,04/04/2025,Building management,Estates,Tetra Tech Limited,5100000676,33120,Building management,LS1 4ER
+HMRC,HMRC,04/04/2025,Building management,Estates,Tetra Tech Limited,5100000680,33120,Building management,LS1 4ER
+HMRC,HMRC,04/04/2025,Building management,Estates,Tetra Tech Limited,5100000681,33120,Building management,LS1 4ER
+HMRC,HMRC,04/04/2025,Soft FM Services,Estates,SODEXO LTD,5100000903,672419.33,Estates -  Soft FM  contract,M50 2UE
+HMRC,HMRC,04/04/2025,Soft FM Services,Estates,SODEXO LTD,5100000913,84783.84,Estates -  Soft FM  contract,M50 2UE
+HMRC,HMRC,04/04/2025,Govt dept services,HR,CABINET OFFICE,5100000940,29711.81,Government departments services,FY1 9JN
+HMRC,HMRC,04/04/2025,OHS,HR,HEALTH PARTNERS GROUP LIMITED,5100000663,252289.91,Occupational health or safety services,TN22 5AA
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,North Highland UK Limited,5100000951,214390,Project - Contract Mandays (supplier controlled),EC1N 2TD
+HMRC,HMRC,04/04/2025,Maintenance fees,CDIO - Core,CAPGEMINI,5100000860,48795.62,Maintenance fees,TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000959,103462.1,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000699,24413.43,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000700,33449.11,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000702,87816.17,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100000960,50583.49,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,04/04/2025,Hardware maintenance,CDIO - Core,INSIGHT DIRECT (UK) LTD,5100000708,227897.54,Hardware maintenance,S1 2JF
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000734,23000,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000739,38690,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000742,52867.99,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000974,22112.5,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,Tablet computers,CDIO - Core,FUJITSU SERVICES LTD,5100000664,112720.41,Tablet computers,WA3 6GD
+HMRC,HMRC,04/04/2025,Tablet computers,CDIO - Core,FUJITSU SERVICES LTD,5100000666,498947.36,Tablet computers,WA3 6GD
+HMRC,HMRC,04/04/2025,Desktop Managed Serv,CDIO - Core,FUJITSU SERVICES LTD,5100000667,96550.08,Desktop Managed Serv,WA3 6GD
+HMRC,HMRC,04/04/2025,Tablet computers,CDIO - Core,FUJITSU SERVICES LTD,5100000669,488968.42,Tablet computers,WA3 6GD
+HMRC,HMRC,04/04/2025,Tablet computers,CDIO - Core,FUJITSU SERVICES LTD,5100000671,498947.36,Tablet computers,WA3 6GD
+HMRC,HMRC,04/04/2025,Other IT Hardware,CDIO - Core,FUJITSU SERVICES LTD,5100000672,754712.41,Other IT Hardware,WA3 6GD
+HMRC,HMRC,04/04/2025,Tablet computers,CDIO - Core,FUJITSU SERVICES LTD,5100000673,498947.36,Tablet computers,WA3 6GD
+HMRC,HMRC,04/04/2025,Tablet computers,CDIO - Core,FUJITSU SERVICES LTD,5100000677,498947.37,Tablet computers,WA3 6GD
+HMRC,HMRC,04/04/2025,Tablet computers,CDIO - Core,FUJITSU SERVICES LTD,5100000678,498947.36,Tablet computers,WA3 6GD
+HMRC,HMRC,04/04/2025,Business Continuity & Disaster Recovery,CDIO - Core,FUJITSU SERVICES LTD,1900007969,48637.79,Business Continuity & Disaster Recovery,WA3 6GD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000865,100000,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,Management of Agreement & Admin Costs,CDIO - Core,FUJITSU SERVICES LTD,1900008033,559250.68,Management of Agreement & Admin Costs,WA3 6GD
+HMRC,HMRC,04/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007986,75931.83,Virtual Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007989,61759.06,Virtual Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007990,189443.69,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007991,315698.67,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007978,794078.02,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007987,140109.39,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,Coforge,5100000927,50000,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,Coforge,5100000929,33075,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,04/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900008040,433333,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,04/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900008041,876859.12,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,04/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900008042,54658.43,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,04/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900008048,51549.46,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,04/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900007966,42313.06,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900008043,365803.94,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,04/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900008044,247065.94,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,04/04/2025,Physical Hosting,CDIO - Core,FUJITSU SERVICES LTD,5100000954,20908.23,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,Physical Hosting,CDIO - Core,FUJITSU SERVICES LTD,5100000955,69341.61,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,04/04/2025,PROJECT Mandays HMRC,CDIO - Core,MERCATOR IT SOLUTIONS LTD,5100000697,242694,Project - Contract Mandays (HMRC controlled),TN6 2TT
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100000691,229272,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,Telephony Services,CDIO - Core,FUJITSU SERVICES LTD,1900007996,21127.8,Telephony Services,WA3 6GD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000698,864866.11,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000947,33851.38,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000748,86683.05,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000749,39785.72,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000752,21197.74,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000758,139802.86,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000759,54981.16,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100000675,53299.47,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100000746,117891.43,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000685,151084.15,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100000686,151084.17,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100000745,650000,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100000967,41843.67,IT Contractors,AL1 5HE
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100000723,34080.78,IT Contractors,TF3 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100000978,38784,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Customs Change Delivery,FUJITSU SERVICES LTD,5100000966,25268.14,CHIEF Decommissioning Contractor Costs,WA3 6GD
+HMRC,HMRC,04/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100000967,41843.67,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,04/04/2025,Sys Software Maint,Customs Policy and Strategy,ENGINE PARTNERS UK LLP,5100000785,184503.33,System Management Software Maintenance,W1W 7RT
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,ETG Directors & Private Office,North Highland UK Limited,5100001143,166980,Project - Contract Mandays (HMRC controlled),EC1N 2TD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CSG Strategy and Change,CAPGEMINI,5100001383,28217.66,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,SW Licence Sup Managed Serv,Debt Management,PEOPLESAFE,5100001298,39060,Software Licence Support ,KT17 1HS
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Operational Excellence & Output Mgmt,CAPGEMINI,5100001083,21419.51,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,PT Operations,NUANCE COMMUNICATIONS IRELAND LTD,5100000367,60890.71,Project - Contract Mandays (supplier controlled),"D02 F721,"
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Government Banking and Payments,CAPGEMINI,5100001080,21590,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Compliance Operations Directorate,CAPGEMINI,5100001384,49434.25,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Compliance Operations Directorate,CAPGEMINI,5100001075,43415.39,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Compliance Operations Directorate,Coforge,5100001017,24087,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,07/04/2025,Consultancy – IT,Estates,FUJITSU SERVICES LTD,5100001361,48000,IT Consultancy for Smart building intelligent energy analysis,WA3 6GD
+HMRC,HMRC,07/04/2025,Furniture & Fixtures,Estates,BATES OFFICE SERVICES LTD,5100001309,47208,Manufacture and installation of pods and monitor arms in quiet space at Croydon RC,ME2 2LS
+HMRC,HMRC,07/04/2025,Lifecycle Replace,Estates,OCS GROUP UK LIMITED,5100001382,38457.5,Lifecycle Replacement project,IP28 6LG
+HMRC,HMRC,07/04/2025,Soft FM Services,Estates,SODEXO LTD,5100001121,26801.43,Estates -  Soft FM  contract,M50 2UE
+HMRC,HMRC,07/04/2025,Soft FM Services,Estates,SODEXO LTD,5100001122,601311.15,Estates -  Soft FM  contract,M50 2UE
+HMRC,HMRC,07/04/2025,Soft FM Services,Estates,SODEXO LTD,5100001123,52029.7,Estates -  Soft FM  contract,M50 2UE
+HMRC,HMRC,07/04/2025,Legal Solicitors fee,HR,GOVERNMENT LEGAL DEPARTMENT,5100001290,148069.4,Legal Service; Solicitors fees,SW1H 9GL
+HMRC,HMRC,07/04/2025,Employee education,HR,CSL - KPMG LLP,5100001134,24104.13,Employee education,E14 5GL
+HMRC,HMRC,07/04/2025,Employee education,HR,CSL - KPMG LLP,5100001135,24104.13,Employee education,E14 5GL
+HMRC,HMRC,07/04/2025,Employee education,HR,CSL - KPMG LLP,5100077778,117520.84,Employee education,E14 5GL
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,COMPUTACENTER (UK) LTD,5100001193,24209.82,Project - Contract Mandays (supplier controlled),AL10 9TW
+HMRC,HMRC,07/04/2025,Soft Licence Integral,CDIO - Core,SoftwareOne UK Ltd,5100001326,119200.3,Software Licences - integral to IT Infrastructure,TW9 2RD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001103,27273.65,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,Project support,CDIO - Core,BUTTERFLY PROJECTS LTD,5100001087,104451.6,Project support,CF83 3GG
+HMRC,HMRC,07/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,Amazon Web Services UK,1900009713,109732.46,Virtual Hosting and Infrastructure,EC2A 2FA
+HMRC,HMRC,07/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,Amazon Web Services UK,1900011879,145205.49,Virtual Hosting and Infrastructure,EC2A 2FA
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,CDIO - Core,FUJITSU SERVICES LTD,5100001335,43125.58,Project - Contract Mandays (HMRC controlled),WA3 6GD
+HMRC,HMRC,07/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900008117,128592.73,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,07/04/2025,Physical Hosting,CDIO - Core,FUJITSU SERVICES LTD,5100000996,629656.42,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100001088,78092.8,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100001093,748653.36,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100001094,245792.82,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100001096,110494.03,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100001097,161231.08,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,07/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900009708,517757.48,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,07/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900009710,40870.14,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,07/04/2025,Maintenance fees,CDIO - Core,CAPGEMINI,5100001319,139873.97,Maintenance fees,TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001339,32102,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001346,96643.65,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001347,88902.43,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,HITACHI SOLUTIONS EUROPE LTD,5100001343,780397.28,Project - Contract Mandays (supplier controlled),EC2N 1HQ
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,Coforge,5100000999,40100,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,Coforge,5100001002,40100,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,Coforge,5100001108,24675,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,07/04/2025,System Maintenance,CDIO - Core,ACCENTURE (UK) LTD,1900009742,567257.12,System Maintenance,EC3M 3BD
+HMRC,HMRC,07/04/2025,Soft Licence Integral,CDIO - Core,RESTORE DIGITAL LTD,5100001244,59340,Software Licences - integral to IT Infrastructure,WV14 0UJ
+HMRC,HMRC,07/04/2025,Contin Labor Build,CDIO - Core,CAPGEMINI,5100000977,32992.22,Contractor Service,TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,CDIO - Core,Automation Logic,5100001399,40970,Project - Contract Mandays (supplier controlled),EC3V 1LP
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,CDIO - Core,VERSION 1 SOLUTIONS LTD,5100001059,129180,Project - Contract Mandays (HMRC controlled),B97 4DL
+HMRC,HMRC,07/04/2025,Prof membership,Change Delivery DG & Programme Office,CABINET OFFICE,5100001312,46200,Professional membership,NP10 8FZ
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100001215,40320,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001234,27891.55,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100001237,73255.2,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100001238,89704.1,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100001239,113297,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001240,121289.67,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100001241,158661.6,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100001236,60573.98,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,NUANCE COMMUNICATIONS IRELAND LTD,5100000588,144303.94,Project - Contract Mandays (supplier controlled),"D02 F721,"
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001333,198234.59,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ORACLE CORPORATION (UK) LTD,5100001098,258742.5,Project - Contract Mandays (supplier controlled),RG6 1RA
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001042,276150.16,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001043,21660.01,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001044,24088.07,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,FINYX CONSULTING LTD,5100001357,46994.4,Project - Contract Mandays (HMRC controlled),YO10 5GA
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100000982,913510.09,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100000984,376130.88,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001030,45778.67,IT Contractors,TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001029,35980.46,IT Contractors,TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001032,60460.79,IT Contractors,TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001372,77357.26,IT Contractors,TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100001115,44998.5,IT Contractors,EC2M 4AG
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001243,37171.1,IT Contractors,TF3 3BD
+HMRC,HMRC,07/04/2025,Contin Labor Build,Customs Change Delivery,SPECIALIST COMPUTER CTR (NON EDI),5100001092,2576770.61,Customs Declaration Service Contractor Costs,B11 2LE
+HMRC,HMRC,07/04/2025,Contin Labor Build,Customs Change Delivery,SPECIALIST COMPUTER CTR (NON EDI),5100001101,768376.12,Customs Declaration Service Contractor Costs,B11 2LE
+HMRC,HMRC,07/04/2025,Contin Labor Build,Customs Change Delivery,SPECIALIST COMPUTER CTR (NON EDI),5100001105,587539.93,Customs Declaration Service Contractor Costs,B11 2LE
+HMRC,HMRC,07/04/2025,Contin Labor Build,Customs Change Delivery,SPECIALIST COMPUTER CTR (NON EDI),5100001109,185772.78,Customs Declaration Service Contractor Costs,B11 2LE
+HMRC,HMRC,07/04/2025,Contin Labor Build,Customs Change Delivery,SPECIALIST COMPUTER CTR (NON EDI),5100001129,31137.69,Customs Declaration Service Contractor Costs,B11 2LE
+HMRC,HMRC,07/04/2025,Contin Labor Build,Customs Change Delivery,SPECIALIST COMPUTER CTR (NON EDI),5100001131,38179.34,Customs Declaration Service Contractor Costs,B11 2LE
+HMRC,HMRC,07/04/2025,Contin Labor Build,Customs Change Delivery,SPECIALIST COMPUTER CTR (NON EDI),5100001132,73340.74,Customs Declaration Service Contractor Costs,B11 2LE
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100001013,21508.99,Customs Declaration Service Contractor Costs,AL1 5HE
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100001015,173671.72,Customs Declaration Service Contractor Costs,AL1 5HE
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100001016,87516.98,Customs Declaration Service Contractor Costs,AL1 5HE
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100001315,21850.4,Customs Declaration Service Contractor Costs,AL1 5HE
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100001012,38984.93,Customs Declaration Service Contractor Costs,WC1V 6EA
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100001003,41600,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,CAPGEMINI,5100001381,22101.96,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100001005,27361.8,CHIEF Decommissioning Contractor Costs,AL1 5HE
+HMRC,HMRC,07/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100001125,171978.26,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,08/04/2025,Contact Platform Ser,CSG Strategy and Change,CAPGEMINI,5100001741,35547.02,Contact Platform Services,TF3 3BD
+HMRC,HMRC,08/04/2025,Insolvency Services,Debt Management,THE INSOLVENCY SERVICE,5100001655,-61396,Insolvency services (VAT recoverable).,B4 6FD
+HMRC,HMRC,08/04/2025,Insolvency Services,Debt Management,THE INSOLVENCY SERVICE,5100001655,368376,Insolvency services (VAT recoverable).,B4 6FD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Government Banking and Payments,CAPGEMINI,5100001422,167847.31,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Compliance Strategy Delivery,CAPGEMINI,5100001691,31615.42,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,Block Charges,Risk & Intelligence,"FOREIGN, COMMONWEALTH & DEVELOPMENT",5100001719,595095.54,Block Charges,G75 8EA
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Risk & Intelligence,CAPGEMINI,5100001704,29338.48,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Risk & Intelligence,CAPGEMINI,5100001706,31812.23,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Risk & Intelligence,CAPGEMINI,5100001747,120240.55,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,Cons COS 52 (Ir VAT),CFO Transformation Programmes,AECOM LTD,5100001423,25136.04,"Consultancy – not legal, audit or advice (Irrecoverable VAT)",G2 7ER
+HMRC,HMRC,08/04/2025,Consultancy – IT,Unity Business Services,SAP (UK) LTD,5100001712,261060.21,Consultancy – IT,TW14 8HD
+HMRC,HMRC,08/04/2025,Soft Licence Integral,Unity Business Services,EPI-USE LTD,5100001695,55777.16,Software Licences - integral to IT Infrastructure,NW4 4DJ
+HMRC,HMRC,08/04/2025,Soft Licence Integral,CDIO - Core,SoftwareOne UK Ltd,5100001739,2720039.18,Software Licences - integral to IT Infrastructure,TW9 2RD
+HMRC,HMRC,08/04/2025,procurement contract,CDIO - Core,Baringa Partners LLP,5100001696,249997,procurement contract,SW1E 6AJ
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001658,35861.13,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001701,95969.61,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,Non-IT Contingent Labour,CDIO - Core,CAPGEMINI,1900011901,1837170.12,Non-IT Contingent Labour,TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100001464,77212.66,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100001465,77212.67,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100001469,22661.21,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,08/04/2025,Contact Platform Ser,CDIO - Core,CAPITA CUSTOMER MANAGEMENT LTD,5100001477,135717.67,Contact Platform Services,DL1 9HN
+HMRC,HMRC,08/04/2025,Contact Platform Ser,CDIO - Core,CAPITA CUSTOMER MANAGEMENT LTD,5100001478,25775.17,Contact Platform Services,DL1 9HN
+HMRC,HMRC,08/04/2025,Govt dept services,CDIO - Core,DVLA,5100001452,-54323.86,Government departments services,SA6 7JL
+HMRC,HMRC,08/04/2025,Govt dept services,CDIO - Core,DVLA,5100001452,325943.18,Government departments services,SA6 7JL
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001680,38225.96,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001698,36295.89,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,Consultancy – IT,CDIO - Core,COGNIZANT Technology Solutions,5100001485,29205,Consultancy – IT,EC2M 4AG
+HMRC,HMRC,08/04/2025,Consultancy – IT,CDIO - Core,COGNIZANT Technology Solutions,5100001486,29205,Consultancy – IT,EC2M 4AG
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,Coforge,5100001475,48500,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,Coforge,5100001737,34338,Project - Contract Mandays (supplier controlled),EC3M 4AJ
+HMRC,HMRC,08/04/2025,Project support,CDIO - Core,CAPGEMINI,5100001672,127422.85,Project support,TF3 3BD
+HMRC,HMRC,08/04/2025,Soft Licence Off shelf,CDIO - Core,BYTES SOFTWARE SERVICES LTD,5100001460,41014.43,Software Licences - off the shelf & not integral to IT Infrastructure,KT22 7TW
+HMRC,HMRC,08/04/2025,IT Software Licenses and Support,CDIO - Core,VIVANSA,1900011897,64491.41,IT Software Licenses and Support,1300
+HMRC,HMRC,08/04/2025,Consultancy - Techni,CDIO - Core,SYNYEGA LTD,5100001417,154000,Consultancy - Technical,WA3 6FW
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001453,26479.42,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,Virtual Hosting,CDIO - Core,Amazon Web Services UK,5100001677,1322608.26,Virtual Hosting and Infrastructure,EC2A 2FA
+HMRC,HMRC,08/04/2025,PROJECT Mandays HMRC,CDIO Transformation Programmes,North Highland UK Limited,5100001470,49020,Project - Contract Mandays (HMRC controlled),EC1N 2TD
+HMRC,HMRC,08/04/2025,PROJECT Mandays HMRC,CDIO Transformation Programmes,North Highland UK Limited,5100001476,621353.4,Project - Contract Mandays (HMRC controlled),EC1N 2TD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001412,32450.71,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001693,39426.77,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001742,189235.74,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001694,46393.11,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,EVIDEN TECHNOLOGY SERVICES LIMITED,5100001445,60401.47,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,EVIDEN TECHNOLOGY SERVICES LIMITED,5100001451,42259.75,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,EVIDEN TECHNOLOGY SERVICES LIMITED,5100001665,125858.51,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001715,103360.53,IT Contractors,TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100001484,77199.72,IT Contractors,AL1 5HE
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001481,126293.63,IT Contractors,TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100001482,22563.36,IT Contractors,AL1 5HE
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100001480,32967.95,IT Contractors,TF3 3BD
+HMRC,HMRC,08/04/2025,PROJECT Mandays HMRC,Customs Change Delivery,COGNIZANT Technology Solutions,5100001420,56775.6,Customs Declaration Service Contractor Costs,EC2M 4AG
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Customs Change Delivery,FUJITSU SERVICES LTD,5100001421,150257.29,CHIEF Decommissioning Contractor Costs,WA3 6GD
+HMRC,HMRC,08/04/2025,PROJECT Mandays Supp,Customs Change Delivery,FUJITSU SERVICES LTD,5100001730,52887.02,CHIEF Decommissioning Contractor Costs,WA3 6GD
+HMRC,HMRC,09/04/2025,Nat Pst Del Ser(VAT),Operational Excellence & Output Mgmt,Royal Mail Group Ltd,5100002085,164966.93,National postal delivery services (Vat Recoverable),S49 1HQ
+HMRC,HMRC,09/04/2025,National postal EVAT,Operational Excellence & Output Mgmt,Royal Mail Group Ltd,5100002085,28814.38,National postal delivery services (Exempt VAT),S49 1HQ
+HMRC,HMRC,09/04/2025,National postal ZVAT,Operational Excellence & Output Mgmt,Royal Mail Group Ltd,5100002085,455.87,National postal delivery services (Zero rated VAT),S49 1HQ
+HMRC,HMRC,09/04/2025,Internat. Courier,Operational Excellence & Output Mgmt,G3 WORLDWIDE (UK) LTD,5100002092,257861.43,International Courier Service,UB2 5LF
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Government Banking and Payments,CAPGEMINI,5100001786,98037.62,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,Project support,Government Banking and Payments,BARCLAYS BANK PLC T/A BARCLAYCARD,5100002090,20111.28,Project support,E14 5HP
+HMRC,HMRC,09/04/2025,GBS Operational bank,Government Banking and Payments,BARCLAYS BANK PLC T/A BARCLAYCARD,5100002090,1178788.28,GBS Operational bank charges,E14 5HP
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,CCG Transformation,CGI IT UK LTD,5100002098,44350,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,09/04/2025,SW Licence Sup Off shelf,Large Business Service,IBISWORLD LTD,5100002006,252358.8,Software Licence Support - off the shelf,SW1P 1RT
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Risk & Intelligence,CAPGEMINI,5100001751,42145.13,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,Contin Labor Build,Risk & Intelligence,BUTTERFLY PROJECTS LTD,5100001772,68455,Contractor Service,CF83 3GG
+HMRC,HMRC,09/04/2025,Office Fit Rec VAT,CFO Transformation Programmes,BOWMER AND KIRKLAND LIMITED,5100002118,164547,Office Fit Recoverable VAT,DE56 2BW
+HMRC,HMRC,09/04/2025,Office Fit Irrec VAT,CFO Transformation Programmes,JOHN GRAHAM CONSTRUCTION LTD,5100002129,145700.37,Office Fit Irrecoverable VAT,BT26 6HX
+HMRC,HMRC,09/04/2025,Office Fit Irrec VAT,CFO Transformation Programmes,JOHN GRAHAM CONSTRUCTION LTD,5100002130,129395.38,Office Fit Irrecoverable VAT,BT26 6HX
+HMRC,HMRC,09/04/2025,Employee education,Estates,INSTITUTE OF WORKPLACE AND,5100002117,615.83,Employee education,SW1A 1QA
+HMRC,HMRC,09/04/2025,Prof membership,Estates,INSTITUTE OF WORKPLACE AND,5100002117,38945,Professional membership,SW1A 1QA
+HMRC,HMRC,09/04/2025,Project support,CDIO - Core,People for Research Ltd,5100002115,38969.7,Project support,BS1 4HG
+HMRC,HMRC,09/04/2025,Project support,CDIO - Core,People for Research Ltd,5100002115,-1749,Project support,BS1 4HG
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001826,58354.95,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,procurement contract,CDIO - Core,Baringa Partners LLP,5100001755,249998,procurement contract,SW1E 6AJ
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001807,106756.98,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001808,70862.39,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001809,25392.12,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,SW Licence Sup Managed Serv,CDIO - Core,BYTES SOFTWARE SERVICES LTD,5100001879,44431.58,Software Licence Support ,KT22 7TW
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017238,28875,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017242,214925,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017244,24375,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017245,80600,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017246,247125,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017247,110187.5,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017248,45100,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017249,87037.5,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,Non-IT Contingent Labour,CDIO - Core,NETCOMPANY UK Limited,1900017253,113300,Non-IT Contingent Labour,EC4R 9AT
+HMRC,HMRC,09/04/2025,"Furniture, Fixtures & Equipment",CDIO - Core,SAS SOFTWARE LTD,1900017284,346046,"Furniture, Fixtures & Equipment",SL7 2EB
+HMRC,HMRC,09/04/2025,EU supply - Rec. VAT,CDIO - Core,NUANCE COMMUNICATIONS IRELAND LTD,5100001446,116131.63,EU supply - Recoverable VAT,"D02 F721,"
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100001792,396164.99,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900017256,73046.72,Virtual Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,09/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900017259,205502.39,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,09/04/2025,PROJECT Mandays HMRC,CDIO - Core,MERCATOR IT SOLUTIONS LTD,5100002108,36968.64,Project - Contract Mandays (HMRC controlled),TN6 2TT
+HMRC,HMRC,09/04/2025,PROJECT Mandays HMRC,CDIO - Core,EVIDEN TECHNOLOGY SERVICES LIMITED,5100001830,34755,Project - Contract Mandays (HMRC controlled),WC1V 6EA
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,OPENCAST SOFTWARE EUROPE LTD,5100001841,78215.63,Project - Contract Mandays (supplier controlled),NE6 2HL
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001837,25300.87,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001839,30409.2,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100001854,45000,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001812,25685.69,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100001815,27593.4,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001810,37857.88,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001828,140841.39,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001811,27716.55,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100001814,28185.48,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001843,17170.92,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001845,27629.08,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EQUAL EXPERTS UK LTD,5100002122,72861.86,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001843,33387.37,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001845,9577.36,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001806,56055.2,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001754,92990.4,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001866,40454.9,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100001863,63144.39,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100001848,95828,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002095,63600,IT Contractors,AL1 5HE
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002094,34500,IT Contractors,AL1 5HE
+HMRC,HMRC,09/04/2025,Rent (Irrec VAT),B&T Customs Change Delivery,CHANNEL PORTS LTD,5100001871,74400,Inland Border Facility Running cost,CT21 4BL
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,B&T DG Finance & Risk,CAPGEMINI,5100001859,32724.23,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,B&T DG Finance & Risk,CAPGEMINI,5100001795,28009.24,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,09/04/2025,PROJECT Mandays Supp,Customs Change Delivery,CAPGEMINI,5100001787,21120.44,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,Debt coll serv (DEL),Debt Management,TDX GROUP LTD,5100002399,2743843.15,Debt collection services,LS1 4AP
+HMRC,HMRC,10/04/2025,Debt coll serv (DEL),Debt Management,TDX GROUP LTD,5100002395,114676.8,Debt collection services,LS1 4AP
+HMRC,HMRC,10/04/2025,Debt coll serv (DEL),Debt Management,TDX GROUP LTD,5100002386,33647.05,Debt collection services,LS1 4AP
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002355,37628.65,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002357,28511.55,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002158,24110.6,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002346,23190.17,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002348,33625.66,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,ACCENTURE (UK) LTD,5100002301,23064.61,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Government Banking and Payments,CAPGEMINI,5100002433,49720.31,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,Project support,CCG Transformation,Baringa Partners LLP,5100002185,75880.67,Project support,SW1E 6AJ
+HMRC,HMRC,10/04/2025,Grant in Aid Funding,Fraud Investigation Service,Chartered Trading Standards,5100002394,682500,Grant Funding,SS15 6TH
+HMRC,HMRC,10/04/2025,Contin Labor Build,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100002297,129375,Contractor Service,AL1 5HE
+HMRC,HMRC,10/04/2025,Physical Data Transfer,Risk & Intelligence,BUTTERFLY PROJECTS LTD,5100002209,52238,Physical Data Transfer,CF83 3GG
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100002193,388655,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,10/04/2025,Lifecycle Replace,Estates,BELLROCK PROPERTY & FACILITIES,5100002207,42689.92,Lifecycle Replacement project,LE1 6LP
+HMRC,HMRC,10/04/2025,Business Rates,Estates,BRADFORD COUNCIL,5100002421,64380,Business Rates,BD1 1HX
+HMRC,HMRC,10/04/2025,Business Rates,Estates,IPSWICH BOROUGH COUNCIL,5100002417,37504.13,Business Rates,IP1 2EE
+HMRC,HMRC,10/04/2025,Property services,Estates,Cushman & Wakefield,5100002177,107220,Property services,EC2N 1AR
+HMRC,HMRC,10/04/2025,Business Rates,Estates,BRADFORD COUNCIL,5100002421,337995,Business Rates,BD1 1HX
+HMRC,HMRC,10/04/2025,Business Rates,Estates,IPSWICH BOROUGH COUNCIL,5100002417,183108.37,Business Rates,IP1 2EE
+HMRC,HMRC,10/04/2025,SW Licence Sup Off shelf,HR,ORGVUE LIMITED,5100002452,1527256.8,Software Licence Support - off the shelf,EC2V 6DT
+HMRC,HMRC,10/04/2025,SW Licence Sup Off shelf,HR,ORGVUE LIMITED,5100002452,-258000,Software Licence Support - off the shelf,EC2V 6DT
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002459,38932.14,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002155,27462.74,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002457,26855.51,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017336,254089.39,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017337,416666.67,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017338,162756.88,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017345,41740.62,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017346,60087.67,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017351,60773.29,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017355,47628.65,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017357,27452.94,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017358,59391.87,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017359,152789,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017362,212936.29,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017363,232566.06,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900017366,53056.88,Desktop Services,WA3 6GD
+HMRC,HMRC,10/04/2025,SW Licence Sup Off shelf,CDIO - Core,CAPGEMINI,5100002398,57849.93,Software Licence Support - off the shelf,TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100002132,59879.93,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100002133,59879.93,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,10/04/2025,Computer accessories,CDIO - Core,ULTIMA BUSINESS SOLUTIONS LIMITED,5100002352,107400,Computer accessories,RG2 0NA
+HMRC,HMRC,10/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,Amazon Web Services UK,1900017291,1597643.69,Virtual Hosting and Infrastructure,EC2A 2FA
+HMRC,HMRC,10/04/2025,Contact Platform Ser,CDIO - Core,CAPITA CUSTOMER MANAGEMENT LTD,5100002438,41529,Contact Platform Services,DL1 9HN
+HMRC,HMRC,10/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,Amazon Web Services UK,1900017339,3316941.65,Virtual Hosting and Infrastructure,EC2A 2FA
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002305,40389.21,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002431,33161.68,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002442,137575.88,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002446,63912.48,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002212,101951.14,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,10/04/2025,IT Delivery Charges,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100002181,30888.68,IT Delivery Charges,WC1V 6EA
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002390,23876.24,IT Contractors,AL1 5HE
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002392,23400,IT Contractors,AL1 5HE
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100002358,36879.98,IT Contractors,TF3 3BD
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002447,41363.44,Customs Declaration Service Contractor Costs,AL1 5HE
+HMRC,HMRC,10/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002448,168301.88,Customs Declaration Service Contractor Costs,AL1 5HE
+HMRC,HMRC,10/04/2025,Contin Labor Build,Customs Change Delivery,NETCOMPANY UK Limited,5100002456,55907,Contractor Service,EC4R 9AT
+HMRC,HMRC,11/04/2025,Consultancy - Organi,ETG Customer Process Design,ALEXANDER MANN SOLUTIONS LTD,5100002511,72200,Consultancy - Organisation and Change Management,EC2M 5TQ
+HMRC,HMRC,11/04/2025,Consultancy Non IT,ETG Portfolio Management,ALEXANDER MANN SOLUTIONS LTD,1900021658,171022.8,Consultancy Non IT,EC2M 5TQ
+HMRC,HMRC,11/04/2025,Contracted Services,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900021646,1186223.73,Contracted Services,WV14 0UJ
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002725,42375,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002697,26076.76,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002535,57707.66,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002536,48912.31,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,EVIDEN TECHNOLOGY SERVICES LIMITED,5100002534,34365.22,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002687,29078.58,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002689,62244.45,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,SW Licence Sup Off shelf,Government Banking and Payments,Bottomline Technologies,5100002653,72004.2,Software Licence Support - off the shelf,GU51 2QJ
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Government Banking and Payments,CAPGEMINI,5100002664,39279.09,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,Minor Works Rec VAT,Estates,NEWCASTLE ESTATE PARTNERSHIP,5100002642,150579.4,IBCA Refurbishment of office at BPV,BS1 4DJ
+HMRC,HMRC,11/04/2025,Minor Works Rec VAT,Estates,NEWCASTLE ESTATE PARTNERSHIP,5100002645,88374.34,Churn & Disposal for space reduction at BPV,BS1 4DJ
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002670,9057.6,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002695,9146.4,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002696,9146.4,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002709,53724,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,PORTSMOUTH CITY COUNCIL,5100002708,59496,Business Rates,PO1 2BE
+HMRC,HMRC,11/04/2025,Business Rates,Estates,CROYDON COUNCIL,5100002701,19530,Business Rates,CR9 1BQ
+HMRC,HMRC,11/04/2025,Business Rates,Estates,PRESTON BOROUGH COUNCIL,5100002688,43290,Business Rates,PR1 2GD
+HMRC,HMRC,11/04/2025,Business Rates,Estates,SUNDERLAND COUNCIL,5100002710,121656,Business Rates,SR2 7DN
+HMRC,HMRC,11/04/2025,Business Rates,Estates,WORTHING BOROUGH COUNCIL,5100002711,40404,Business Rates,BN11 1HB
+HMRC,HMRC,11/04/2025,Prop. Man. (Ir VAT),Estates,SCOTTISH POLICE AUTHORITY,5100002660,257268,Property Management Services (Irrecoverable VAT),G40 4EH
+HMRC,HMRC,11/04/2025,Prop. Man. (Ir VAT),Estates,SCOTTISH POLICE AUTHORITY,5100002660,604.03,Property Management Services (Irrecoverable VAT),G40 4EH
+HMRC,HMRC,11/04/2025,Rent (Irrec VAT),Estates,CBRE NI LTD,5100002656,740789.7,Rent (Irrecoverable VAT),BT2 8BG
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002670,47552.4,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002695,48018.6,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002696,48018.6,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,BOROUGH OF TELFORD & WREKIN,5100002709,282051,Business Rates,TF3 4LP
+HMRC,HMRC,11/04/2025,Business Rates,Estates,PORTSMOUTH CITY COUNCIL,5100002708,312354,Business Rates,PO1 2BE
+HMRC,HMRC,11/04/2025,Business Rates,Estates,CROYDON COUNCIL,5100002701,36270,Business Rates,CR9 1BQ
+HMRC,HMRC,11/04/2025,Business Rates,Estates,PRESTON BOROUGH COUNCIL,5100002688,227272.5,Business Rates,PR1 2GD
+HMRC,HMRC,11/04/2025,Business Rates,Estates,SUNDERLAND COUNCIL,5100002710,638694,Business Rates,SR2 7DN
+HMRC,HMRC,11/04/2025,Business Rates,Estates,WORTHING BOROUGH COUNCIL,5100002711,212121,Business Rates,BN11 1HB
+HMRC,HMRC,11/04/2025,Govt dept services,Unity Business Services,DEPARTMENT FOR TRANSPORT (DFT),5100002495,42121.65,Government departments services,SW1P 4DR
+HMRC,HMRC,11/04/2025,Consultancy – IT,Unity Business Services,DELOITTE LLP (L),5100002489,384341.12,Consultancy – IT,EC4A 3HQ
+HMRC,HMRC,11/04/2025,Consultancy – IT,Unity Business Services,DELOITTE LLP (L),5100002490,656230.15,Consultancy – IT,EC4A 3HQ
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002699,277770.43,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002726,145761.16,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002727,463171.61,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002519,1031374.67,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002520,140890.68,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002522,111850.16,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900021616,45443.67,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,11/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900021618,29865.06,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,11/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900021620,87758.23,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,11/04/2025,Contact Platform Ser,CDIO - Core,NUANCE COMMUNICATIONS IRELAND LTD,5100002467,248685.45,Contact Platform Services,"D02 F721,"
+HMRC,HMRC,11/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900021617,990654.84,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,11/04/2025,Physical Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900021623,32682.1,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002674,154241.18,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays HMRC,CDIO - Core,CAPGEMINI,5100002713,39893,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002714,58762.96,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002716,26065.35,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,FUJITSU SERVICES LTD,1900021619,21171.8,Virtual Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,11/04/2025,Virtual Hosting and Infrastructure,CDIO - Core,SOFTCAT LTD,1900021648,1317550.98,Virtual Hosting and Infrastructure,SL7 1LW
+HMRC,HMRC,11/04/2025,Contin Labor Build,HMRC Legal Group,COGNIZANT Technology Solutions,5100002706,85394,Consultancy - IT,EC2M 4AG
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,KAINOS SOFTWARE LTD,5100002662,28400,Project - Contract Mandays (supplier controlled),BT7 1NT
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,KAINOS SOFTWARE LTD,5100002663,32995.98,Project - Contract Mandays (supplier controlled),BT7 1NT
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002646,90654.26,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100002672,39872.7,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,11/04/2025,Consultancy – IT,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100002737,60948,Consultancy – IT,EC2M 4AG
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002517,3937.24,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002517,37797.13,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002518,179266.31,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002728,53245.83,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002730,123870.55,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002732,50685.91,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002735,77675.9,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002723,76318.02,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,Soft Licence Off shelf,Change Delivery DG & Programme Office,BOXXE LTD,5100002738,233376.16,Software Licences - off the shelf & not integral to IT Infrastructure,YO31 7RE
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002718,66358.68,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100002538,84546.09,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100002661,59259.17,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002482,31110.74,IT Contractors,AL1 5HE
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100002501,67694,IT Contractors,TF3 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002502,60024.64,IT Contractors,AL1 5HE
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100002499,157878.3,IT Contractors,EC2M 4AG
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100002500,22767.46,IT Contractors,WC1V 6EA
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100002483,48863.44,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Customs Change Delivery,COGNIZANT Technology Solutions,5100002512,342658,Customs Declaration Service Contractor Costs,EC2M 4AG
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100002483,8622.96,CHIEF Decommissioning Contractor Costs,EC3M 3BD
+HMRC,HMRC,11/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002482,31110.74,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Operational Excellence & Output Mgmt,CAPGEMINI,5100002803,76637.11,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002837,241000,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100002836,49509.26,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100002825,128496.39,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100002828,27472.5,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Compliance Operations Directorate,COGNIZANT Technology Solutions,5100002813,31646.5,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,Employee education,Fraud Investigation Service,CSL - KPMG LLP,5100002968,36126.18,Employee education,E14 5GL
+HMRC,HMRC,14/04/2025,Vehicle repairs,Fraud Investigation Service,KINTO UK LIMITED,5100003077,42294.23,Vehicle body repair or painting services,PO6 3EN
+HMRC,HMRC,14/04/2025,Vehicle servicing ma,Fraud Investigation Service,KINTO UK LIMITED,5100003080,76364.34,Vehicle servicing maintenance & repairs,PO6 3EN
+HMRC,HMRC,14/04/2025,Conferences,Fraud Investigation Service,CALDER CONFERENCES LTD,1900021718,1315.2,Conferences,LS16 6RF
+HMRC,HMRC,14/04/2025,Conferences,Fraud Investigation Service,CALDER CONFERENCES LTD,1900021718,34236,Conferences,LS16 6RF
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Risk & Intelligence,COGNIZANT Technology Solutions,5100002812,37663.5,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,Utility Payments - electricity,Estates,Inspired Energy plc,1900023762,35419.7,Utility Payments - electricity,PR4 2TZ
+HMRC,HMRC,14/04/2025,Facilities Mgmt.,Estates,BELLROCK PROPERTY & FACILITIES,5100002744,141037.55,Estates -  Hard FM  contract,LE1 6LP
+HMRC,HMRC,14/04/2025,Facilities Mgmt.,Estates,BELLROCK PROPERTY & FACILITIES,5100002807,170242.84,Estates -  Hard FM  contract,LE1 6LP
+HMRC,HMRC,14/04/2025,Business Rates,Estates,BIRMINGHAM CITY COUNCIL,5100003041,1363302,Business Rates,B4 7AB
+HMRC,HMRC,14/04/2025,Business Rates,Estates,CROYDON COUNCIL,5100003054,10780.88,Business Rates,CR9 1BQ
+HMRC,HMRC,14/04/2025,Business Rates,Estates,LONDON BOROUGH OF NEWHAM,5100003044,817650,Business Rates,E16 2QU
+HMRC,HMRC,14/04/2025,Business Rates,Estates,LEEDS CITY COUNCIL,5100003042,2532576,Business Rates,LS2 8JR
+HMRC,HMRC,14/04/2025,Business Rates,Estates,BIRMINGHAM CITY COUNCIL,5100003041,1600398,Business Rates,B4 7AB
+HMRC,HMRC,14/04/2025,Business Rates,Estates,CROYDON COUNCIL,5100003054,20021.62,Business Rates,CR9 1BQ
+HMRC,HMRC,14/04/2025,Business Rates,Estates,LONDON BOROUGH OF NEWHAM,5100003044,3724850,Business Rates,E16 2QU
+HMRC,HMRC,14/04/2025,Business Rates,Estates,LEEDS CITY COUNCIL,5100003042,1552224,Business Rates,LS2 8JR
+HMRC,HMRC,14/04/2025,Prof membership,Unity Business Services,ECA INTERNATIONAL,5100003063,34737.6,Professional membership,WC2B 5DG
+HMRC,HMRC,14/04/2025,Maintenance fees,Unity Business Services,ARVATO LIMITED,5100003076,925218,Maintenance fees,HU10 6DN
+HMRC,HMRC,14/04/2025,Telephony Services,CDIO - Core,GAMMA TELECOM LTD,1900022355,69472.04,Telephony Services,RG14 5BY
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002765,85046,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100002809,27648,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100002815,25904,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,Soft Licence Integral,CDIO - Core,BYTES SOFTWARE SERVICES LTD,5100003088,25104.65,Software Licences - integral to IT Infrastructure,KT22 7TW
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100002743,55601.16,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100003127,91418.84,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100003097,55762.52,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EQUAL EXPERTS UK LTD,5100003107,265813,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EQUAL EXPERTS UK LTD,5100003109,77488,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100002830,284029.48,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100003047,108995.98,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100002818,178559,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100002814,120050,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100002820,52158,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100002821,109756,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100002822,25429,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100003103,45404.53,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,CAPGEMINI,5100002741,50582.4,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003115,299061.18,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003122,290574.56,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003124,232922.84,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003115,16272.36,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003124,4499.19,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003120,211744.74,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003120,9297.11,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100002785,86574,IT Contractors,AL1 5HE
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100003106,38481.1,IT Contractors,EC2M 4AG
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100003111,897620.29,Customs Declaration Service Contractor Costs,WC1V 6EA
+HMRC,HMRC,14/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100002764,151114.13,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CAPGEMINI,5100003449,41477.5,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,Project support,CCG Transformation,Baringa Partners LLP,5100003424,150240,Project support,SW1E 6AJ
+HMRC,HMRC,15/04/2025,Project support,CCG Transformation,Baringa Partners LLP,5100003432,100200,Project support,SW1E 6AJ
+HMRC,HMRC,15/04/2025,Project support,CCG Transformation,Baringa Partners LLP,5100003433,144000,Project support,SW1E 6AJ
+HMRC,HMRC,15/04/2025,Translation services,Fraud Investigation Service,THEBIGWORD INTERPRETING,5100003199,23425.36,Translation services,LS12 6AB
+HMRC,HMRC,15/04/2025,Disposal Seized Goods,Fraud Investigation Service,GXO LOGISTICS SERVICES UK LIMITED,5100003156,90235.73,Disposal of Seized Goods,EH2 4DF
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Risk & Intelligence,BAE SYSTEMS APPLIED INTELLIGENCE,5100003198,122221,Project - Contract Mandays (supplier controlled),GU2 7RQ
+HMRC,HMRC,15/04/2025,Lifecycle Replace,Estates,OCS GROUP UK LIMITED,5100003397,77690.17,Lifecycle Replacement project,IP28 6LG
+HMRC,HMRC,15/04/2025,Cons ad imp (Ir VAT),Unity Business Services,ARVATO LIMITED,5100003420,25614.42,Consultancy - includes implementation (Irrecoverable VAT),HU10 6DN
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Unity Business Services,CAPGEMINI,5100003194,142161.64,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003196,148066.89,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,Soft Licence Off shelf,CDIO - Core,GB GROUP PLC,5100003164,699600,Software Licences - off the shelf & not integral to IT Infrastructure,WR5 3DA
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100003352,85005.5,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100003353,94423.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100003354,226629.61,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100003356,135143.55,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,15/04/2025,Project Development,CDIO - Core,ACCENTURE (UK) LTD,1900029869,354707.67,Project Development,EC3M 3BD
+HMRC,HMRC,15/04/2025,Non-IT Contingent Labour,CDIO - Core,CAPGEMINI,1900029881,2236548.47,Non-IT Contingent Labour,TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003430,185499.19,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100003159,150819.14,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100003415,2513032,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003435,249427.23,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100003165,87409,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,15/04/2025,Consultancy – IT,CDIO - Core,Coforge,5100003182,123100,Consultancy – IT,EC3M 4AJ
+HMRC,HMRC,15/04/2025,Consultancy – IT,CDIO - Core,Coforge,5100003186,123100,Consultancy – IT,EC3M 4AJ
+HMRC,HMRC,15/04/2025,Consultancy – IT,CDIO - Core,Coforge,5100003187,123100,Consultancy – IT,EC3M 4AJ
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100003146,38295,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100003206,22188,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003428,389197.68,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900029806,200732.92,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003426,967571.62,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003436,209527.26,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,Consultancy – IT,Change Delivery DG & Programme Office,Quantexa Ltd,5100003181,27727.28,Consultancy – IT,SE1 7ND
+HMRC,HMRC,15/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100003439,101628.6,Project - Contract Mandays (HMRC controlled),EC2M 4AG
+HMRC,HMRC,15/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003443,103849.8,Project - Contract Mandays (HMRC controlled),EC3M 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100003201,22185,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100003184,21280,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100003185,43447.31,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,TECKNUOVO LTD,5100003161,152250,Project - Contract Mandays (supplier controlled),WC2A 1QS
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003133,40773.25,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003139,111800.65,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003145,185217.5,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003150,77330.04,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003151,18722.69,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003154,1136400.19,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003149,111289.47,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003151,14100,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CAPGEMINI,5100003154,31701.79,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,15/04/2025,Projects VAT irrec,B&T Customs Change Delivery,FUJITSU SERVICES LTD,5100003207,1323841.2,Projects VAT irrecoverable,WA3 6GD
+HMRC,HMRC,15/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100003209,29660.27,IT Contractors,EC3M 3BD
+HMRC,HMRC,15/04/2025,Govt Commercial Org,Customs Change Delivery,CAPGEMINI,5100003250,163646.11,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays HMRC,Customs Change Delivery,CAPGEMINI,5100003251,663982.72,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,15/04/2025,PROJECT Mandays HMRC,Customs Change Delivery,CAPGEMINI,5100003251,17.4,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,15/04/2025,Cycle Purchase for Staff - Cycle to Work Scheme,HMRC,Edenred (UK Group) Ltd Cycle2Work,1900029825,37106.56,Cycle Purchase for Staff - Cycle to Work Scheme,SW1V 2RS
+HMRC,HMRC,15/04/2025,Cycle Purchase for Staff - Cycle to Work Scheme,HMRC,Edenred (UK Group) Ltd Cycle2Work,1900029825,457.59,Cycle Purchase for Staff - Cycle to Work Scheme,SW1V 2RS
+HMRC,HMRC,16/04/2025,PROJECT Mandays HMRC,CSG Strategy and Change,ACCENTURE (UK) LTD,5100003498,41324.31,Project - Contract Mandays (HMRC controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,Scanning Services,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900029951,432326.65,Scanning Services,WV14 0UJ
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003511,24350.63,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003512,24975,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003514,24975,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003519,21228.75,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003520,75632.63,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003527,133502.29,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003534,109845.6,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100003483,132357.81,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100003483,-33883.6,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,16/04/2025,Chairs,Estates,Senator International Ltd,5100003681,60304.9,Lifecycle replacement of chairs for floor 7 in TBH,BB5 5YE
+HMRC,HMRC,16/04/2025,Desks,Estates,Senator International Ltd,5100003681,40532.52,Lifecycle replacement of desks for floor 7 in TBH,BB5 5YE
+HMRC,HMRC,16/04/2025,Consultancy – IT,Unity Business Services,SAP (UK) LTD,5100003437,366532.49,Consultancy – IT,TW14 8HD
+HMRC,HMRC,16/04/2025,HMRC Shared(Rec-VAT),Unity Business Services,ARVATO LIMITED,5100003495,6718.52,HMRC Shared Service Income (Recoverable VAT),HU10 6DN
+HMRC,HMRC,16/04/2025,HMRC Shared(Rec-VAT),Unity Business Services,ARVATO LIMITED,5100003495,33592.6,HMRC Shared Service Income (Recoverable VAT),HU10 6DN
+HMRC,HMRC,16/04/2025,Contin Labor Build,Unity Business Services,ARVATO LIMITED,5100003569,93190.5,Contractor Service,HU10 6DN
+HMRC,HMRC,16/04/2025,Project support,Unity Business Services,ARVATO LIMITED,5100003573,118806.31,Project support,HU10 6DN
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003478,112408.71,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CDIO - Core,TECKNUOVO LTD,5100003582,23100,Project - Contract Mandays (supplier controlled),WC2A 1QS
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100003522,53912.44,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100003813,44701,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100003815,601944,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,16/04/2025,Physical Hosting,CDIO - Core,FUJITSU SERVICES LTD,5100003779,28991.91,Physical Hosting and Infrastructure,WA3 6GD
+HMRC,HMRC,16/04/2025,Soft Licence Integral,CDIO - Core,CAPGEMINI,5100003485,32907,Software Licences - integral to IT Infrastructure,TF3 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100003482,64598.83,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,16/04/2025,Soft Licence Integral,CDIO - Core,FUJITSU SERVICES LTD,5100003484,206718.01,Software Licences - integral to IT Infrastructure,WA3 6GD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,CDIO - Core,Automation Logic,5100003487,81190,Project - Contract Mandays (supplier controlled),EC3V 1LP
+HMRC,HMRC,16/04/2025,PROJECT Mandays HMRC,CDIO - Core,COGNIZANT Technology Solutions,5100003808,84336,Project - Contract Mandays (HMRC controlled),EC2M 4AG
+HMRC,HMRC,16/04/2025,Legal Solicitors fee,HMRC Legal Group,THE SCOTLAND OFFICE,5100003790,32121.42,Legal Services,EH3 7HW
+HMRC,HMRC,16/04/2025,Tribunal appellant costs,HMRC Legal Group,Promeridian Services Ltd c/o Kangs,1900029895,55000,Costs awarded against the Department,B3 1QZ
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003490,97650.31,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003474,70527.68,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003476,26890.89,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100003528,51978.25,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003473,65494.1,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,PEGASYSTEMS LTD,5100003709,128592,Project - Contract Mandays (HMRC controlled),RG1 3JH
+HMRC,HMRC,16/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100003521,82245.6,Project - Contract Mandays (HMRC controlled),EC2M 4AG
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003464,43646.98,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003497,167961.31,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003493,32376.49,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100003814,76307.45,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003509,64592,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003827,29356.56,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100003820,28195.2,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100003577,21885.94,IT Contractors,AL1 5HE
+HMRC,HMRC,16/04/2025,PROJECT Mandays Supp,Customs Change Delivery,CAPGEMINI,5100003508,62098.4,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,17/04/2025,Staff transfer - Rep,Fraud Investigation Service,HOME OFFICE,5100003880,1695976,Government departments services,NP20 9BB
+HMRC,HMRC,17/04/2025,Govt dept services,Fraud Investigation Service,HOME OFFICE,5100003881,137448,Government departments services,NP20 9BB
+HMRC,HMRC,17/04/2025,Govt dept services,CFO Transformation Programmes,AECOM LTD,5100004064,26869.15,Government departments services,G2 7ER
+HMRC,HMRC,17/04/2025,Govt dept services,CFO Transformation Programmes,AECOM LTD,5100004066,72590.41,Government departments services,G2 7ER
+HMRC,HMRC,17/04/2025,Minor Works Irrec VAT,Estates,BELLROCK PROPERTY & FACILITIES,5100004034,230634.98,Digital estate smart building rollout,LE1 6LP
+HMRC,HMRC,17/04/2025,Soft FM Services,Estates,OCS GROUP UK LIMITED,5100003828,556055.77,Estates -  Soft FM  contract,IP28 6LG
+HMRC,HMRC,17/04/2025,Soft FM Services,Estates,OCS GROUP UK LIMITED,5100003838,65078,Estates -  Soft FM  contract,IP28 6LG
+HMRC,HMRC,17/04/2025,Soft FM Services,Estates,OCS GROUP UK LIMITED,5100003840,27171.58,Estates -  Soft FM  contract,IP28 6LG
+HMRC,HMRC,17/04/2025,Business Rates,Estates,SALFORD CITY COUNCIL,5100004007,559162.5,Business Rates,M27 2AW
+HMRC,HMRC,17/04/2025,Business Rates,Estates,SALFORD CITY COUNCIL,5100004008,465145.5,Business Rates,M27 2AW
+HMRC,HMRC,17/04/2025,Business Rates,Estates,BRISTOL CITY COUNCIL,5100004010,510378,Business Rates,BS99 1ZG
+HMRC,HMRC,17/04/2025,Business Rates,Estates,CARDIFF COUNTY COUNCIL,5100004006,903347.2,Business Rates,CF10 4UW
+HMRC,HMRC,17/04/2025,Business Rates,Estates,CROYDON COUNCIL,5100004011,1122975,Business Rates,CR9 1BQ
+HMRC,HMRC,17/04/2025,Business Rates,Estates,SOUTH LANARKSHIRE COUNCIL,5100004013,109056,Business Rates,ML3 0XJ
+HMRC,HMRC,17/04/2025,Business Rates,Estates,LAND & PROPERTY SERVICES,5100004012,24712.79,Business Rates,BT1 3LP
+HMRC,HMRC,17/04/2025,Business Rates,Estates,NOTTINGHAM CITY COUNCIL  RESOURCES,5100004009,1123542,Business Rates,NG1 4XX
+HMRC,HMRC,17/04/2025,Consultancy-Property,Estates,Cushman & Wakefield,5100004020,42000,Consultancy - Property and Construction,EC2N 1AR
+HMRC,HMRC,17/04/2025,Business Rates,Estates,SALFORD CITY COUNCIL,5100004007,1677487.5,Business Rates,M27 2AW
+HMRC,HMRC,17/04/2025,Business Rates,Estates,SALFORD CITY COUNCIL,5100004008,1138804.5,Business Rates,M27 2AW
+HMRC,HMRC,17/04/2025,Business Rates,Estates,BRISTOL CITY COUNCIL,5100004010,832722,Business Rates,BS99 1ZG
+HMRC,HMRC,17/04/2025,Business Rates,Estates,CARDIFF COUNTY COUNCIL,5100004006,1919612.8,Business Rates,CF10 4UW
+HMRC,HMRC,17/04/2025,Business Rates,Estates,CROYDON COUNCIL,5100004011,2085525,Business Rates,CR9 1BQ
+HMRC,HMRC,17/04/2025,Business Rates,Estates,SOUTH LANARKSHIRE COUNCIL,5100004013,572544,Business Rates,ML3 0XJ
+HMRC,HMRC,17/04/2025,Business Rates,Estates,LAND & PROPERTY SERVICES,5100004012,129742.14,Business Rates,BT1 3LP
+HMRC,HMRC,17/04/2025,Business Rates,Estates,NOTTINGHAM CITY COUNCIL  RESOURCES,5100004009,1551558,Business Rates,NG1 4XX
+HMRC,HMRC,17/04/2025,Consultancy Non IT,HR,DELOITTE LLP (L),1900030036,108000,SWP capability plan,EC4A 3HQ
+HMRC,HMRC,17/04/2025,Non-IT Contingent Labour,CDIO - Core,IBM UNITED KINGDOM LTD,1900007732,77094.5,Non-IT Contingent Labour,SO21 2JN
+HMRC,HMRC,17/04/2025,Project Development,CDIO - Core,EVIDEN TECHNOLOGY SERVICES LIMITED,1900030027,462781.33,Project Development,WC1V 6EA
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100003868,1096121.39,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,17/04/2025,Desktop Managed Serv,CDIO - Core,GOVERNMENT COMMUNICATIONS,5100004025,898102.79,Desktop Managed Serv,GL51 0EX
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004060,26607,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,17/04/2025,Virtual Hosting,CDIO - Core,IBM UNITED KINGDOM LTD,5100078238,-73477.27,Virtual Hosting and Infrastructure,SO21 2JN
+HMRC,HMRC,17/04/2025,Virtual Hosting,CDIO - Core,IBM UNITED KINGDOM LTD,5100078239,-75737.04,Virtual Hosting and Infrastructure,SO21 2JN
+HMRC,HMRC,17/04/2025,Virtual Hosting,CDIO - Core,IBM UNITED KINGDOM LTD,5100078240,-72116.53,Virtual Hosting and Infrastructure,SO21 2JN
+HMRC,HMRC,17/04/2025,Training and tuition,CDIO Transformation Programmes,CABINET OFFICE,5100004015,36600,"Training, tuition and education",FY1 9JN
+HMRC,HMRC,17/04/2025,Tribunal appellant costs,HMRC Legal Group,Brands Holdings Limited C/O Eversheds Sutherland,1900030012,60000,Costs awarded against the Department,EC2V 7WS
+HMRC,HMRC,17/04/2025,Tribunal appellant costs,HMRC Legal Group,Test Claimants in FII Group Litigation c/o JHA,1900030016,200000,Costs awarded against the Department,WV1V 7EE
+HMRC,HMRC,17/04/2025,Tribunal appellant costs,HMRC Legal Group,Hastings Insurance Services Ltd c/o Ashurst LLP,1900030017,250000,Costs awarded against the Department,E1 6PW
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100003879,29018.43,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100004054,23294.25,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,17/04/2025,Project support,Change Delivery DG & Programme Office,IBM UNITED KINGDOM LTD,5100003882,621360,Project support,SO21 2JN
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003871,74051.4,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003871,280639.48,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100003870,39644.15,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,17/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100003856,275752.72,IT Contractors,EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays HMRC,ETG Directors & Private Office,North Highland UK Limited,5100004238,131166,Project - Contract Mandays (HMRC controlled),EC1N 2TD
+HMRC,HMRC,22/04/2025,Contracted Services,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900033705,35123.93,Contracted Services,WV14 0UJ
+HMRC,HMRC,22/04/2025,Mail/pickup/del serv,Operational Excellence & Output Mgmt,Whistl Ltd,5100003966,70117.92,Mailing or mail pick up or delivery services,SL7 1TB
+HMRC,HMRC,22/04/2025,Security printing,Indirect Tax Directorate,RESTORE DIGITAL LTD,5100004323,44229.91,Security or financial instruments printing,WV14 0UJ
+HMRC,HMRC,22/04/2025,SW Licence Sup Bespoke,PDC Customer Strategy & Tax Design,COGNIZANT Technology Solutions,5100004219,81120.75,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,CAPGEMINI,5100004078,39228.49,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,CAPGEMINI,5100004103,696180.77,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,CAPGEMINI,5100004109,82889.8,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100004345,121336.88,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,BUTTERFLY PROJECTS LTD,5100004071,37612,Project - Contract Mandays (supplier controlled),CF83 3GG
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100003878,55000,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,22/04/2025,PROJECT Mandays HMRC,CCG Transformation Programmes,SAS SOFTWARE LTD,5100004086,84565.36,Project - Contract Mandays (HMRC controlled),SL7 2EB
+HMRC,HMRC,22/04/2025,PROJECT Mandays HMRC,CCG Transformation Programmes,SAS SOFTWARE LTD,5100004087,80119.8,Project - Contract Mandays (HMRC controlled),SL7 2EB
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100004096,111000,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,22/04/2025,Utility Payments - gas,Estates,Inspired Energy plc,1900030111,69359.37,Utility Payments - gas,PR4 2TZ
+HMRC,HMRC,22/04/2025,Utility Payments - gas,Estates,Inspired Energy plc,1900030116,26528.98,Utility Payments - gas,PR4 2TZ
+HMRC,HMRC,22/04/2025,Utility Payments - gas,Estates,Inspired Energy plc,1900030123,26848.61,Utility Payments - gas,PR4 2TZ
+HMRC,HMRC,22/04/2025,Utility Payments - gas,Estates,Inspired Energy plc,1900030125,39526.66,Utility Payments - gas,PR4 2TZ
+HMRC,HMRC,22/04/2025,Utility Payments - gas,Estates,Inspired Energy plc,1900030127,135635.57,Utility Payments - gas,PR4 2TZ
+HMRC,HMRC,22/04/2025,OGD costs,Estates,THE SCOTTISH GOVERNMENT,5100004021,118473,OGD costs,EH6 6QQ
+HMRC,HMRC,22/04/2025,Project support,HR,PEOPLESCOUT LIMITED,5100004017,69283.62,Recruitment Services,W1T 7RQ
+HMRC,HMRC,22/04/2025,Project support,HR,PEOPLESCOUT LIMITED,5100004018,96904.08,Recruitment Services,W1T 7RQ
+HMRC,HMRC,22/04/2025,Project support,HR,PEOPLESCOUT LIMITED,5100004019,69283.62,Recruitment Services,W1T 7RQ
+HMRC,HMRC,22/04/2025,Soft Licence Off shelf,HR,QUALTRICS LLC,5100004286,63033.71,Qualtrics software licenses,UT 84604
+HMRC,HMRC,22/04/2025,Soft Licence Off shelf,HR,QUALTRICS LLC,5100004286,-10505.62,Qualtrics software licenses,UT 84604
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Unity Business Services,ACCENTURE (UK) LTD,5100004331,22558.2,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,Cross Government Ser,Unity Business Services,ARVATO LIMITED,5100004363,35841.49,Cross Government Services,HU10 6DN
+HMRC,HMRC,22/04/2025,Cross Government Ser,Unity Business Services,ARVATO LIMITED,5100004365,27948.36,Cross Government Services,HU10 6DN
+HMRC,HMRC,22/04/2025,Cross Government Ser,Unity Business Services,ARVATO LIMITED,5100004366,76042.83,Cross Government Services,HU10 6DN
+HMRC,HMRC,22/04/2025,Cross Government Ser,Unity Business Services,ARVATO LIMITED,5100004367,40153.86,Cross Government Services,HU10 6DN
+HMRC,HMRC,22/04/2025,Project support,CDIO - Core,ALEXANDER MANN SOLUTIONS LTD,5100004104,352800,Project support,EC2M 5TQ
+HMRC,HMRC,22/04/2025,Soft Licence Off shelf,CDIO - Core,COPYRIGHT LICENSING AGENCY,5100004296,84391.98,Software Licences - off the shelf & not integral to IT Infrastructure,EC4A 1EN
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,TECKNUOVO LTD,5100004313,121900,Project - Contract Mandays (supplier controlled),WC2A 1QS
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004337,21396,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,Non-IT Contingent Labour,CDIO - Core,ACCENTURE (UK) LTD,1900030096,2787657.53,Non-IT Contingent Labour,EC3M 3BD
+HMRC,HMRC,22/04/2025,Non-IT Contingent Labour,CDIO - Core,ACCENTURE (UK) LTD,1900030097,1636336.85,Non-IT Contingent Labour,EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004373,179850,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004058,51387,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,22/04/2025,Electricity,CDIO - Core,Crown Hosting Data Centres Ltd,5100004024,89643.47,Electricity,SN13 9GB
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004397,24166,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004076,53138.19,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004358,46467.14,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,Contract Out Service,CDIO - Core,ORACLE CORPORATION (UK) LTD,5100004095,42204.5,Contract Out Service,RG6 1RA
+HMRC,HMRC,22/04/2025,Contract Out Service,CDIO - Core,ORACLE CORPORATION (UK) LTD,5100004334,93758.75,Contract Out Service,RG6 1RA
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004038,164158,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004061,41567,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,22/04/2025,Non-IT Contingent Labour,CDIO - Core,ALEXANDER MANN SOLUTIONS LTD,1700001281,-55372.2,Non-IT Contingent Labour,EC2M 5TQ
+HMRC,HMRC,22/04/2025,Non-IT Contingent Labour,CDIO - Core,ALEXANDER MANN SOLUTIONS LTD,1900031009,53828.64,Non-IT Contingent Labour,EC2M 5TQ
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,TECKNUOVO LTD,5100004102,46791.15,Project - Contract Mandays (supplier controlled),WC2A 1QS
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004370,24150,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,22/04/2025,Hardware maintenance,CDIO - Core,VERSION 1 SOLUTIONS LTD,5100004383,87350,Hardware maintenance,B97 4DL
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,PEGASYSTEMS LTD,5100004081,449500,Project - Contract Mandays (supplier controlled),RG1 3JH
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100004055,23294.25,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100004045,23294.25,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CAPGEMINI,5100004088,171946.97,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004309,217464.53,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004311,39807.04,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004315,173426.46,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100004134,58951.02,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100004040,69882.75,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,COGNIZANT Technology Solutions,5100004310,67162,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100004301,528783.47,IT Contractors,EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100004304,200554.67,IT Contractors,EC3M 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100004299,36342.92,IT Contractors,WC1V 6EA
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,B&T DG Finance & Risk,CAPGEMINI,5100004283,324004.16,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays HMRC,Customs Change Delivery,CAPGEMINI,5100004356,484540.2,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,22/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100003857,90309.3,Customs Declaration Service Contractor Costs,AL1 5HE
+HMRC,HMRC,22/04/2025,PROJECT Mandays HMRC,Customs Change Delivery,COGNIZANT Technology Solutions,5100003861,94575.6,Customs Declaration Service Contractor Costs,EC2M 4AG
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004618,87636.43,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004622,41631.05,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,License or Reg fee,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004622,41.22,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004616,216997.33,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004617,92781.51,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004619,77298.73,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004621,41999.49,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004625,28690.95,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004627,24701.83,Advertising campaign services,SE1 0SW
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Operational Excellence & Output Mgmt,ACCENTURE (UK) LTD,5100004442,48828.89,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Operational Excellence & Output Mgmt,ACCENTURE (UK) LTD,5100004443,33610.53,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,Grant in Aid Funding,Intermediaries,ROYAL NATIONAL INST OF BLIND PEOPLE,5100004629,30896,Grant Funding,WC1 9NE
+HMRC,HMRC,23/04/2025,Grant in Aid Funding,Intermediaries,GOOD THINGS FOUNDATION,5100004631,70000,Grant Funding,S1 2BX
+HMRC,HMRC,23/04/2025,Grant in Aid Funding,Intermediaries,MONEY ADVICE TRUST,5100004630,35000,Grant Funding,B16 8TP
+HMRC,HMRC,23/04/2025,Employee education,Commercial Directorate,CSL - KPMG LLP,5100004562,70720.23,Employee education,E14 5GL
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,EQUAL EXPERTS UK LTD,5100004487,216900,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,Disposal Seized Goods,Fraud Investigation Service,BIFFA WASTE SERVICES LTD,5100004461,67541.57,Disposal of Seized Goods,HP12 3TZ
+HMRC,HMRC,23/04/2025,Govt inf services,Risk & Intelligence,TREBLE 5 TREBLE 1 LTD,5100004424,60318,Govt inf services,SM6 6BG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100004578,26471.56,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100004582,238208,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,FUJITSU SERVICES LTD,5100004452,57856.56,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,CREDERA LTD,5100004493,42075,Project - Contract Mandays (supplier controlled),SE1 0SW
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,CREDERA LTD,5100004494,30450,Project - Contract Mandays (supplier controlled),SE1 0SW
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004460,61425,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004463,96800,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004464,60000,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004478,123600,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004479,76600,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004481,23625,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004482,94600,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004483,322550,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004485,64800,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004489,50400,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004491,37600,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004503,22781.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004500,22006.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004401,23561.85,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004403,50791.7,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004409,37050,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004412,45975,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004414,50266,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004415,59555.83,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004416,75079.12,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100004421,76299.3,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,Mobile call charges,CDIO - Core,VIRGIN MEDIA BUSINESS LIMITED,5100004431,50857.36,Mobile call charges,RG27 9UP
+HMRC,HMRC,23/04/2025,Mobile Tel Charges,CDIO - Core,VIRGIN MEDIA BUSINESS LIMITED,5100004431,3329.21,Mobile Tel Charges,RG27 9UP
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004648,57159,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004649,149514,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004652,241642,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004654,313154,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004657,61116,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004658,91676,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays HMRC,CDIO - Core,PA Consulting Services Limited,5100004634,404919.6,Project - Contract Mandays (HMRC controlled),SG8 6DP
+HMRC,HMRC,23/04/2025,PROJECT Mandays HMRC,CDIO - Core,CAPGEMINI,5100004668,450234.84,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays HMRC,CDIO - Core,CAPGEMINI,5100004669,-58973.48,Project - Contract Mandays (HMRC controlled),TF3 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004623,24287,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,SW Licence Sup Off shelf,CDIO - Core,BLUELIGHT COMMERCIAL LTD,5100004633,2177115.46,Software Licence Support - off the shelf,SW1P 3JS
+HMRC,HMRC,23/04/2025,SW Licence Sup Off shelf,CDIO - Core,BLUELIGHT COMMERCIAL LTD,5100004633,-1496006.72,Software Licence Support - off the shelf,SW1P 3JS
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004496,148425,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004497,52200,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004499,33600,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004501,28000,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004504,50000,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,CDIO Transformation Programmes,CAPGEMINI,5100004427,70854.38,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,23/04/2025,Counsel Fee VAT Irre,HMRC Legal Group,DAVID EWART KC,5100004628,-137.5,Counsel Fees,WC1R 4EF
+HMRC,HMRC,23/04/2025,Counsel Fee VAT Irre,HMRC Legal Group,DAVID EWART KC,5100004628,62850,Counsel Fees,WC1R 4EF
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004402,24168.96,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004404,157792.54,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004440,143539.2,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,Consultancy - Market,Change Delivery DG & Programme Office,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004643,89240.97,Consultancy - Marketing and Communications,SE1 0SW
+HMRC,HMRC,23/04/2025,Consultancy - Market,Change Delivery DG & Programme Office,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004644,67687,Consultancy - Marketing and Communications,SE1 0SW
+HMRC,HMRC,23/04/2025,Consultancy - Market,Change Delivery DG & Programme Office,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004641,33882.08,Consultancy - Marketing and Communications,SE1 0SW
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004419,34529.54,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004430,75126.42,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100004640,23294.25,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004474,283693.69,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100004624,31770,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004620,104151.75,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,Contractor Serv Rn,Change Delivery Making Tax Digital,CAPGEMINI,5100004411,885635.73,Contractor Serv Rn,TF3 3BD
+HMRC,HMRC,23/04/2025,Contractor Serv Rn,Change Delivery Making Tax Digital,CAPGEMINI,5100004411,327502,Contractor Service Run,TF3 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100004459,124241.25,IT Contractors,EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100004468,41413.75,IT Contractors,EC2M 4AG
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100004508,183165.31,IT Contractors,EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,B&T DG Finance & Risk,ACCENTURE (UK) LTD,5100004647,69639.35,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100004581,67518.36,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,23/04/2025,PROJECT Mandays Supp,Customs Services & Operations,ACCENTURE (UK) LTD,5100004458,37669,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,24/04/2025,Training and tuition,HMRC Communications,ERNST & YOUNG LLP,5100005020,31605,Training,SE1 2AF
+HMRC,HMRC,24/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100004728,21078.18,Advertising campaign services,SE1 0SW
+HMRC,HMRC,24/04/2025,Conferences,"Business, Assets & International Policy",CALDER CONFERENCES LTD,1900035941,4775,Conferences,LS16 6RF
+HMRC,HMRC,24/04/2025,Conferences,"Business, Assets & International Policy",CALDER CONFERENCES LTD,1900035941,126750.03,Conferences,LS16 6RF
+HMRC,HMRC,24/04/2025,PROJECT Mandays HMRC,HMRC Strategies,ERNST & YOUNG LLP,5100004956,246970.55,Project - Contract Mandays (HMRC controlled),SE1 2AF
+HMRC,HMRC,24/04/2025,PROJECT Mandays HMRC,HMRC Strategies,ERNST & YOUNG LLP,5100004956,-12062.32,Project - Contract Mandays (HMRC controlled),SE1 2AF
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,EQUAL EXPERTS UK LTD,5100004771,30223.43,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Risk & Intelligence,EQUAL EXPERTS UK LTD,5100004711,39019.5,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,Cons COS 52 (Ir VAT),CFO Transformation Programmes,AECOM LTD,5100004768,25136.04,"Consultancy – not legal, audit or advice (Irrecoverable VAT)",G2 7ER
+HMRC,HMRC,24/04/2025,SW Licence Sup Managed Serv,Estates,FM SYSTEMS EUROPE LTD,5100004969,100783.5,Occupeye annual subscription costs,BB1 3NY
+HMRC,HMRC,24/04/2025,Soft FM Services,Estates,OCS GROUP UK LIMITED,5100004717,341601.77,Estates -  Soft FM  contract,IP28 6LG
+HMRC,HMRC,24/04/2025,Business Rates,Estates,LAND & PROPERTY SERVICES,5100004942,377559.28,Business Rates,BT1 3LP
+HMRC,HMRC,24/04/2025,Other PFI unitary charge,Estates,NEWCASTLE ESTATE PARTNERSHIP,5100004721,2789981.83,Estates - PFI Unitary Charge,BS1 4DJ
+HMRC,HMRC,24/04/2025,Business Rates,Estates,LAND & PROPERTY SERVICES,5100004942,802313.46,Business Rates,BT1 3LP
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,Pennant International Limited,5100004992,24050,Project - Contract Mandays (supplier controlled),GL51 6TL
+HMRC,HMRC,24/04/2025,Desktop Services,CDIO - Core,FUJITSU SERVICES LTD,1900035777,75656.67,Desktop Services,WA3 6GD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004670,85005.5,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004671,94423.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004673,135143.55,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004674,226629.61,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004677,310557,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004679,436881,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004680,23625,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004681,162311,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100004752,83081.63,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100004753,114079.76,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,CAPGEMINI,5100004755,39327.76,Project - Contract Mandays (supplier controlled),TF3 3BD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,CREDERA LTD,5100004701,156750,Project - Contract Mandays (supplier controlled),SE1 0SW
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,CREDERA LTD,5100004703,275500,Project - Contract Mandays (supplier controlled),SE1 0SW
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,CREDERA LTD,5100004762,278825,Project - Contract Mandays (supplier controlled),SE1 0SW
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004715,73001.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004735,73001.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004736,73001.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004737,73001.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004738,73001.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004750,124749.84,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004751,124749.84,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004763,73001.25,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,COGNIZANT Technology Solutions,5100004965,29664,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004704,99300,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,EQUAL EXPERTS UK LTD,5100004710,176575,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,Virtual Hosting,CDIO - Core,KYNDRYL UK LTD,5100005016,269229.33,Virtual Hosting and Infrastructure,EC2M 2AT
+HMRC,HMRC,24/04/2025,IT Software Licenses and Support,CDIO - Core,FUJITSU SERVICES LTD,1900035807,1413029.58,IT Software Licenses and Support,WA3 6GD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,CDIO - Core,CGI IT UK LTD,5100005022,65345.25,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,24/04/2025,Virtual Hosting,CDIO - Core,KYNDRYL UK LTD,5100005016,67307.33,Virtual Hosting and Infrastructure,EC2M 2AT
+HMRC,HMRC,24/04/2025,Soft Licence Off shelf,CDIO - Core,BLUELIGHT COMMERCIAL LTD,5100004961,320715.02,Software Licences - off the shelf & not integral to IT Infrastructure,SW1P 3JS
+HMRC,HMRC,24/04/2025,PROJECT Mandays HMRC,CDIO - Core,COGNIZANT Technology Solutions,5100004743,182625,Project - Contract Mandays (HMRC controlled),EC2M 4AG
+HMRC,HMRC,24/04/2025,Tribunal appellant costs,HMRC Legal Group,Test Claimants in FII Group Litigation c/o JHA,1900035798,70000,Costs awarded against the Department,WV1V 7EE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004702,156958.82,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100004742,60900.25,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100005028,767627.5,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EQUAL EXPERTS UK LTD,5100004744,72861.87,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100004976,104216.1,Project - Contract Mandays (HMRC controlled),EC3M 3BD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,BRITISH TELECOMMUNICATIONS PLC,5100004716,25706.7,Project - Contract Mandays (supplier controlled),E1 8EE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100005006,23294.25,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100005008,108995.98,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100004957,29583,IT Contractors,EC2M 4AG
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100004963,24150,IT Contractors,AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100004968,31600,IT Contractors,AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005019,76744.35,IT Contractors,EC3M 3BD
+HMRC,HMRC,24/04/2025,Govt Commercial Org,Customs Change Delivery,CAPGEMINI,5100004944,190170.51,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Customs Change Delivery,EQUAL EXPERTS UK LTD,5100004712,56939.63,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Customs Change Delivery,COGNIZANT Technology Solutions,5100004957,29583,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,24/04/2025,PROJECT Mandays Supp,Customs Policy and Strategy,EQUAL EXPERTS UK LTD,5100004708,49295.64,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,25/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005078,98118.64,Advertising campaign services,SE1 0SW
+HMRC,HMRC,25/04/2025,License or Reg fee,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005078,97.15,Advertising campaign services,SE1 0SW
+HMRC,HMRC,25/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005079,27763.89,Advertising campaign services,SE1 0SW
+HMRC,HMRC,25/04/2025,License or Reg fee,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005079,27.4,Advertising campaign services,SE1 0SW
+HMRC,HMRC,25/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005080,75989.11,Advertising campaign services,SE1 0SW
+HMRC,HMRC,25/04/2025,License or Reg fee,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005080,75.24,Advertising campaign services,SE1 0SW
+HMRC,HMRC,25/04/2025,PROJECT Mandays HMRC,HMRC Communications,FUJITSU SERVICES LTD,5100005074,47144.8,Intranet Project,WA3 6GD
+HMRC,HMRC,25/04/2025,GovDept Serv(VAT Ex),CSG Transformation,NATIONAL SAVINGS & INVESTMENTS,5100005287,1735032.97,Government departments services (Vat Exempt),SW1V 2QX
+HMRC,HMRC,25/04/2025,GovDept Serv(VAT Ex),CSG Transformation,NATIONAL SAVINGS & INVESTMENTS,5100005285,433758.26,Government departments services (Vat Exempt),SW1V 2QX
+HMRC,HMRC,25/04/2025,GovDept Serv(VAT Ex),CSG Transformation,NATIONAL SAVINGS & INVESTMENTS,5100005286,1054527.83,Government departments services (Vat Exempt),SW1V 2QX
+HMRC,HMRC,25/04/2025,Nat Pst Del Ser(VAT),Operational Excellence & Output Mgmt,Royal Mail Group Ltd,5100005307,1162.18,National postal delivery services (Vat Recoverable),S49 1HQ
+HMRC,HMRC,25/04/2025,National postal EVAT,Operational Excellence & Output Mgmt,Royal Mail Group Ltd,5100005307,6947645.21,National postal delivery services (Exempt VAT),S49 1HQ
+HMRC,HMRC,25/04/2025,National postal ZVAT,Operational Excellence & Output Mgmt,Royal Mail Group Ltd,5100005307,13072.63,National postal delivery services (Zero rated VAT),S49 1HQ
+HMRC,HMRC,25/04/2025,Contracted Services,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900035954,189800.45,Contracted Services,WV14 0UJ
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,"Knowledge, Analysis & Intelligence",EQUAL EXPERTS UK LTD,5100005214,22793.32,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100005323,116633.25,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,CCG Transformation Programmes,SAS SOFTWARE LTD,5100005326,102522.38,Project - Contract Mandays (supplier controlled),SL7 2EB
+HMRC,HMRC,25/04/2025,Document scanning,Estates,IRON MOUNTAIN UK PLC,5100005284,353751.04,Document scanning service,EH54 5DL
+HMRC,HMRC,25/04/2025,Accommodation Security Services,Estates,MITIE LTD (MFS),1900036021,1116884.92,Estates - Security contract,SE1 9SG
+HMRC,HMRC,25/04/2025,Accommodation Security Services,Estates,MITIE LTD (MFS),1900036022,23591.18,Estates - Security contract,SE1 9SG
+HMRC,HMRC,25/04/2025,Minor Works Rec VAT,Estates,NEWCASTLE ESTATE PARTNERSHIP,5100005291,209627.96,IBCA Refurbishment of office at BPV,BS1 4DJ
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,CDIO - Core,CREDERA LTD,5100005335,28404.69,Project - Contract Mandays (supplier controlled),SE1 0SW
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,CDIO - Core,CREDERA LTD,5100005333,26893.76,Project - Contract Mandays (supplier controlled),SE1 0SW
+HMRC,HMRC,25/04/2025,Desktop Managed Serv,CDIO - Core,CABINET OFFICE,5100005318,1428354,Desktop Managed Serv,FY1 9JN
+HMRC,HMRC,25/04/2025,Counsel Fee VAT Irre,HMRC Legal Group,JOANNA VICARY,5100005288,26535.26,Counsel Fees,M2 5GB
+HMRC,HMRC,25/04/2025,Consultancy - Market,Change Delivery DG & Programme Office,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005321,27544.73,Consultancy - Marketing and Communications,SE1 0SW
+HMRC,HMRC,25/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100005039,75361.8,Project - Contract Mandays (HMRC controlled),EC2M 4AG
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,FUJITSU SERVICES LTD,5100005324,98138.19,Project - Contract Mandays (supplier controlled),WA3 6GD
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005314,52077.58,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005067,22603.39,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005068,34055.68,IT Contractors,WC1V 6EA
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100005059,394777.44,IT Contractors,AL1 5HE
+HMRC,HMRC,25/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100005329,45676.35,IT Contractors,TF3 3BD
+HMRC,HMRC,28/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005566,40439.61,Advertising campaign services,SE1 0SW
+HMRC,HMRC,28/04/2025,License or Reg fee,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005566,39.83,Advertising campaign services,SE1 0SW
+HMRC,HMRC,28/04/2025,Grant in Aid Funding,Intermediaries,ADVICE DIRECT SCOTLAND LIMITED,5100005534,28750,Grant Funding,G2 6TS
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,EQUAL EXPERTS UK LTD,5100005606,44514.43,Project - Contract Mandays (supplier controlled),AL1 5HE
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005589,24838.55,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,PDC Customer Strategy & Tax Design,CGI IT UK LTD,5100005567,22260,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,28/04/2025,Business Rates,Estates,CITY OF EDINBURGH COUNCIL,5100005601,841861.2,Business Rates,EH11 3YJ
+HMRC,HMRC,28/04/2025,Business Rates,Estates,CITY OF EDINBURGH COUNCIL,5100005601,1211458.8,Business Rates,EH11 3YJ
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,HR,ACCENTURE (UK) LTD,5100005357,70135.4,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,28/04/2025,Project Development,CDIO - Core,CAPITA CONSULTING,1900037552,149829.47,Project Development,NE136DS
+HMRC,HMRC,28/04/2025,Project Development,CDIO - Core,CAPITA CONSULTING,1900037553,74195.96,Project Development,NE136DS
+HMRC,HMRC,28/04/2025,Project Development,CDIO - Core,CAPITA CONSULTING,1900037555,33893.69,Project Development,NE136DS
+HMRC,HMRC,28/04/2025,Project Development,CDIO - Core,CAPITA CONSULTING,1900037557,28295.23,Project Development,NE136DS
+HMRC,HMRC,28/04/2025,Project Development,CDIO - Core,CAPITA CONSULTING,1900037558,50324.03,Project Development,NE136DS
+HMRC,HMRC,28/04/2025,Project Development,CDIO - Core,CAPITA CONSULTING,1900037559,29327.29,Project Development,NE136DS
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,CDIO - Core,CGI IT UK LTD,5100005583,22260,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,28/04/2025,Non-IT Contingent Labour,CDIO - Core,IBM UNITED KINGDOM LTD,1900037513,238769,Non-IT Contingent Labour,SO21 2JN
+HMRC,HMRC,28/04/2025,Non-IT Contingent Labour,CDIO - Core,IBM UNITED KINGDOM LTD,1900037514,241597,Non-IT Contingent Labour,SO21 2JN
+HMRC,HMRC,28/04/2025,Non-IT Contingent Labour,CDIO - Core,IBM UNITED KINGDOM LTD,1900037516,166512.5,Non-IT Contingent Labour,SO21 2JN
+HMRC,HMRC,28/04/2025,Non-IT Contingent Labour,CDIO - Core,IBM UNITED KINGDOM LTD,1900037517,141108.94,Non-IT Contingent Labour,SO21 2JN
+HMRC,HMRC,28/04/2025,Non-IT Contingent Labour,CDIO - Core,IBM UNITED KINGDOM LTD,1900037518,101205,Non-IT Contingent Labour,SO21 2JN
+HMRC,HMRC,28/04/2025,Non-IT Contingent Labour,CDIO - Core,IBM UNITED KINGDOM LTD,1900037519,348509.05,Non-IT Contingent Labour,SO21 2JN
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100005604,22553.24,Project - Contract Mandays (supplier controlled),E1 8EE
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,CDIO - Core,CGI IT UK LTD,5100005556,22260,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,CDIO - Core,CGI IT UK LTD,5100005562,36825,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,28/04/2025,PROJECT Mandays HMRC,CDIO - Core,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005360,33383.57,Project - Contract Mandays (HMRC controlled),WC1V 6EA
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,CDIO - Core,ACCENTURE (UK) LTD,5100005441,96201.42,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,CDIO - Core,TECKNUOVO LTD,5100005629,191640,Project - Contract Mandays (supplier controlled),WC2A 1QS
+HMRC,HMRC,28/04/2025,Non-EU supply - Rec,CDIO - Core,AMAZON WEB SERVICES,5100005593,145026.51,Non-EU supply - Rec,981095210
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100005388,33300,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005544,35814.46,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100005539,34425,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005543,50971.82,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005445,30700.36,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,28/04/2025,SW Licence Sup Off shelf,Change Delivery DG & Programme Office,BOXXE LTD,5100005372,27266.26,Software Licence Support - off the shelf,YO31 7RE
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100005348,22260,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,ACCENTURE (UK) LTD,5100005337,113379.79,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005338,45230.68,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005341,443550.61,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,ACCENTURE (UK) LTD,5100005337,34590.91,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,2711.97,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,42768.08,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,22069.83,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,4488.78,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,10972.57,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005380,476014.89,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,66988.78,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100005384,139923.11,IT Contractors,EC2M 4AG
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005385,40118.5,IT Contractors,WC1V 6EA
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,14370.32,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100005658,22289.53,IT Contractors,TF3 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100005430,102550,IT Contractors,AL1 5HE
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100005432,133153,IT Contractors,EC2M 4AG
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,8977.56,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,12562.34,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,11003.74,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,97132.17,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005584,17674.56,IT Contractors,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100005590,107302,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100005599,42983.25,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100005614,665647,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,28/04/2025,Govt Commercial Org,Customs Change Delivery,CAPGEMINI,5100005379,59007.26,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100005588,196432.51,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100005594,44200,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100005614,1181.95,Customs Declaration Service Contractor Costs,EC3M 3BD
+HMRC,HMRC,28/04/2025,PROJECT Mandays Supp,Customs Change Delivery,ACCENTURE (UK) LTD,5100005599,7585.28,CHIEF Decommissioning Contractor Costs,EC3M 3BD
+HMRC,HMRC,28/04/2025,Contin Labor Build,Customs Services & Operations,ENGINE PARTNERS UK LLP,5100005350,95950,Contractor Service,W1W 7RT
+HMRC,HMRC,29/04/2025,Consultancy - Strategy,ETG Portfolio Management,ALEXANDER MANN SOLUTIONS LTD,5100005728,30008.45,Consultancy - Strategy,EC2M 5TQ
+HMRC,HMRC,29/04/2025,Cons ad imp (Ir VAT),CSG Strategy and Change,ERNST & YOUNG LLP,5100005930,97039.2,Consultancy - includes implementation (Irrecoverable VAT),SE1 2AF
+HMRC,HMRC,29/04/2025,Consultancy - Organi,CSG Strategy and Change,ALEXANDER MANN SOLUTIONS LTD,5100005908,97394.06,Consultancy - Organisation and Change Management,EC2M 5TQ
+HMRC,HMRC,29/04/2025,Contracted Services,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900041828,204392.86,Contracted Services,WV14 0UJ
+HMRC,HMRC,29/04/2025,Contracted Services,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900041829,27197.32,Contracted Services,WV14 0UJ
+HMRC,HMRC,29/04/2025,Printing,Operational Excellence & Output Mgmt,RESTORE DIGITAL LTD,1900041875,131446.95,Printing,WV14 0UJ
+HMRC,HMRC,29/04/2025,OHS,Intermediaries,SAMARITAN ENTERPRISES LTD,5100005890,29912.5,Occupational health or safety services,KT17 2AF
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,"Knowledge, Analysis & Intelligence",CGI IT UK LTD,5100005952,22260,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,29/04/2025,Block Charges,Risk & Intelligence,"FOREIGN, COMMONWEALTH & DEVELOPMENT",5100005905,131371.63,Block Charges,G75 8EA
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,CDIO - Core,RESTORE DIGITAL LTD,5100005951,51610,Project - Contract Mandays (supplier controlled),WV14 0UJ
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100005673,21422.24,Project - Contract Mandays (supplier controlled),E1 8EE
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100005725,23879.93,Project - Contract Mandays (supplier controlled),E1 8EE
+HMRC,HMRC,29/04/2025,Desktop Managed Serv,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100005731,209655.16,Desktop Managed Serv,E1 8EE
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,CDIO - Core,CGI IT UK LTD,5100005959,38850,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,29/04/2025,Contact Platform Ser,CDIO - Core,NUANCE COMMUNICATIONS IRELAND LTD,5100005325,82863.3,Contact Platform Services,"D02 F721,"
+HMRC,HMRC,29/04/2025,Soft Licence Off shelf,CDIO - Core,SOFTCAT LTD,5100005730,884459.72,Software Licences - off the shelf & not integral to IT Infrastructure,SL7 1LW
+HMRC,HMRC,29/04/2025,Cons ad imp (Ir VAT),CDIO - Core,ERNST & YOUNG LLP,5100005932,210626.4,Consultancy - includes implementation (Irrecoverable VAT),SE1 2AF
+HMRC,HMRC,29/04/2025,Consultancy – IT,CDIO - Core,COGNIZANT Technology Solutions,5100005746,39058,Consultancy – IT,EC2M 4AG
+HMRC,HMRC,29/04/2025,Consultancy – IT,CDIO - Core,COGNIZANT Technology Solutions,5100005747,29205,Consultancy – IT,EC2M 4AG
+HMRC,HMRC,29/04/2025,Virtual Hosting,CDIO - Core,IBM UNITED KINGDOM LTD,5100005888,303103.95,Virtual Hosting and Infrastructure,SO21 2JN
+HMRC,HMRC,29/04/2025,Phones - LL Rental,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100005738,11932.68,Telephones - Landlines Rental,E1 8EE
+HMRC,HMRC,29/04/2025,WAN maint or supp,CDIO - Core,BRITISH TELECOMMUNICATIONS PLC,5100005738,305097.21,Wide area network WAN maintenance or support,E1 8EE
+HMRC,HMRC,29/04/2025,Counsel Fee VAT Irre,HMRC Legal Group,NIGEL PLEMING KC,5100005883,29394.41,Counsel Fees,WC2R 3AT
+HMRC,HMRC,29/04/2025,Consultancy - Market,Change Delivery DG & Programme Office,"MANNING GOTTLIEB OMD, A DIVISION OF",5100005896,34340,Consultancy - Marketing and Communications,SE1 0SW
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100005679,21749.4,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100005677,62117.05,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,CGI IT UK LTD,5100005680,37159.88,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,29/04/2025,Cons ad imp (Ir VAT),Change Delivery DG & Programme Office,ERNST & YOUNG LLP,5100005922,341232,Consultancy - includes implementation (Irrecoverable VAT),SE1 2AF
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,BRITISH TELECOMMUNICATIONS PLC,5100005917,21566.68,Project - Contract Mandays (supplier controlled),E1 8EE
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CGI IT UK LTD,5100005662,90015,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,ACCENTURE (UK) LTD,5100005670,70464.44,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005685,32038.8,Project - Contract Mandays (supplier controlled),WC1V 6EA
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Change Delivery Making Tax Digital,CGI IT UK LTD,5100005664,66780,Project - Contract Mandays (supplier controlled),CF31 9AP
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005942,18555.02,IT Contractors,EC3M 3BD
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005942,3064.13,IT Contractors,EC3M 3BD
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100005724,34106.04,IT Contractors,AL1 5HE
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100005739,45126.72,IT Contractors,AL1 5HE
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100005734,21625,IT Contractors,AL1 5HE
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005682,23982.5,IT Contractors,WC1V 6EA
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,Coforge,5100005962,27050,IT Contractors,EC3M 4AJ
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,EQUAL EXPERTS UK LTD,5100005707,66400,IT Contractors,AL1 5HE
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,COGNIZANT Technology Solutions,5100005683,23172,IT Contractors,EC2M 4AG
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005706,73714.83,IT Contractors,EC3M 3BD
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005706,4586.78,IT Contractors,EC3M 3BD
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005706,14925.69,IT Contractors,EC3M 3BD
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,ACCENTURE (UK) LTD,5100005942,63495.61,IT Contractors,EC3M 3BD
+HMRC,HMRC,29/04/2025,Contin Labor Build,Customs Change Delivery,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005661,34262.19,Contractor Service,WC1V 6EA
+HMRC,HMRC,29/04/2025,PROJECT Mandays Supp,Customs Services & Operations,ACCENTURE (UK) LTD,5100005714,160600.73,Project - Contract Mandays (supplier controlled),EC3M 3BD
+HMRC,HMRC,30/04/2025,Ad campaign ser.,HMRC Communications,"MANNING GOTTLIEB OMD, A DIVISION OF",5100006167,90646.29,Advertising campaign services,SE1 0SW
+HMRC,HMRC,30/04/2025,Forensic Services,Fraud Investigation Service,EUROFINS FORENSIC SERVICES LTD,5100006171,104250,Forensic Services,WV9 5GB
+HMRC,HMRC,30/04/2025,Lifecycle Replace,Estates,BELLROCK PROPERTY & FACILITIES,5100005990,33844.32,Lifecycle Replacement project,LE1 6LP
+HMRC,HMRC,30/04/2025,Contractor Serv Rn,CDIO - Core,SAP (UK) LTD,5100006183,705574,Contractor Serv Rn,TW14 8HD
+HMRC,HMRC,30/04/2025,PROJECT Mandays HMRC,CDIO - Core,PEGASYSTEMS LTD,5100006101,51528,Project - Contract Mandays (HMRC controlled),RG1 3JH
+HMRC,HMRC,30/04/2025,PROJECT Mandays HMRC,CDIO - Core,PEGASYSTEMS LTD,5100006102,76488,Project - Contract Mandays (HMRC controlled),RG1 3JH
+HMRC,HMRC,30/04/2025,PROJECT Mandays HMRC,CDIO - Core,PEGASYSTEMS LTD,5100006103,315600,Project - Contract Mandays (HMRC controlled),RG1 3JH
+HMRC,HMRC,30/04/2025,Tribunal appellant costs,HMRC Legal Group,BNPPDS (J) Ltd & BCI Ltd C/o Altus Group,1900041885,55000,Costs awarded against the Department,W1W 5QZ
+HMRC,HMRC,30/04/2025,Tribunal appellant costs,HMRC Legal Group,Air India Ltd C/o Zaiwalla & Co.,1900041883,36685.4,Costs awarded against the Department,WC1V 6PL
+HMRC,HMRC,30/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,NTT DATA UK LTD,5100006168,84123.1,Project - Contract Mandays (supplier controlled),EC3V 3DG
+HMRC,HMRC,30/04/2025,Project support,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005996,29860.72,Project support,WC1V 6EA
+HMRC,HMRC,30/04/2025,Project support,Change Delivery DG & Programme Office,EVIDEN TECHNOLOGY SERVICES LIMITED,5100005997,48061.57,Project support,WC1V 6EA
+HMRC,HMRC,30/04/2025,PROJECT Mandays Supp,Change Delivery DG & Programme Office,COGNIZANT Technology Solutions,5100005992,26605.5,Project - Contract Mandays (supplier controlled),EC2M 4AG
+HMRC,HMRC,30/04/2025,PROJECT Mandays HMRC,Change Delivery DG & Programme Office,ACCENTURE (UK) LTD,5100006189,30435.75,Project - Contract Mandays (HMRC controlled),EC3M 3BD
+HMRC,HMRC,30/04/2025,Contingent Labour-Other,Change Delivery DG & Programme Office,Baringa Partners LLP,5100005984,51750,Contingent Labour - Other Specialist Contractors,SW1E 6AJ
+HMRC,HMRC,30/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100005977,34218.05,IT Contractors,TF3 3BD
+HMRC,HMRC,30/04/2025,PROJECT Mandays Supp,B&T Customs Change Delivery,CAPGEMINI,5100005977,40053.68,IT Contractors,TF3 3BD
+HMRC,HMRC,30/04/2025,PROJECT Mandays Supp,Customs Change Delivery,CAPGEMINI,5100005977,54642.77,Customs Declaration Service Contractor Costs,TF3 3BD
+HMRC,HMRC,30/04/2025,PROJECT Mandays Supp,Customs Change Delivery,CAPGEMINI,5100005977,3713.59,Project - Contract Mandays (supplier controlled),TF3 3BD

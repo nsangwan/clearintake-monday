@@ -196,7 +196,7 @@ body {
 
 @media (max-width: 920px) {
   .portal-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

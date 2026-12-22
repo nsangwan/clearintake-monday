@@ -832,7 +832,7 @@ export async function handleMcpPostJsonRpc(
           ...repairLinks,
           rule: "MCP_MISSING_STATEMENTS",
           recommendedAction:
-            "Pass a 'statements' array of date-range objects ({ label, startDate, endDate } or { startMonth, endMonth }) or period strings. Check each ISO date and use requiredStartMonth + requiredEndMonth or integer requiredMonthsCount (1-120).",
+            "Pass a 'statements' array of date-range objects ({ label, startDate, endDate } or { startMonth, endMonth }) or period strings. For CSV, check row widths and use YYYY-MM-DD in the Date or Payment Date column. Check each ISO date and use requiredStartMonth + requiredEndMonth or integer requiredMonthsCount (1-120).",
           minimalValidExample: {
             requiredStartMonth: "2026-04",
             requiredEndMonth: "2026-06",

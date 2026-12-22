@@ -1,0 +1,61 @@
+Department Family,Entity,Payment Date,Account Code Description,Cost Centre Description,Supplier,Voucher Number,Amount,Publication Description
+HM Treasury,DMO,19-Jan-26,DMO - Banking Costs - AME,Settlements,Bank of England (FAO FRP HO- 5 & Secondments),359426,"92,500.00",Banking costs
+HM Treasury,DMO,19-Jan-26,DMO - Banking Costs - AME,Settlements,Bank of England (FAO FRP HO- 5 & Secondments),359426,"62,394.20",Banking costs
+HM Treasury,DMO,28-Jan-26,DMO - Banking Costs - AME,Settlements,Bank of England (Crest Charges),359586,"28,615.90",Banking costs
+HM Treasury,DMO,29-Jan-26,DMO - Banking Costs - AME,Settlements,Bank of England (FAO FRP HO- 5 & Secondments),359617,"92,500.00",Banking costs
+HM Treasury,DMO,29-Jan-26,DMO - Banking Costs - AME,Settlements,Bank of England (FAO FRP HO- 5 & Secondments),359617,"57,117.00",Banking costs
+HM Treasury,GIAA,05-Jan-26,Professional Services ,GIAA,BRAVE WITHIN LLP,358270,"29,250.00",Professional Services
+HM Treasury,GIAA,06-Jan-26,Hotel Accommodation - UK,GIAA,Corporate Travel Management North,358338,"14,032.34",Travel
+HM Treasury,GIAA,06-Jan-26,UK air travel – all classes,GIAA,Corporate Travel Management North,358338,602.03,Travel
+HM Treasury,GIAA,06-Jan-26,UK rail travel – all classes,GIAA,Corporate Travel Management North,358338,"23,848.40",Travel
+HM Treasury,GIAA,06-Jan-26,Contracted Audit Staff for Operations (Rec),GIAA,Ernst & Young LLP,358332,"34,000.00",Professional Services
+HM Treasury,GIAA,19-Jan-26,Contracted Audit Staff for Operations (Rec),GIAA,Ernst & Young LLP,359383,"28,619.50",Professional Services
+HM Treasury,GIAA,19-Jan-26,Contracted Audit Staff for Operations (Rec),GIAA,Ernst & Young LLP,359381,"38,812.50",Professional Services
+HM Treasury,GIAA,19-Jan-26,Contracted Audit Staff for Operations (Rec),GIAA,Ernst & Young LLP,359382,"39,422.00",Professional Services
+HM Treasury,GIAA,28-Jan-26,Contracted Audit Staff for Operations (Rec),GIAA,RSM Risk Assurance Services LLP,359580,"106,561.53",Professional Services
+HM Treasury,HMT,05-Jan-26,IT Software services and maintenance  Rec,New Tower Services,Centerprise International Ltd,356286,"41,930.19",IT Costs
+HM Treasury,HMT,06-Jan-26,Hotel Accommodation - Overseas,HMT Core,Corporate Travel Management North,358305,"20,831.54",Travel
+HM Treasury,HMT,06-Jan-26,Hotel Accommodation - UK,HMT Core,Corporate Travel Management North,358305,"45,034.49",Travel
+HM Treasury,HMT,06-Jan-26,Overseas air travel - all classes,HMT Core,Corporate Travel Management North,358305,"36,109.29",Travel
+HM Treasury,HMT,06-Jan-26,Overseas Rail Travel - all classes,HMT Core,Corporate Travel Management North,358305,"2,832.78",Travel
+HM Treasury,HMT,06-Jan-26,UK air travel – all classes,HMT Core,Corporate Travel Management North,358305,"6,710.71",Travel
+HM Treasury,HMT,06-Jan-26,UK rail travel – all classes,HMT Core,Corporate Travel Management North,358305,"36,701.75",Travel
+HM Treasury,HMT,06-Jan-26,Research Costs - Recoverable,Communications,Johnson and Lubbock Partners Limited,358300,"26,370.00",Research Costs
+HM Treasury,HMT,06-Jan-26,IT Software Services & Maintenance Non VAT Recoverable,TBS Oracle Team,Brovanture Ltd,358260,"6,000.00",IT costs
+HM Treasury,HMT,06-Jan-26,IT Software Services & Maintenance Non VAT Recoverable,TBS Oracle Team,Brovanture Ltd,358260,"30,000.00",IT costs
+HM Treasury,HMT,06-Jan-26,UK Coinage Manufacturing Cost,DRM AME Costs,The Royal Mint,358320,"48,309.20",Coinage costs
+HM Treasury,HMT,08-Jan-26,Archives & Storage,Knowledge & Information Management,Iron Mountain,358349,"22,130.68",Archives & Storage
+HM Treasury,HMT,08-Jan-26,IT Software Services & Maintenance Non VAT Recoverable,Software Licensing & Support,Fivium Limited,358298,"39,453.50",IT costs
+HM Treasury,HMT,08-Jan-26,IT Software Services & Maintenance Non VAT Recoverable,Software Licensing & Support,Fivium Limited,358298,"7,890.70",IT costs
+HM Treasury,HMT,09-Jan-26,Commercial and Procurement Services,CCG Commercial Services,Cabinet Office,358323,"25,970.00",Professional Services
+HM Treasury,HMT,09-Jan-26,Commercial and Procurement Services,CCG Commercial Services,Cabinet Office,358323,"129,850.00",Professional Services
+HM Treasury,HMT,12-Jan-26,Legal Services,TLA staff costs,Government Legal Department ,358259,"29,000.00",Professional Services
+HM Treasury,HMT,12-Jan-26,Internal Training,HR Central Services,KPMG LLP (CSL),358375,"39,717.60",Training
+HM Treasury,HMT,12-Jan-26,Archives & Storage,Knowledge & Information Management,FCDO Services,358416,"92,261.30",Archives & Storage
+HM Treasury,HMT,12-Jan-26,Consultancy ,"Special Situations, Investments and Corporate Analysis (SSICA)",Ernst & Young LLP,350057,"103,675.50",Professional Services
+HM Treasury,HMT,12-Jan-26,Legal Services,TLA staff costs,Government Legal Department ,358261,"3,399,000.00",Professional Services
+HM Treasury,HMT,14-Jan-26,Grants to Private Sector – Non Profit Inst.,Personal Finances & Funds,POLICE SERVICE OF NORTHERN IRELAND,358324,"29,062.50",Grant Payment
+HM Treasury,HMT,14-Jan-26,Grants to Private Sector – Non Profit Inst.,Personal Finances & Funds,COSLA,358329,"192,250.00",Grant Payment
+HM Treasury,HMT,14-Jan-26,Grants to Private Sector – Non Profit Inst.,Personal Finances & Funds,Birmingham City Council,358325,"1,474,500.00",Grant Payment
+HM Treasury,HMT,15-Jan-26,Legal Services,Insurance and Pensions Markets Team,Ministry of Justice,358284,"44,643.00",Legal related costs
+HM Treasury,HMT,16-Jan-26,No Interest Loans Scheme Guarantee Expense,Personal Finances & Funds - Capital DEL,Fair4All Finance,359353,"63,390.00",Funding
+HM Treasury,HMT,19-Jan-26,DMO - Banking Costs,EFA Team,Bank of England (3),359367,"52,679.00",Banking costs
+HM Treasury,HMT,20-Jan-26,Software Licences - over £5k,PFI Programme,Phoenix Software Ltd,359403,"60,000.00",IT Costs
+HM Treasury,HMT,20-Jan-26,Software Licences - over £5k,PFI Programme,Phoenix Software Ltd,359403,"12,000.00",IT Costs
+HM Treasury,HMT,20-Jan-26,Software Licences - over £5k,PFI Programme,Affinitext (UK) Limited,358473,"16,060.00",IT Costs
+HM Treasury,HMT,20-Jan-26,Software Licences - over £5k,PFI Programme,Affinitext (UK) Limited,358473,"80,300.00",IT Costs
+HM Treasury,HMT,22-Jan-26,Recruitment Expenses,National Wealth Fund Team,Russell Reynolds Associates Ltd,348885,"21,250.00",Recruitment related cost
+HM Treasury,HMT,22-Jan-26,Recruitment Expenses,National Wealth Fund Team,Russell Reynolds Associates Ltd,348887,"21,250.00",Recruitment related cost
+HM Treasury,HMT,26-Jan-26,Legal Services,"Special Situations, Investments and Corporate Analysis (SSICA)",Ernst & Young LLP,350058,"48,793.00",Legal related costs
+HM Treasury,HMT,27-Jan-26,Commercial and Procurement Services,EFA Team,CMC Partnership Consultancy Ltd,359574,"6,700.00",Professional Services 
+HM Treasury,HMT,27-Jan-26,Commercial and Procurement Services,EFA Team,CMC Partnership Consultancy Ltd,359574,"33,500.00",Professional Services 
+HM Treasury,HMT,27-Jan-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,359487,"43,082.56",Professional Services
+HM Treasury,HMT,28-Jan-26,IT Software Services & Maintenance Non VAT Recoverable,Office of Financial Sanctions Implementation (OFSI),Valtech Limited,352475,"5,000.00",IT Costs
+HM Treasury,HMT,28-Jan-26,IT Software Services & Maintenance Non VAT Recoverable,Office of Financial Sanctions Implementation (OFSI),Valtech Limited,352475,"25,000.00",IT Costs
+HM Treasury,HMT,28-Jan-26,Professional Services ,PTWP Director and GMS,Institute for Fiscal Studies,359584,"44,826.00",Professional Services 
+HM Treasury,HMT,28-Jan-26,Internal Training,HR Central Services,KPMG LLP (CSL),359543,"46,491.80",Training
+HM Treasury,HMT,28-Jan-26,IT Software Services & Maintenance Non VAT Recoverable,Office of Financial Sanctions Implementation (OFSI),Valtech Limited,358267,"31,713.50",IT Costs
+HM Treasury,HMT,29-Jan-26,IT Software services and maintenance  Rec,Office of Financial Sanctions Implementation (OFSI),Civica UK Limited,358430,"32,457.50",IT Costs
+HM Treasury,HMT,30-Jan-26,UK Coinage Manufacturing Cost,DRM AME Costs,The Royal Mint,359615,"49,855.20",Coinage costs
+HM Treasury,HMT,30-Jan-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,359622,"10,201.39",Professional Services
+HM Treasury,HMT,30-Jan-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,359622,"51,006.97",Professional Services

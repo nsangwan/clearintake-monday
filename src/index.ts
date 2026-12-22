@@ -10,7 +10,8 @@ import {
 } from "./conversion";
 export { PolarLedger } from "./polarWebhook";
 import { receivePolar } from "./polarWebhook";
-import { parsePortalTokenRouting, verifyBillingWebhook, verifyStandardWebhook } from "./crypto";
+import { decodeCsv } from "./csv";
+import { sha256Hex, parsePortalTokenRouting, verifyBillingWebhook, verifyStandardWebhook } from "./crypto";
 import { validatePolarLicense } from "./polar";
 import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
 import {
@@ -704,6 +705,7 @@ const routes = {
           let slotId = "";
           let filename = "document.txt";
           let contentText = "";
+          let fileSha256: string | undefined;
           let forceDeterministic = false;
           let marked = false;
 
@@ -718,7 +720,11 @@ const routes = {
                 throw new PayloadTooLargeError(MAX_BODY_BYTES);
               }
               filename = fileField.name || filename;
-              contentText = await fileField.text();
+              const bytes = await fileField.arrayBuffer();
+              fileSha256 = await sha256Hex(bytes);
+              contentText = /\.csv$/i.test(filename) || fileField.type === "text/csv"
+                ? decodeCsv(bytes)
+                : new TextDecoder().decode(bytes);
             } else {
               filename = String(form.get("filename") ?? filename).trim();
               contentText = String(form.get("contentText") ?? "");
@@ -740,6 +746,7 @@ const routes = {
             slotId,
             filename,
             contentText,
+            fileSha256,
             forceDeterministic,
           });
           if (evalToken && !marked && !samplePortal(result.portal)) capture(ctx, request, evalToken, {

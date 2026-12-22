@@ -16,6 +16,7 @@
     "deploy": "npm run build:client && wrangler deploy"
   },
   "dependencies": {
+    "csv-parse": "^7.0.3",
     "monday-sdk-js": "^0.5.6"
   },
   "devDependencies": {

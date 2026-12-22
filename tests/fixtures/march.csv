@@ -1,0 +1,137 @@
+Department Family,Entity,Payment Date,Account Code Description,Cost Centre Description,Supplier,Voucher Number,Amount,Publication Description
+HM Treasury,DMO,03-Mar-26,"Accounting, Invoicing and Related Services Non Rec",Dealing,National Audit Office,361041,"26,594.25",Audit fees
+HM Treasury,DMO,03-Mar-26,Software hire and purchase under £5K,Business Delivery,Arcontech Ltd,360987,"37,224.00",Software Licenses
+HM Treasury,DMO,03-Mar-26,DMO Market Data Services - 587067,Business Delivery,Bloomberg Finance L.P.,361038,"121,485.23",Financial Services Delivery
+HM Treasury,DMO,04-Mar-26,Professional Services ,Consolidated Projects,Adsatis Limited,361072,"46,875.00",Professional services
+HM Treasury,DMO,13-Mar-26,DMO - Banking Costs - AME,Settlements,Bank of England (FAO FRP HO- 5 & Secondments),362020,"60,703.60",Banking costs
+HM Treasury,DMO,13-Mar-26,DMO - Banking Costs - AME,Settlements,Bank of England (FAO FRP HO- 5 & Secondments),362020,"92,500.00",Banking costs
+HM Treasury,DMO,19-Mar-26,DMO - Banking Costs - AME,Settlements,Bank of England (Crest Charges),362166,"32,399.81",Banking costs
+HM Treasury,DMO,19-Mar-26,DMO - Banking Costs - AME,Settlements,Bank of England (Euroclear),362180,"32,524.04",Banking costs
+HM Treasury,DMO,20-Mar-26,Rent,Facilities,ESR Europe Property Management Ltd,362211,"47,843.10",Accommodation Costs
+HM Treasury,DMO,20-Mar-26,Facilities Service Charges Non-recoverable,Facilities,ESR Europe Property Management Ltd,362212,"82,573.79",Service charge
+HM Treasury,DMO,20-Mar-26,Rent,Facilities,ESR Europe Property Management Ltd,362211,"239,215.50",Accommodation Costs
+HM Treasury,DMO,24-Mar-26,Professional Services ,Business Delivery,Adsatis Limited,362285,"64,850.00",Professional services
+HM Treasury,DMO,30-Mar-26,Council Tax (Business Rates),Facilities,City of London Corporation,362507,"470,250.00",Accommodation Costs
+HM Treasury,GIAA,05-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Innovation,Wolters Kluwer Tax and Accounting Limited,361108,"35,811.30",IT costs
+HM Treasury,GIAA,05-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Innovation,Wolters Kluwer Tax and Accounting Limited,361108,"179,056.50",IT costs
+HM Treasury,GIAA,06-Mar-26,Hotel Accommodation - Overseas,GIAA,Corporate Travel Management North,361060,666.44,Travel
+HM Treasury,GIAA,06-Mar-26,Hotel Accommodation - UK,GIAA,Corporate Travel Management North,361060,"8,175.18",Travel
+HM Treasury,GIAA,06-Mar-26,UK air travel – all classes,GIAA,Corporate Travel Management North,361060,627.77,Travel
+HM Treasury,GIAA,06-Mar-26,UK rail travel – all classes,GIAA,Corporate Travel Management North,361060,"20,490.95",Travel
+HM Treasury,GIAA,25-Mar-26,Professional Services ,Audit Profession and Practice,Chartered Institute of Internal Auditors,362357,"39,333.33",Professional Services 
+HM Treasury,GIAA,25-Mar-26,Contracted Audit Staff for Operations (Rec),GIAA,RSM Risk Assurance Services LLP,362345,"133,188.17",Professional Services 
+HM Treasury,GIAA,27-Mar-26,Contracted Audit Staff for Operations (Rec),GIAA,Ernst & Young LLP,362466,"47,253.63",Professional Services 
+HM Treasury,GIAA,30-Mar-26,Internal Training,Audit Profession and Practice,Gartner UK Limited,362521,"60,674.00",Training and Development costs
+HM Treasury,GIAA,31-Mar-26,Consultancy ,Audit Profession and Practice,Chartered Institute of Internal Auditors,362576,"39,333.34",Professional Services 
+HM Treasury,HMT,03-Mar-26,Agency Staff,Assurance,Alexander Mann Solutions Ltd,360933,"38,299.00",Professional Services
+HM Treasury,HMT,03-Mar-26,Recruitment Expenses,HR Central Services,PeopleScout Limited,358334,"40,854.50",Recruitment related costs
+HM Treasury,HMT,03-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,TBS Projects,Phoenix Software Ltd,361005,"48,606.00",IT Costs
+HM Treasury,HMT,03-Mar-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,360931,"50,990.90",Professional Services
+HM Treasury,HMT,03-Mar-26,IT Software services and maintenance  Rec,New Tower Services,Wipro IT Services UK Societas,361013,"138,024.95",IT Costs
+HM Treasury,HMT,04-Mar-26,Legal Services,DRM and Intervention,Ashurst LLP,358442,"28,827.89",Legal services
+HM Treasury,HMT,04-Mar-26,Recruitment Expenses,HR Central Services,Cabinet Office,360941,"34,426.18",Recruitment related costs
+HM Treasury,HMT,04-Mar-26,IT Software services and maintenance  Rec,New Tower Services,Centerprise International Ltd,361006,"94,135.14",IT Costs
+HM Treasury,HMT,04-Mar-26,Legal Services,Other Cases,Cabinet Office,360903,"117,837.00",Legal Fees
+HM Treasury,HMT,05-Mar-26,Archives & Storage,Knowledge & Information Management,SVGC Limited,361126,"48,347.79",Archives & Storage
+HM Treasury,HMT,05-Mar-26,IT Software services and maintenance  Rec,New Tower Services,Little Fish (UK) Ltd,361049,"59,567.04",IT Costs
+HM Treasury,HMT,05-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Performance & Improvement Rechargeable Costs,Informatica Software Ltd,361138,"85,140.00",IT costs
+HM Treasury,HMT,06-Mar-26,Hotel Accommodation - Overseas,HMT Core,Corporate Travel Management North,361063,"27,193.94",Travel
+HM Treasury,HMT,06-Mar-26,Hotel Accommodation - UK,HMT Core,Corporate Travel Management North,361063,"35,310.11",Travel
+HM Treasury,HMT,06-Mar-26,Overseas air travel - all classes,HMT Core,Corporate Travel Management North,361063,"107,635.22",Travel
+HM Treasury,HMT,06-Mar-26,Overseas Rail Travel - all classes,HMT Core,Corporate Travel Management North,361063,"5,320.13",Travel
+HM Treasury,HMT,06-Mar-26,UK air travel – all classes,HMT Core,Corporate Travel Management North,361063,"6,334.11",Travel
+HM Treasury,HMT,06-Mar-26,UK rail travel – all classes,HMT Core,Corporate Travel Management North,361063,"62,440.94",Travel
+HM Treasury,HMT,06-Mar-26,Legal Services,Banking & Credit,Ministry of Justice,361009,"44,859.75",Legal Fees
+HM Treasury,HMT,06-Mar-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,361135,"69,921.39",Professional Services
+HM Treasury,HMT,06-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Performance & Improvement Rechargeable Costs,KPMG LLP,360942,"72,339.41",IT costs
+HM Treasury,HMT,06-Mar-26,Research Costs - Recoverable,"Labour markets, Human capital, Supply and Regions",Loch Alpine Economics,361170,"80,400.00",Research Costs
+HM Treasury,HMT,11-Mar-26,IT Software services and maintenance  Rec,Finance Analytics & Control & Technology,Softcat PLC,360740,"37,405.00",IT Costs
+HM Treasury,HMT,11-Mar-26,Legal Services,Insurance and Pensions Markets Team,Ministry of Justice,361010,"44,643.00",Legal Fees
+HM Treasury,HMT,11-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Analytics & Control & Technology,Softcat PLC,361077,"69,707.20",IT Costs
+HM Treasury,HMT,11-Mar-26,Commercial and Procurement Services,"Strategy, Engagement and Performance Rechargeable Costs",Ministry of Justice,361094,"304,000.00",Professional Services
+HM Treasury,HMT,12-Mar-26,"Accounting, Invoicing and Related Services Non Rec","Workforce, Pay and Pensions",Government Actuary's Dept,361944,"63,963.08",Professional Services 
+HM Treasury,HMT,12-Mar-26,Recruitment Expenses,HR Central Services,Cabinet Office,361111,"66,146.00",Recruitment related costs
+HM Treasury,HMT,13-Mar-26,Research Costs - Recoverable,Communications,Johnson and Lubbock Partners Limited,361994,"37,750.00",Research Costs
+HM Treasury,HMT,13-Mar-26,Mortgage Guarantee Scheme Admin Costs (AME),Help to Buy Operations,National Savings and Investments,361053,"597,041.33",Management Fees
+HM Treasury,HMT,16-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Analytics & Control & Technology,Softcat PLC,362059,"26,319.86",IT costs
+HM Treasury,HMT,16-Mar-26,IT Software services and maintenance  Rec,Discretionary Change (Prev: Solutions Del),Wipro IT Services UK Societas,361160,"31,242.75",IT Costs
+HM Treasury,HMT,16-Mar-26,Legal Services,Banking & Credit,Ministry of Justice,361872,"65,000.00",Legal Fees
+HM Treasury,HMT,16-Mar-26,Security,Software Licensing & Support,Phoenix Software Ltd,361945,"83,259.00",IT Costs
+HM Treasury,HMT,16-Mar-26,Archives & Storage,Knowledge & Information Management,FCDO Services,362091,"92,261.30",Storage Costs
+HM Treasury,HMT,16-Mar-26,HTB ISA bonus prepayment,Help to Buy ISA,National Savings and Investments,362095,"4,000,000.00",Help to buy costs
+HM Treasury,HMT,17-Mar-26,Contracted Audit Staff for Operations (Non Rec),"Function, Insight and Professions",Methods Business and Digital Technology Limited,361914,"31,730.00",Professional Services
+HM Treasury,HMT,17-Mar-26,Agency Staff,Assurance,Alexander Mann Solutions Ltd,361991,"42,302.59",Professional Services
+HM Treasury,HMT,17-Mar-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,361987,"61,344.90",Professional Services
+HM Treasury,HMT,17-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Analytics & Control & Technology,Softcat PLC,361174,"68,317.20",IT Costs
+HM Treasury,HMT,17-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Analytics & Control & Technology,Little Fish (UK) Ltd,361913,"69,166.58",IT Costs
+HM Treasury,HMT,18-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance,Brovanture Ltd,362138,"29,000.00",IT Costs
+HM Treasury,HMT,18-Mar-26,Printing & Binding (Admin),PFI Programme,Allied Publicity Services ( Manchester) Ltd t/a APS Group,362006,"29,620.00","Printing, Publication and Stationery costs"
+HM Treasury,HMT,18-Mar-26,"Accounting, Invoicing and Related Services Non Rec","Workforce, Pay and Pensions",Government Actuary's Dept,362137,"46,782.92",Professional Services 
+HM Treasury,HMT,18-Mar-26,"Accounting, Invoicing and Related Services Non Rec","Workforce, Pay and Pensions",Government Actuary's Dept,362136,"58,524.26",Professional Services 
+HM Treasury,HMT,18-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,361929,"219,323.44",Accommodation Costs
+HM Treasury,HMT,19-Mar-26,Legal Services,Other Cases,Hogan Lovells International LLP,362053,"25,189.92",Legal Fees
+HM Treasury,HMT,19-Mar-26,Legal Services,Other Cases,Hogan Lovells International LLP,362052,"26,230.25",Legal Fees
+HM Treasury,HMT,20-Mar-26,Software Licences - over £5k,PFI Programme,Moody's Analytics UK Limited,360427,"58,800.00",IT Costs
+HM Treasury,HMT,20-Mar-26,Internal Training,"Function, Insight and Professions",Ernst & Young LLP,362203,"95,000.00",Professional Services
+HM Treasury,HMT,20-Mar-26,Archives & Storage,Knowledge & Information Management,FCDO Services,362190,"194,979.32",Storage Costs
+HM Treasury,HMT,23-Mar-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,362165,"47,677.12",Professional Services
+HM Treasury,HMT,23-Mar-26,Internal Training,HR Central Services,KPMG LLP (CSL),362224,"56,832.75",Training and Development costs
+HM Treasury,HMT,23-Mar-26,Grants to Private Sector – Non Profit Inst.,Personal Finances & Funds,COSLA,362272,"192,250.00",Grant Payments
+HM Treasury,HMT,23-Mar-26,Grant Expenditure,"Sanctions, Illicit Finance and Security",Asia/Pacific Group,362246,"201,754.95",Grant Payments
+HM Treasury,HMT,23-Mar-26,Grants to Private Sector – Non Profit Inst.,Personal Finances & Funds,Vale of Glamorgan Council,362274,"222,864.75",Grant Payments
+HM Treasury,HMT,23-Mar-26,Grants to Private Sector – Non Profit Inst.,Personal Finances & Funds,Birmingham City Council,362270,"1,474,500.00",Grant Payments
+HM Treasury,HMT,24-Mar-26,Contracted Audit Staff for Operations (Non Rec),"Function, Insight and Professions",Methods Business and Digital Technology Limited,362298,"27,242.00",Professional Services
+HM Treasury,HMT,24-Mar-26,DMO - Banking Costs,EFA Team,Bank of England (3),362310,"52,268.20",Banking costs
+HM Treasury,HMT,24-Mar-26,Internal Training,"Function, Insight and Professions",Oxford Said Business School Ltd,362277,"54,600.00",Professional Services
+HM Treasury,HMT,24-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Software Licensing & Support,Phoenix Software Ltd,362181,"61,687.43",IT Costs
+HM Treasury,HMT,24-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,New Tower Services,Wipro IT Services UK Societas,362153,"63,098.37",IT Costs
+HM Treasury,HMT,24-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,New Tower Services,Phoenix Software Ltd,362231,"74,172.90",IT Costs
+HM Treasury,HMT,24-Mar-26,Internal Training,Government Finance Academy Rechargeable Cost,KPMG LLP (CSL),362261,"91,455.00",Training and Development costs
+HM Treasury,HMT,24-Mar-26,Contracted Audit Staff for Operations (Non Rec),"Function, Insight and Professions",Methods Business and Digital Technology Limited,362298,"136,210.00",Professional Services
+HM Treasury,HMT,25-Mar-26,IT Hardware Services & Maintenance Non VAT Recoverable,New Tower Services,Centerprise International Ltd,361919,"37,500.00",IT costs
+HM Treasury,HMT,25-Mar-26,Corp. Subscriptions  and Other Information Services,BIT Director and GMS,OECD,362359,"150,000.00",Subscription Fees
+HM Treasury,HMT,25-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,362160,"222,308.71",Accommodation Costs
+HM Treasury,HMT,25-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,362320,"222,308.71",Accommodation Costs
+HM Treasury,HMT,25-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,362321,"222,308.71",Accommodation Costs
+HM Treasury,HMT,25-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,362322,"222,308.71",Accommodation Costs
+HM Treasury,HMT,26-Mar-26,Contracted Audit Staff for Operations (Rec),PFI Programme,Pick Everard,362411,"27,611.20",Professional Services
+HM Treasury,HMT,26-Mar-26,Contracted Audit Staff for Operations (Rec),PFI Programme,Pick Everard,362413,"39,091.20",Professional Services
+HM Treasury,HMT,26-Mar-26,Contracted Audit Staff for Operations (Rec),PFI Programme,Pick Everard,362410,"39,960.00",Professional Services
+HM Treasury,HMT,26-Mar-26,Professional Services ,PTWP Director and GMS,Institute for Fiscal Studies,362317,"44,826.00",Professional Services
+HM Treasury,HMT,26-Mar-26,Agency Staff,Assurance,Alexander Mann Solutions Ltd,362385,"47,030.42",Professional Services
+HM Treasury,HMT,26-Mar-26,Contracted Audit Staff for Operations (Rec),PFI Programme,Pick Everard,362417,"48,709.60",Professional Services
+HM Treasury,HMT,26-Mar-26,"Accounting, Invoicing and Related Services Non Rec","Workforce, Pay and Pensions",Government Actuary's Dept,362372,"60,802.02",Professional Services 
+HM Treasury,HMT,26-Mar-26,Contracted Audit Staff for Operations (Rec),PFI Programme,Pick Everard,362416,"93,362.11",Professional Services
+HM Treasury,HMT,26-Mar-26,Agency Staff,PFI Programme,Alexander Mann Solutions Ltd,362382,"98,252.58",Professional Services
+HM Treasury,HMT,26-Mar-26,Contracted Audit Staff for Operations (Rec),PFI Programme,Pick Everard,362414,"194,838.40",Professional Services
+HM Treasury,HMT,26-Mar-26,IT Hardware Services & Maintenance VAT Recoverable,New Tower Services,NTT DATA UK Ltd,362378,"213,540.96",IT costs
+HM Treasury,HMT,27-Mar-26,IT Software services and maintenance  Rec,New Tower Services,Centerprise International Ltd,362412,"31,572.49",IT costs
+HM Treasury,HMT,27-Mar-26,Professional Services ,Communications,Cabinet Office,362477,"50,000.00",IT Costs
+HM Treasury,HMT,27-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,360878,"54,686.71",Accommodation Costs
+HM Treasury,HMT,27-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,360880,"77,929.16",Accommodation Costs
+HM Treasury,HMT,27-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Analytics & Control & Technology,IBM UK,362386,"99,097.60",IT Costs
+HM Treasury,HMT,27-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Software Licensing & Support,Phoenix Software Ltd,362448,"110,192.88",IT costs
+HM Treasury,HMT,27-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Finance Analytics & Control & Technology,IBM UK,362386,"495,488.00",IT Costs
+HM Treasury,HMT,30-Mar-26,Conferences and Training Rechargeable,HR Central Services,Ernst & Young LLP,362360,"31,920.00",Training and Development costs
+HM Treasury,HMT,30-Mar-26,UK Coinage Manufacturing Cost,DRM AME Costs,The Royal Mint,362342,"49,855.20",Coinage Costs
+HM Treasury,HMT,30-Mar-26,Archives & Storage,Knowledge & Information Management,SVGC Limited,362483,"52,220.71",Storage Costs
+HM Treasury,HMT,30-Mar-26,Research Costs - Recoverable,Economic Deterrence Initiative Impact 2,Flint Global Ltd,362485,"55,000.00",Research costs
+HM Treasury,HMT,30-Mar-26,Security,Estates,Home Office,362480,"102,518.82",Security & Vetting costs
+HM Treasury,HMT,30-Mar-26,Facilities Service Charges Recoverable,Estates,Government Property Agency,360885,"4,543,562.49",Accommodation Costs
+HM Treasury,HMT,31-Mar-26,Recruitment Expenses,HR Central Services,Cabinet Office,362350,"28,086.92",Recruitment related costs
+HM Treasury,HMT,31-Mar-26,Archives & Storage,Knowledge & Information Management,Iron Mountain,362587,"35,839.68",Storage Costs
+HM Treasury,HMT,31-Mar-26,Legal Services,"Special Situations, Investments and Corporate Analysis (SSICA)",Ernst & Young LLP,355540,"48,793.00",Legal Services
+HM Treasury,HMT,31-Mar-26,UK Coinage Manufacturing Cost,DRM AME Costs,The Royal Mint,362349,"49,855.20",Coinage Costs
+HM Treasury,HMT,31-Mar-26,Archives & Storage,Knowledge & Information Management,FCDO Services,362101,"50,987.17",Storage Costs
+HM Treasury,HMT,31-Mar-26,Recruitment Expenses,HR Central Services,Cabinet Office,362348,"63,929.08",Recruitment related costs
+HM Treasury,HMT,31-Mar-26,Recruitment Expenses,HR Central Services,Cabinet Office,362330,"67,560.40",Recruitment related costs
+HM Treasury,HMT,31-Mar-26,Grant Expenditure,Sanctions & Illicit Finance ODA,Eastern and Southern Africa Anti-Money Laundering Group (ESAAMLG) Secretariat,362574,"120,000.00",Grant Payments
+HM Treasury,HMT,31-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Software Licensing & Support,Phoenix Software Ltd,362450,"296,570.72",IT costs
+HM Treasury,HMT,31-Mar-26,IT Software Services & Maintenance Non VAT Recoverable,Software Licensing & Support,Phoenix Software Ltd,362450,"1,482,853.61",IT costs
+HM Treasury,HMT,31-Mar-26,UK Coinage Manufacturing Cost,DRM AME Costs,The Royal Mint,361910,"2,799,049.25",Coinage Costs
+HM Treasury,UKGI,12-Mar-26,Corp. Subscriptions  and Other Information Services,UKGI,Mergermarket Ltd T/A Acuris Group,360852,"51,431.48",Subscription Fees
+HM Treasury,UKGI,23-Mar-26,Legal Services,UKGI,PricewaterhouseCoopers,362269,"60,000.00",Professional Services
+HM Treasury,UKGI,27-Mar-26,Internal Training,UKGI,Learning Stack Pty Ltd T/A Natural Training,362475,"27,000.00",Training and Development costs
+HM Treasury,UKGI,27-Mar-26,Audit Fees (Cash),UKGI,National Audit Office,362463,"35,100.00",Professional services
+HM Treasury,UKGI,30-Mar-26,Corp. Subscriptions  and Other Information Services,UKGI,S&P Global Market Intelligence LLC,362472,"44,465.00",Subscription Fees
+HM Treasury,UKGI,30-Mar-26,Corp. Subscriptions  and Other Information Services,UKGI,S&P Global Market Intelligence LLC,362470,"75,560.00",Corporate Subscription

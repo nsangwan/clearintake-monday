@@ -2,6 +2,7 @@ import {
   renderPacketFinalizedProCardHtml,
   renderSlotProDeliverableCardHtml,
 } from "../proDeliverables";
+import { decodeCsv } from "../csv";
 import { setupUpgradeCtaBeacon } from "./proCardClient";
 
 interface CheckFindingDto {
@@ -94,11 +95,14 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, "&#39;");
 }
 
+const isCsv = (file: File) => /\.csv$/i.test(file.name) || file.type === "text/csv";
+
 /**
  * Extracts readable text from plain text, CSV, JSON, or uncompressed PDF text literals
  * right in the browser before posting to the real-time verification API.
  */
 async function extractReadableTextFromFile(file: File): Promise<string> {
+  if (isCsv(file)) return decodeCsv(await file.arrayBuffer());
   if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
     return await file.text();
   }
@@ -262,17 +266,22 @@ function bootPortal(): void {
     }
   };
 
+  const originals = new Map<string, { file: File; preview: string }>();
   // Wire file inputs -> populate textarea preview automatically
   document.querySelectorAll<HTMLInputElement>("input[data-slot-file]").forEach((fileInput) => {
     fileInput.addEventListener("change", async () => {
       const slotId = fileInput.dataset.slotFile || "";
       const file = fileInput.files?.[0];
+      originals.delete(slotId);
       if (!file || !slotId) return;
       const fnInput = document.getElementById(`filename-${slotId}`) as HTMLInputElement | null;
       const textInput = document.getElementById(`content-${slotId}`) as HTMLTextAreaElement | null;
       if (fnInput) fnInput.value = file.name;
+      if (textInput) textInput.value = "";
       const extracted = await extractReadableTextFromFile(file);
-      if (textInput) textInput.value = extracted;
+      if (fileInput.files?.[0] !== file || !textInput) return;
+      textInput.value = extracted;
+      if (isCsv(file)) originals.set(slotId, { file, preview: textInput.value });
     });
   });
 
@@ -280,6 +289,9 @@ function bootPortal(): void {
   document.querySelectorAll<HTMLButtonElement>("button[data-sample-slot]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const slotId = btn.dataset.sampleSlot || "";
+      originals.delete(slotId);
+      const input = document.getElementById(`file-${slotId}`) as HTMLInputElement | null;
+      if (input) input.value = "";
       const fn = btn.dataset.sampleFilename || "sample.txt";
       const content = btn.dataset.sampleContent || "";
       const fnInput = document.getElementById(`filename-${slotId}`) as HTMLInputElement | null;
@@ -306,14 +318,21 @@ function bootPortal(): void {
         statusNote.textContent = "Running deterministic Tax ID, contiguous month-coverage, signature, and entity checks...";
       }
       try {
+        const original = originals.get(slotId);
+        const filename = fnInput?.value.trim() || `${slotId}_upload.txt`;
+        const contentText = textInput?.value || "";
+        let body: FormData | string;
+        if (original && original.preview === contentText) {
+          body = new FormData();
+          body.set("slotId", slotId);
+          body.set("file", original.file, filename);
+        } else {
+          body = JSON.stringify({ slotId, filename, contentText });
+        }
         const res = await fetch(`/api/v1/portal/${encodeURIComponent(token)}/upload`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            slotId,
-            filename: fnInput?.value.trim() || `${slotId}_upload.txt`,
-            contentText: textInput?.value || "",
-          }),
+          headers: typeof body === "string" ? { "Content-Type": "application/json" } : undefined,
+          body,
         });
         const payload = (await res.json()) as {
           ok?: boolean;

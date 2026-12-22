@@ -1,3 +1,4 @@
+import { parse } from "csv-parse/sync";
 import type {
   CheckFinding,
   ExtractedDocumentFields,
@@ -538,6 +539,69 @@ function normalizeTwoDigitYear(yearStr: string): number {
  * "2026-04-01 through 2026-06-30", and individual month/transaction dates.
  */
 export function extractCoveredMonths(text: string): string[] {
+  return transactionMonths(text) ?? extractPeriodMonths(text);
+}
+
+// In a transaction export only the date column establishes coverage. Supplier
+// names and descriptions can mention unrelated months. Infer numeric order
+// across the column, never from the locale of the Worker.
+function transactionMonths(text: string): string[] | undefined {
+  const header = text.trimStart().split(/\r?\n/, 1)[0]!;
+  const dateColumn = /^(?:(?:payment|transaction|posting|value) )?date$/i;
+  if (!header.includes(",") || !header.split(",").some(field =>
+    dateColumn.test(field.trim().replace(/^"|"$/g, "")))) return;
+
+  let rows: string[][];
+  try {
+    rows = parse(text.trimStart(), { skip_empty_lines: true, trim: true });
+  } catch {
+    // Never fall back to scanning unrelated fields in a malformed export.
+    return [];
+  }
+  const index = rows[0]?.findIndex(field => dateColumn.test(field)) ?? -1;
+  if (index < 0) return [];
+
+  const valid = (year: number, month: number, day: number) =>
+    year >= 2000 && year <= 2099 && month >= 1 && month <= 12 &&
+    day >= 1 && day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const months = new Set<string>();
+  const numeric: { year: number; first: number; second: number }[] = [];
+  let dayFirst = false;
+  let monthFirst = false;
+  for (const row of rows.slice(1)) {
+    const value = row[index]!.trim();
+    const slash = /^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(value);
+    if (slash) {
+      const [first, second, year] = [Number(slash[1]), Number(slash[2]), Number(slash[3])];
+      const dmy = valid(year, second, first);
+      const mdy = valid(year, first, second);
+      if (!dmy && !mdy) continue;
+      dayFirst ||= dmy && !mdy;
+      monthFirst ||= mdy && !dmy;
+      numeric.push({ year, first, second });
+      continue;
+    }
+    const iso = /^(20\d\d)-(\d\d)(?:-(\d\d))?$/.exec(value);
+    const named = /^(?:(\d{1,2})[ -])?([a-z]+)[ -](?:(\d{1,2}),? )?(20\d\d|\d\d)$/i.exec(value);
+    const period = /^(\d{1,2})\/(20\d\d)$/.exec(value);
+    if (iso && valid(+iso[1]!, +iso[2]!, Number(iso[3] ?? 1))) {
+      months.add(value.slice(0, 7));
+    } else if (named && !(named[1] && named[3])) {
+      const year = normalizeTwoDigitYear(named[4]!);
+      const month = MONTH_NAME_MAP[named[2]!.toLowerCase()]!;
+      if (valid(year, month, Number(named[1] ?? named[3] ?? 1))) months.add(formatYearMonth(year, month));
+    } else if (period && valid(+period[2]!, +period[1]!, 1)) {
+      months.add(formatYearMonth(+period[2]!, +period[1]!));
+    }
+  }
+  for (const { year, first, second } of numeric) {
+    if (dayFirst === monthFirst && first !== second) continue;
+    months.add(formatYearMonth(year, dayFirst ? second : first));
+  }
+  return [...months].sort();
+}
+
+function extractPeriodMonths(text: string): string[] {
   const covered = new Set<string>();
 
   const monthToken = "(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";

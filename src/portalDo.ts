@@ -808,6 +808,7 @@ export class IntakePortalDO extends DurableObject<Env> {
     slotId: string;
     filename: string;
     contentText: string;
+    fileSha256?: string;
     forceDeterministic?: boolean;
   }): Promise<{
     portal: PortalSnapshot;
@@ -869,7 +870,7 @@ export class IntakePortalDO extends DurableObject<Env> {
 
     const docId = generateId("doc");
     const now = new Date().toISOString();
-    const contentSha256 = await sha256Hex(params.contentText);
+    const contentSha256 = params.fileSha256 ?? await sha256Hex(params.contentText);
     const uploadIndex = targetSlotState.uploads.length + 1;
     const renamedFilename = buildCanonicalFilename({
       clientEntityName: beforeSnap.clientEntityName,

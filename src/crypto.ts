@@ -56,8 +56,8 @@ export function decodeBase64Url(encoded: string): string | null {
   }
 }
 
-export async function sha256Hex(content: string): Promise<string> {
-  const data = new TextEncoder().encode(content);
+export async function sha256Hex(content: string | ArrayBuffer): Promise<string> {
+  const data = typeof content === "string" ? new TextEncoder().encode(content) : content;
   const digest = await crypto.subtle.digest("SHA-256", data);
   return bytesToHex(new Uint8Array(digest));
 }
