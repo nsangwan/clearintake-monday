@@ -1,3 +1,4 @@
+import { capture, markedTraffic } from "./evals";
 import registry from "../server.json";
 import { BILLING_CURRENCIES } from "./conversion";
 import { canonicalizeMcpToolArguments } from "./mcpCanonicalize";
@@ -523,6 +524,7 @@ export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
 export async function handleMcpPostJsonRpc(
   request: Request,
   ctx?: ExecutionContext,
+  evalToken?: string,
 ): Promise<Response> {
   const upgrade = buildUpgrade(CLEARINTAKE_BASE_URL);
   const checkoutUrl = upgrade.pro.checkoutUrl;
@@ -621,6 +623,7 @@ export async function handleMcpPostJsonRpc(
       body.params && typeof body.params === "object" && !Array.isArray(body.params)
         ? (body.params as Record<string, unknown>)
         : {};
+    const sample = !evalToken || markedTraffic(body);
     const toolName = typeof params.name === "string" ? params.name.trim() : "";
 
     if (toolName === "verify_business_identifiers") {
@@ -784,6 +787,10 @@ export async function handleMcpPostJsonRpc(
 
       if (firstFailed?.detectedType === "GSTIN") {
         return invalidVerification("GSTIN checksum mismatch.", structured);
+      }
+      const examples = MCP_TOOLS_CATALOG[0].inputSchema.properties.identifier!.examples;
+      if (!sample && !results.some(r => examples.some(id => normalizeGSTIN(id) === normalizeGSTIN(r.normalized)))) {
+        capture(ctx, request, evalToken, { action: toolName, itemCount: results.length, passed, findingCount: invalidCount });
       }
       if (results.length) emitOpsTelemetry(request, ctx, {
         kind: "funnel",
@@ -1112,6 +1119,13 @@ export async function handleMcpPostJsonRpc(
 
       if (!check.passed) {
         return invalidVerification("Required statement months missing.", structured);
+      }
+      const catalogSample = MCP_TOOLS_CATALOG[1].inputSchema.examples.some(example => {
+        const fixture = canonicalizeMcpToolArguments(toolName, example);
+        return JSON.stringify(args.statements) === JSON.stringify(fixture.statements);
+      });
+      if (!sample && !catalogSample) {
+        capture(ctx, request, evalToken, { action: toolName, itemCount: requiredMonths.length, passed: check.passed });
       }
       emitOpsTelemetry(request, ctx, {
         kind: "funnel",

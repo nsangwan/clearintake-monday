@@ -200,7 +200,12 @@ function buildSentryEnvelopeBody(params: {
 
 const PRODUCTION_HOSTS = new Set(["clearintake.pistacks.com", "clearintake.preps.in"]);
 
-function shouldSkipTelemetry(request: Request): boolean {
+export function isCrawlerRequest(request: Request) {
+  return CRAWLER_UA_RE.test(request.headers.get("user-agent") ?? "") ||
+    !!(request.cf?.botManagement as { verifiedBot?: boolean } | undefined)?.verifiedBot;
+}
+
+export function shouldSkipTelemetry(request: Request): boolean {
   const { hostname: host, searchParams } = new URL(request.url);
   if (searchParams.get("internal") === "1" || /pistackverifier/i.test(request.headers.get("user-agent") ?? "") ||
       ["x-pistack-internal", "x-pistack-synthetic"].some(name => /^(1|true)$/i.test(request.headers.get(name) ?? ""))) {

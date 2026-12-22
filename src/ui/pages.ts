@@ -1,3 +1,4 @@
+import { feedback, feedbackScript } from "./feedback";
 import { buildPortalSamplePayloads, DEMO_TEMPLATES } from "../templates";
 import {
   renderPacketFinalizedProCardHtml,
@@ -69,7 +70,9 @@ function renderShell(params: {
   </header>
   <main class="page-shell">
     ${params.bodyHtml}
+    <footer class="hint">We keep anonymous run counts and check results for 30 days to improve ClearIntake.</footer>
   </main>
+  <script>${feedbackScript}</script>
   ${params.scriptUrl ? `<script src="${params.scriptUrl}" defer></script>` : ""}
   ${params.inlineScript ? `<script>${params.inlineScript}</script>` : ""}
   <script defer src="https://ops.pistacks.com/beacon.js?v=1.0.1" data-app="clearintake-monday"></script>
@@ -111,6 +114,7 @@ export function renderStudioPage(
             data-upgrade-cta="studio-upgrade-bar"
             data-intent-tier="pro"
           >Upgrade to Firm Pro ($49/mo via Polar)</a>
+          ${polarCheckoutUrl ? feedback : ""}
           <button
             type="button"
             id="open-wise-invoice-btn"
@@ -119,6 +123,7 @@ export function renderStudioPage(
             data-upgrade-cta="wise-invoice-cta"
             data-intent-tier="pro"
           >Request Wise B2B Invoice (USD / EUR / GBP / CAD)</button>
+          ${polarCheckoutUrl ? "" : feedback}
         </div>
       </section>`;
 
@@ -140,7 +145,7 @@ export function renderStudioPage(
             <label for="wise-company">Firm or company legal name <span aria-hidden="true">*</span></label>
             <input type="text" id="wise-company" name="company" required maxlength="120" autocomplete="organization" placeholder="Acme Advisory LLP">
           </div>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem;">
             <div class="field">
               <label for="wise-plan">Plan tier</label>
               <select id="wise-plan" name="plan">
@@ -167,9 +172,10 @@ export function renderStudioPage(
           <div id="wise-form-feedback" aria-live="polite"></div>
           <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-block-start:0.75rem;">
             <button type="submit" id="wise-submit-btn">Send Wise invoice request</button>
-            <button type="button" id="close-wise-dialog-btn">Cancel</button>
           </div>
         </form>
+        ${feedback}
+        <button type="button" id="close-wise-dialog-btn" style="margin-top:14px">Cancel</button>
       </dialog>`;
 
   const demoCardsHtml = DEMO_TEMPLATES.map(
@@ -353,7 +359,7 @@ export function renderStudioPage(
               <div id="email-error" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter a valid email address in the format name@company.com or leave this optional field empty.</div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem;">
               <div class="field">
                 <label for="monday-board-id">Target monday.com Board ID receiving synced status & fields <span aria-hidden="true">*</span></label>
                 <input type="text" id="monday-board-id" name="mondayBoardId" value="78420190" required autocorrect="off" spellcheck="false">

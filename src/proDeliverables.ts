@@ -1,3 +1,5 @@
+import { feedback } from "./ui/feedback";
+
 export const INTENT_API_PATH = "/api/v1/intent";
 export const OPS_BEACON_URL = "https://ops.pistacks.com/v1/beacon";
 export const CLEARINTAKE_HOSTED_MCP_URL = "https://clearintake.pistacks.com/mcp";
@@ -285,7 +287,9 @@ export function renderProDeliverableCardHtml(model: ProDeliverableCardModel): st
         data-upgrade-cta="post-verify-result"
         data-intent-tier="pro"
         data-pro-trigger="${escapeHtml(model.trigger)}"
-      >${escapeHtml(model.ctaText)}</a>${wiseBtnHtml}
+      >${escapeHtml(model.ctaText)}</a>
+      ${feedback}
+      ${wiseBtnHtml}
     </footer>
   </article>`;
 }

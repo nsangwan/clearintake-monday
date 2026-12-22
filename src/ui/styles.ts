@@ -182,7 +182,7 @@ body {
 
 .studio-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: 1.5rem;
   margin-block-end: 2rem;
 }
@@ -214,6 +214,7 @@ body {
 }
 
 fieldset {
+  min-inline-size: 0;
   border: 0;
   margin: 0;
   padding: 0;
@@ -831,13 +832,6 @@ dialog::backdrop {
   gap: 0.3rem;
 }
 
-.pro-card-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-}
-
 .pro-upgrade-cta {
   inline-size: fit-content;
 }
@@ -901,9 +895,25 @@ dialog::backdrop {
   font-size: 1.02rem;
 }
 
-.upgrade-bar-actions {
+.pro-card-footer, .upgrade-bar-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
+.upgrade-bar-actions [hidden] { display: none; }
+.price-feedback { max-width: 100%; font-size: 0.93rem; }
+.price-feedback summary { color: var(--primary); cursor: pointer; font-weight: 600; }
+.price-feedback summary:hover { text-decoration: underline; }
+.price-feedback form {
+  display: grid;
+  gap: 0.75rem;
+  width: min(24rem, 100%);
+  margin-top: 0.75rem;
+}
+.price-feedback label { display: grid; gap: 0.25rem; min-width: 0; }
+.price-feedback button { justify-self: start; }
+#wise-invoice-form + details { margin-top: 14px; }
 `;

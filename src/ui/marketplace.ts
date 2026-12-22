@@ -1,3 +1,5 @@
+import { feedback } from "./feedback";
+
 /**
  * monday.com Marketplace Native Pricing (/monday-pricing), Dual Standalone vs monday Pricing (/pricing),
  * Self-Playing HTML5/CSS 3-Step Demo Walkthrough (/demo-video), and Crawler/LLM Discovery Routes
@@ -25,7 +27,7 @@ export function renderMondayPricingBodyHtml(): string {
         <strong>Zero Seats Required for External Clients:</strong> Your seat tier counts only internal monday.com team members authoring templates or managing portals — external clients uploading KYC, tax, and bank statements via signed links never consume monday.com seats.
       </div>
 
-      <div tabindex="0" role="region" aria-labelledby="ci-monday-pricing-caption" class="table-wrapper" style="margin-block-end:1.35rem;">
+      <div tabindex="0" role="region" aria-labelledby="ci-monday-pricing-caption" class="table-wrapper" style="margin-block-end:14px;">
         <table style="--label-2:'Internal Team Seats';--label-3:'Monthly Price';--label-4:'Included Workers AI';--label-5:'What Happens on Use & Why It Matters';">
           <caption id="ci-monday-pricing-caption">Native monday.com Marketplace seat-tier pricing plans for ClearIntake</caption>
           <thead>
@@ -70,6 +72,7 @@ export function renderMondayPricingBodyHtml(): string {
         </table>
       </div>
 
+      ${feedback}
       <h2>How Native monday.com Billing Works</h2>
       <ul>
         <li><strong>Manage Plans Inside monday.com:</strong> Upgrade, downgrade, or inspect active seat tiers directly inside monday.com's native app subscription manager.</li>
@@ -115,9 +118,10 @@ export function renderDualPricingBodyHtml(polarCheckoutUrl?: string | null): str
         <strong>Pro: up to 50 users &middot; $39/mo</strong>, <strong>Enterprise: unlimited users &middot; $79/mo</strong>),
         consolidated onto your existing monday.com invoice with 0 monday.com AI credits required.
       </p>
-      <p>
+      <div class="upgrade-bar-actions">
         <a class="btn-secondary" href="/monday-pricing">Open Pure Native monday.com Seat-Tier Pricing Table (/monday-pricing)</a>
-      </p>
+        ${feedback}
+      </div>
 
       <h2>Option B — Standalone Web Firm Studio (Polar.sh Checkout or Wise B2B Invoice)</h2>
       <p>
@@ -127,9 +131,11 @@ export function renderDualPricingBodyHtml(polarCheckoutUrl?: string | null): str
         <li><strong>Standalone Free Starter ($0/mo):</strong> 150,000 monthly Workers AI tokens, 3 built-in KYC/tax/bank templates, and unlimited deterministic checksum &amp; contiguous-month checks.</li>
         <li><strong>Standalone Firm Pro ($49/mo via Polar.sh):</strong> 1,500,000 monthly Workers AI tokens, custom JSON packet delivery webhooks, and 4-business-hour engineering support (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
       </ul>
-      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-block-start:1.1rem;">
+      <div class="upgrade-bar-actions" style="margin-block-start:1.1rem;">
         ${polarCtaHtml}
+        ${polarCtaHtml ? feedback : ""}
         <a class="btn-secondary" href="/?wise=1" data-intent-source="pricing-wise-cta" data-intent-tier="pro">Request Wise B2B Invoice (USD / EUR / GBP / CAD)</a>
+        ${polarCtaHtml ? "" : feedback}
       </div>
     </article>
   `;

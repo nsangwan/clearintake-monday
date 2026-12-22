@@ -1,3 +1,4 @@
+import { capture, forwardFeedback, markedTraffic, samplePortal, seeded } from "./evals";
 import mondayManifest from "../monday-app-manifest.json";
 import {
   type ConversionBindings,
@@ -216,6 +217,24 @@ const routes = {
       const { pathname } = url;
       const method = request.method === "HEAD" ? "GET" : request.method.toUpperCase();
 
+      const { OPS_EVAL_INGEST_TOKEN: evalToken } = env as Env & { OPS_EVAL_INGEST_TOKEN?: string };
+      if (pathname === "/api/price-feedback") {
+        if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+        const origin = request.headers.get("origin");
+        if (origin && origin !== url.origin) return new Response(null, { status: 403 });
+        try {
+          const limit = 8192;
+          if (Number(request.headers.get("content-length")) > limit) return new Response(null, { status: 413 });
+          const data = await readBoundedJson(request, limit);
+          if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) {
+            return new Response(null, { status: 400 });
+          }
+          return forwardFeedback(data, evalToken);
+        } catch (err) {
+          return new Response(null, { status: err instanceof PayloadTooLargeError ? 413 : 400 });
+        }
+      }
+
       const historicalBilling = pathname === "/api/v1/webhooks/billing";
       if (pathname === "/api/webhooks/polar" || historicalBilling) {
         if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
@@ -301,7 +320,7 @@ const routes = {
           }
           if (method === "POST") {
             return withCors(
-              await handleMcpPostJsonRpc(request, ctx),
+              await handleMcpPostJsonRpc(request, ctx, evalToken),
             );
           }
         }
@@ -506,6 +525,9 @@ const routes = {
           save,
           forceDeterministic,
         });
+        if (evalToken && !markedTraffic(body) && !seeded(workspaceId, prompt)) capture(ctx, request, evalToken, {
+          action: "compile", itemCount: result.template.slots.length,
+        });
         emitOpsTelemetry(request, ctx, {
           kind: "funnel",
           route: "/api/v1/compile-template",
@@ -552,6 +574,9 @@ const routes = {
           mondayBoardId: typeof body.mondayBoardId === "string" ? body.mondayBoardId : undefined,
           mondayItemId: typeof body.mondayItemId === "string" ? body.mondayItemId : undefined,
           expiresInDays: typeof body.expiresInDays === "number" ? body.expiresInDays : undefined,
+        });
+        if (evalToken && !markedTraffic(body) && !samplePortal(portal)) capture(ctx, request, evalToken, {
+          action: "create", itemCount: portal.slots.length,
         });
         return jsonResponse({ ok: true, portal }, 201);
       }
@@ -680,10 +705,12 @@ const routes = {
           let filename = "document.txt";
           let contentText = "";
           let forceDeterministic = false;
+          let marked = false;
 
           const ct = request.headers.get("content-type") || "";
           if (ct.includes("multipart/form-data")) {
             const form = await request.formData();
+            marked = markedTraffic(Object.fromEntries(form));
             slotId = String(form.get("slotId") ?? "").trim();
             const fileField = form.get("file");
             if (fileField instanceof File) {
@@ -698,6 +725,7 @@ const routes = {
             }
           } else {
             const body = await readBoundedJson(request);
+            marked = markedTraffic(body);
             slotId = typeof body.slotId === "string" ? body.slotId.trim() : "";
             filename = typeof body.filename === "string" && body.filename.trim() ? body.filename.trim() : filename;
             contentText = typeof body.contentText === "string" ? body.contentText : "";
@@ -713,6 +741,10 @@ const routes = {
             filename,
             contentText,
             forceDeterministic,
+          });
+          if (evalToken && !marked && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
+            action: "upload", itemCount: 1, findingCount: result.uploadedDocument.checks.length,
+            passed: result.uploadedDocument.verificationStatus === "verified",
           });
           emitOpsTelemetry(request, ctx, {
             kind: "funnel",
@@ -775,6 +807,9 @@ const routes = {
           const result = await stub.finalizePortalByToken({
             token,
             mondayApiTokenOverride,
+          });
+          if (evalToken && !markedTraffic(body) && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
+            action: "finalize", itemCount: result.portal.slots.length,
           });
           emitOpsTelemetry(request, ctx, {
             kind: "funnel",
