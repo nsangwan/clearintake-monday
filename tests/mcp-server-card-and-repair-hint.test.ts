@@ -133,6 +133,9 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     const rpc = await callMcpTool("verify_business_identifiers", {
       identifiers: [prefix + "n ", { type: "GSTIN", value: prefix + "m " }],
     });
+    expect(rpc).toMatchObject({ error: {
+      message: expect.stringContaining("GST certificate and retry for free"),
+    } });
     expect(rpc).toMatchObject({ error: { code: -32602, data: {
       passed: false,
       results: [
@@ -193,6 +196,10 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
       checkoutUrl: TRACKED_CHECKOUT_URL,
       wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
     });
+    expect(gapRpc.error).toMatchObject({
+      message: expect.stringContaining("2026-07, 2026-08"),
+    });
+    expect(gapRpc.error).toMatchObject({ message: expect.stringContaining(TRACKED_CHECKOUT_URL) });
     expect(sc.repairHint?.rule).toBe("month_coverage_gap");
     expect(sc.repairHint?.missingMonths).toEqual(["2026-07", "2026-08"]);
     expect(sc.repairHint?.recommendedAction).toContain("2026-07");
@@ -216,6 +223,10 @@ describe("POST /mcp repairHint & live Polar checkout surfacing", () => {
     expect(retryRpc.result.structuredContent.passed).toBe(true);
     expect(retryRpc.result.structuredContent.missingMonths).toEqual([]);
     expect(retryRpc.result.structuredContent.repairHint).toBeUndefined();
+    expect(retryRpc.result.structuredContent.proUpgrade).toMatchObject({
+      proPlan: expect.stringContaining("$49/mo"),
+      wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
+    });
     expect(retryRpc.result.structuredContent.proUpgrade.checkoutUrl).toBe(TRACKED_CHECKOUT_URL);
   });
 

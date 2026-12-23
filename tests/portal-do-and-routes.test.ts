@@ -258,6 +258,9 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     expect(up1Json.assistantMessage.content).toContain("Jul–Sep 2026 missing");
     const gap = bankSlotAfterQ1.latestChecks.find(c => c.check === "month_coverage")!;
     expect(gap.repairHint).toMatchObject({
+      proPlan: expect.stringContaining("$49/mo"),
+      checkoutUrl: "https://clearintake.pistacks.com/checkout/pro",
+      wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
       detectedMonths: ["2026-04", "2026-05", "2026-06"],
       missingMonths: ["2026-07", "2026-08", "2026-09"],
     });

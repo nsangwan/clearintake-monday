@@ -74,10 +74,10 @@ export interface CheckFinding {
   check: CheckCategory;
   passed: boolean;
   summary: string;
-  repairHint?: {
-    detectedMonths: string[];
-    coveredRequired: string[];
-    missingMonths: string[];
+  repairHint?: typeof import("./upgrade").repairLinks & {
+    detectedMonths?: string[];
+    coveredRequired?: string[];
+    missingMonths?: string[];
     recommendedAction: string;
   };
   details?: FlatMetaRecord;

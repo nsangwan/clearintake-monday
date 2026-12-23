@@ -780,10 +780,8 @@ const routes = {
                 route: "/api/v1/portal/:token/upload",
                 category: "verifier_fail",
                 rule: `${check.check}:${slotId}`,
-                // Keep extracted dates outside the checklist out of ops logs.
-                message: check.repairHint
-                  ? check.summary.slice(0, -check.repairHint.recommendedAction.length).trim()
-                  : check.summary,
+                // Summaries can contain client identifiers, dates and repair instructions.
+                message: "Document verification failed.",
               });
             }
           }

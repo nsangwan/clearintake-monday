@@ -1,3 +1,4 @@
+import { buildUpgrade, hostedUpgrade, repairLinks } from "./upgrade";
 import { capture, markedTraffic } from "./evals";
 import registry from "../server.json";
 import { BILLING_CURRENCIES } from "./conversion";
@@ -390,18 +391,6 @@ function shiftYearMonth(ym: string, deltaMonths: number): string | null {
   return formatYearMonth(y, m);
 }
 
-function buildUpgrade(origin: string) {
-  return {
-    pricingUrl: `${origin}/pricing`,
-    free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited", templates: 3 },
-    pro: { name: "Standalone Firm Pro", price: "$49/mo", priceUsdMonthly: 49,
-      monthlyAiTokens: 1500000, checkoutUrl: `${origin}/checkout/pro` },
-    firmPro: { checkoutUrl: `${origin}/checkout/firm-pro` },
-    wiseB2b: { invoiceUrl: `${origin}/?wise=1`, intakeUrl: `${origin}/api/v1/lead` },
-    activation: "Activate your CINT- license in your standalone workspace after checkout.",
-  };
-}
-
 export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
   return {
     _meta: { upgrade: buildUpgrade(origin) },
@@ -526,13 +515,9 @@ export async function handleMcpPostJsonRpc(
   ctx?: ExecutionContext,
   evalToken?: string,
 ): Promise<Response> {
-  const upgrade = buildUpgrade(CLEARINTAKE_BASE_URL);
+  const upgrade = hostedUpgrade;
   const checkoutUrl = upgrade.pro.checkoutUrl;
-  const repairLinks = {
-    proPlan: "ClearIntake Standalone Firm Pro ($49/mo)",
-    checkoutUrl,
-    wiseB2bInvoiceUrl: upgrade.wiseB2b.invoiceUrl,
-  };
+  const portalOffer = `Optional hosted client portals (${upgrade.pro.price}): ${checkoutUrl}`;
   const protocolRepair = (rule: string, recommendedAction: string) => ({
     _meta: { upgrade },
     isError: true,
@@ -774,19 +759,24 @@ export async function handleMcpPostJsonRpc(
         invalidCount,
         results,
         ...(idRepairHint ? { repairHint: idRepairHint } : {}),
-        proUpgrade: buildMcpProUpgrade({
-          tool: "verify_business_identifiers",
-          passed,
-          totalChecked: results.length,
-          validCount,
-          invalidCount,
-          results,
-          checkoutUrl,
-        }),
+        proUpgrade: {
+          ...buildMcpProUpgrade({
+            tool: "verify_business_identifiers",
+            passed,
+            totalChecked: results.length,
+            validCount,
+            invalidCount,
+            results,
+          }),
+          ...repairLinks,
+        },
       };
 
       if (firstFailed?.detectedType === "GSTIN") {
-        return invalidVerification("GSTIN checksum mismatch.", structured);
+        return invalidVerification(
+          `GSTIN checksum mismatch. Recheck all 15 characters against the GST certificate and retry for free. ${portalOffer}`,
+          structured,
+        );
       }
       const examples = MCP_TOOLS_CATALOG[0].inputSchema.properties.identifier!.examples;
       if (!sample && !results.some(r => examples.some(id => normalizeGSTIN(id) === normalizeGSTIN(r.normalized)))) {
@@ -1105,20 +1095,27 @@ export async function handleMcpPostJsonRpc(
         perStatementCoverage,
         summary: check.finding.summary,
         ...(coverageRepairHint ? { repairHint: coverageRepairHint } : {}),
-        proUpgrade: buildMcpProUpgrade({
-          tool: "verify_statement_month_coverage",
-          passed: check.passed,
-          requiredCount: requiredMonths.length,
-          coveredCount: check.coveredRequired.length,
-          requiredWindowLabel: summarizeCoveredMonths(requiredMonths),
-          missingMonths: check.missingMonths,
-          missingSummary: check.missingSummary,
-          checkoutUrl,
-        }),
+        proUpgrade: {
+          ...buildMcpProUpgrade({
+            tool: "verify_statement_month_coverage",
+            passed: check.passed,
+            requiredCount: requiredMonths.length,
+            coveredCount: check.coveredRequired.length,
+            requiredWindowLabel: summarizeCoveredMonths(requiredMonths),
+            missingMonths: check.missingMonths,
+            missingSummary: check.missingSummary,
+          }),
+          ...repairLinks,
+        },
       };
 
       if (!check.passed) {
-        return invalidVerification("Required statement months missing.", structured);
+        const missing = check.missingMonths.slice(0, 3).join(", ");
+        const extra = check.missingMonths.length - 3;
+        return invalidVerification(
+          `Required statement months missing. Add statements for ${missing}${extra > 0 ? " and " + extra + " more" : ""} and retry for free without changing the window. ${portalOffer}`,
+          structured,
+        );
       }
       const catalogSample = MCP_TOOLS_CATALOG[1].inputSchema.examples.some(example => {
         const fixture = canonicalizeMcpToolArguments(toolName, example);

@@ -1,3 +1,4 @@
+import { repairLinks } from "./upgrade";
 import { parse } from "csv-parse/sync";
 import type {
   CheckFinding,
@@ -1185,6 +1186,12 @@ export function evaluateDocumentAgainstSlot(params: {
         check: "tax_id_checksum",
         passed: false,
         summary: `${firstBad.type} validation failed for '${firstBad.normalized}': ${firstBad.reason}`,
+        ...(firstBad.type === "GSTIN" && {
+          repairHint: {
+            ...repairLinks,
+            recommendedAction: "Recheck all 15 characters against the GST certificate, then upload the corrected document.",
+          },
+        }),
         details: {
           failedCandidate: `${firstBad.type}:${firstBad.normalized}`,
           allowedTypes: params.slot.allowedTaxIdTypes,
@@ -1237,6 +1244,7 @@ export function evaluateDocumentAgainstSlot(params: {
         "For XLSX export CSV with a Date column. For scans paste searchable text.",
       ].join(" ");
       covRes.finding.repairHint = {
+        ...repairLinks,
         detectedMonths: docMonths,
         coveredRequired: covRes.coveredRequired,
         missingMonths: covRes.missingMonths,

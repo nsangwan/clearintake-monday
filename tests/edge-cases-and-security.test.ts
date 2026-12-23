@@ -130,6 +130,11 @@ describe("Security Guards, Edge-Case Verification & Live Sync Contracts", () => 
     const slot = body.portal.slots.find((s) => s.slot.slotId === "gstin_vat_certificate")!;
     expect(slot.status).toBe("needs_attention");
     expect(body.assistantMessage.content).toContain("Mod-36 checksum mismatch");
+    expect(slot.latestChecks.find(c => c.check === "tax_id_checksum")?.repairHint).toMatchObject({
+      recommendedAction: expect.stringContaining("GST certificate"),
+      checkoutUrl: "https://clearintake.pistacks.com/checkout/pro",
+      wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1",
+    });
   });
 
   it("flags bad IBAN Mod-97 checksum over HTTP upload", async () => {
