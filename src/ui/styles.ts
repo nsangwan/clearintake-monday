@@ -286,7 +286,7 @@ textarea {
 }
 
 :is(:user-invalid, .user-invalid-fallback) + .error-msg {
-  display: block;
+  display: block !important;
 }
 
 button,

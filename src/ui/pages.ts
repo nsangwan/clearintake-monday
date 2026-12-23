@@ -52,6 +52,7 @@ function renderShell(params: {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(params.title)}</title>
+  <meta name="description" content="Collect and check client onboarding documents automatically. Verify contiguous month coverage, Tax IDs, and entity names via a zero-login client link synced to monday.com.">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   ${params.currentPath.startsWith("/p/") ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${CLEARINTAKE_BASE_URL}${escapeHtml(params.currentPath)}">`}
   <link rel="stylesheet" href="/assets/styles.css">
@@ -70,7 +71,7 @@ function renderShell(params: {
   </header>
   <main class="page-shell">
     ${params.bodyHtml}
-    <footer class="hint">We keep anonymous run counts and check results for 30 days to improve ClearIntake.</footer>
+    <footer class="hint">We keep anonymous run counts and check results for 30 days to improve ClearIntake.${!params.currentPath.startsWith("/monday") && params.currentPath !== "/board-view" ? ' · <a href="https://hub.pistacks.com">by PiStack</a>' : ""}</footer>
   </main>
   <script>${feedbackScript}</script>
   ${params.scriptUrl ? `<script src="${params.scriptUrl}" defer></script>` : ""}
@@ -93,7 +94,7 @@ export function renderStudioPage(
     ? `<div id="checkout-success-banner" class="checkout-success-banner" role="status" aria-live="polite">
         <div class="checkout-success-body">
           <strong>ClearIntake Pro checkout confirmed.</strong>
-          <p>Check your inbox for your <code>CINT-</code> license key, set your firm's workspace identifier in Step 1 below, and open <strong>Activate Polar License Key</strong> to unlock 1,500,000 monthly Workers AI tokens and custom packet webhooks.</p>
+          <p>Check your inbox for your <code>CINT-</code> license key, set your firm's workspace identifier in Step 1 below, and open <strong>Activate Polar License Key</strong> to unlock unlimited monthly document checks and custom packet webhooks.</p>
         </div>
         <button type="button" id="dismiss-checkout-banner" class="btn-secondary checkout-dismiss-btn" aria-label="Dismiss checkout confirmation">Dismiss</button>
       </div>`
@@ -104,7 +105,7 @@ export function renderStudioPage(
     : `<section id="standalone-upgrade-bar" class="upgrade-bar" aria-labelledby="standalone-upgrade-heading">
         <div>
           <h2 id="standalone-upgrade-heading">Standalone Firm Pro ($49/mo) &amp; B2B Invoicing</h2>
-          <p class="hint" style="margin:0;">Unlock 1,500,000 monthly Workers AI tokens, unlimited active client portals, and custom JSON packet webhooks. Pay by card via Polar or request a Wise bank transfer invoice in USD, EUR, GBP, or CAD.</p>
+          <p class="hint" style="margin:0;">Unlock unlimited monthly document checks, unlimited active client portals, and custom JSON packet webhooks. Pay by card via Polar or request a Wise bank transfer invoice in USD, EUR, GBP, or CAD.</p>
         </div>
         <div class="upgrade-bar-actions">
           <a
@@ -189,7 +190,7 @@ export function renderStudioPage(
         data-demo-template-id="${escapeHtml(tpl.templateId)}"
         data-demo-name="${escapeHtml(tpl.name)}"
         data-demo-prompt="${escapeHtml(tpl.sourcePrompt)}"
-      >Load '${escapeHtml(tpl.name)}' into compiler to use its ${tpl.slots.length} deterministic checks right away</button>
+      >Load '${escapeHtml(tpl.name)}' (${tpl.slots.length} document checks)</button>
     </article>`,
   ).join("");
 
@@ -202,12 +203,12 @@ export function renderStudioPage(
           ? "Initializing monday.com Board View SDK handshake to bind board columns and selected items..."
           : "Standalone Web Firm Studio active — also runs natively inside monday.com Board & Item Views via /board-view"
       }</span>
-      <span id="token-budget-summary">Loading per-workspace monthly Workers AI token safety cap...</span>
+      <span id="token-budget-summary">Ready to check client documents</span>
     </div>
 
     <section class="hero-block">
       <h1>Stop chasing incomplete, wrong-date, or mismatched client onboarding documents</h1>
-      <p>Type your onboarding requirements in plain English. ClearIntake compiles deterministic contiguous month-coverage rules, PAN/GSTIN/EIN/VAT/IBAN checksums, and entity-name matching — then issues a zero-login external client portal that guides your client in real time and syncs verified fields back to monday.com.</p>
+      <p>Type your onboarding requirements in plain English. ClearIntake checks contiguous month coverage, PAN/GSTIN/EIN/VAT/IBAN numbers, and legal entity names automatically — then gives you a zero-login client upload link that syncs completed packets back to monday.com.</p>
     </section>
 
     ${standaloneUpgradeHtml}
@@ -233,10 +234,11 @@ export function renderStudioPage(
         </details>`}
         <form id="compile-form" action="/api/v1/compile-template" method="POST" aria-labelledby="step1-heading" novalidate>
           <fieldset>
-            <legend id="step1-heading">Step 1: Compile Plain-English Checklist into Deterministic Verification Rules</legend>
+            <legend id="step1-heading">Step 1: Set Your Document Checklist</legend>
 
-            <div class="field">
-              <label for="workspace-id">Workspace identifier isolating your firm's SQLite templates, AI token cap, and client links <span aria-hidden="true">*</span></label>
+            <details style="margin-block-end:0.75rem;"><summary style="cursor:pointer;font-weight:600;">Workspace slug (optional)</summary>
+            <div class="field" style="margin-block-start:0.65rem;">
+              <label for="workspace-id">Firm workspace slug <span aria-hidden="true">*</span></label>
               <span id="ws-hint" class="hint">Auto-filled from your monday.com account ID when embedded, or enter your firm workspace slug (letters, numbers, hyphens).</span>
               <input
                 type="text"
@@ -251,8 +253,9 @@ export function renderStudioPage(
                 aria-describedby="ws-hint"
                 data-error="ws-error"
               >
-              <div id="ws-error" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter a workspace identifier between 3 and 80 characters using letters, numbers, dots, colons, underscores, or hyphens.</div>
+              <div id="ws-error" class="error-msg" hidden>Enter a workspace slug (3–80 letters, numbers, or hyphens).</div>
             </div>
+            </details>
 
             <div class="field">
               <label for="template-name">Checklist title displayed to your onboarding team and on the client verification header <span aria-hidden="true">*</span></label>
@@ -268,7 +271,7 @@ export function renderStudioPage(
                 aria-describedby="tpl-name-hint"
                 data-error="tpl-name-error"
               >
-              <div id="tpl-name-error" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter a descriptive checklist title of at least 4 characters so clients recognize what packet they are completing.</div>
+              <div id="tpl-name-error" class="error-msg" hidden>Enter a descriptive checklist title of at least 4 characters so clients recognize what packet they are completing.</div>
             </div>
 
             <div class="field">
@@ -282,12 +285,12 @@ export function renderStudioPage(
                 aria-describedby="prompt-hint"
                 data-error="prompt-error"
               >${escapeHtml(defaultDemo.sourcePrompt)}</textarea>
-              <div id="prompt-error" class="error-msg"><span role="img" aria-label="Error">❌</span> Describe the required documents and verification expectations in at least 20 characters so deterministic rules can be compiled.</div>
+              <div id="prompt-error" class="error-msg" hidden>Describe the required documents and verification expectations in at least 20 characters so deterministic rules can be compiled.</div>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
-              <button type="submit">Compile plain-English checklist into deterministic verification rules and save to workspace</button>
-              <button type="button" id="inspect-spec-btn">Inspect compiled JSON rule specification in modal dialog</button>
+              <button type="submit">Save checklist rules</button>
+              <button type="button" id="inspect-spec-btn">Preview checklist rules</button>
             </div>
             <p id="compile-status" role="status" class="hint" style="margin-block-start:0.65rem;"></p>
           </fieldset>
@@ -321,7 +324,7 @@ export function renderStudioPage(
                 aria-describedby="entity-hint"
                 data-error="entity-error"
               >
-              <div id="entity-error" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter the client legal entity name (at least 2 characters) so ClearIntake can verify name consistency across uploads.</div>
+              <div id="entity-error" class="error-msg" hidden>Enter the client legal entity name (at least 2 characters) so ClearIntake can verify name consistency across uploads.</div>
             </div>
 
             <div class="field">
@@ -338,12 +341,13 @@ export function renderStudioPage(
                 aria-describedby="contact-hint"
                 data-error="contact-error"
               >
-              <div id="contact-error" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter the client contact's name so logged exceptions and portal updates are properly attributed.</div>
+              <div id="contact-error" class="error-msg" hidden>Enter the client contact's name so logged exceptions and portal updates are properly attributed.</div>
             </div>
 
-            <div class="field">
-              <label for="client-contact-email">Client contact email address for packet delivery reference (optional)</label>
-              <span id="email-hint" class="hint">Format: priya@acmelogistics.example (leave blank if sharing link directly in chat or email).</span>
+            <details style="margin-block-end:0.75rem;"><summary style="cursor:pointer;font-weight:600;">Optional: Contact email &amp; monday.com board/item IDs</summary>
+            <div class="field" style="margin-block-start:0.65rem;">
+              <label for="client-contact-email">Client contact email (optional)</label>
+              <span id="email-hint" class="hint">Optional if sharing the upload link directly in chat or email.</span>
               <input
                 type="email"
                 id="client-contact-email"
@@ -356,7 +360,7 @@ export function renderStudioPage(
                 aria-describedby="email-hint"
                 data-error="email-error"
               >
-              <div id="email-error" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter a valid email address in the format name@company.com or leave this optional field empty.</div>
+              <div id="email-error" class="error-msg" hidden>Enter a valid email address in the format name@company.com or leave this optional field empty.</div>
             </div>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem;">
@@ -365,12 +369,13 @@ export function renderStudioPage(
                 <input type="text" id="monday-board-id" name="mondayBoardId" value="78420190" required autocorrect="off" spellcheck="false">
               </div>
               <div class="field">
-                <label for="monday-item-id">Target monday.com Item ID updated on 100% packet completion <span aria-hidden="true">*</span></label>
+                <label for="monday-item-id">Target monday.com Item ID <span aria-hidden="true">*</span></label>
                 <input type="text" id="monday-item-id" name="mondayItemId" value="99201455" required autocorrect="off" spellcheck="false">
               </div>
             </div>
+            </details>
 
-            <button type="submit">Issue cryptographically signed external client portal link (zero client login or monday.com seat required)</button>
+            <button type="submit">Create zero-login client upload link</button>
             <div id="portal-created-banner" role="status" aria-live="polite"></div>
           </fieldset>
         </form>
@@ -400,8 +405,8 @@ export function renderStudioPage(
     </section>
 
     <dialog id="spec-dialog" closedby="any" aria-labelledby="spec-dialog-title">
-      <h1 id="spec-dialog-title" style="font-size:1.2rem; margin-block-start:0;">Compiled Deterministic Verification Rule Specification</h1>
-      <p class="hint">These structured JSON rules drive deterministic Tax ID checksums, contiguous month gap checks, and monday.com GraphQL column mutations.</p>
+      <h1 id="spec-dialog-title" style="font-size:1.2rem; margin-block-start:0;">Checklist Verification Rules</h1>
+      <p class="hint">These structured JSON rules check Tax IDs, contiguous statement months, and monday.com status columns.</p>
       <div id="spec-dialog-body"></div>
       <form method="dialog" style="margin-block-start:1rem;">
         <button type="submit" autofocus>Close rule specification inspector and return to Firm Studio</button>

@@ -246,7 +246,7 @@ function bootPortal(): void {
     if (portal.packet && packetReceiptBox) {
       packetReceiptBox.innerHTML = `<div class="packet-receipt">
         <h3>Verified Structured Packet Compiled (${escapeHtml(portal.packet.packetId)})</h3>
-        <p>All renamed documents, deterministic checksum proofs, and extracted fields have been packaged and prepared for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code> (${escapeHtml(portal.packet.mondaySync.mode)}).</p>
+        <p>All renamed documents, automated checksum proofs, and extracted fields have been packaged and prepared for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code> (${escapeHtml(portal.packet.mondaySync.mode)}).</p>
         <div class="packet-actions">
           <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified structured JSON packet & monday.com GraphQL receipt</a>
         </div>
@@ -304,7 +304,7 @@ function bootPortal(): void {
 
       if (submitBtn) submitBtn.disabled = true;
       if (statusNote) {
-        statusNote.textContent = "Running deterministic Tax ID, contiguous month-coverage, signature, and entity checks...";
+        statusNote.textContent = "Running automated Tax ID, contiguous month-coverage, signature, and entity checks...";
       }
       try {
         const original = originals.get(slotId);
@@ -336,7 +336,7 @@ function bootPortal(): void {
         }
         updateLivePortalUi(payload.portal);
         if (statusNote) {
-          statusNote.textContent = "Verification complete — inspect the deterministic check breakdown and assistant guidance.";
+          statusNote.textContent = "Verification complete — inspect the automated check breakdown and assistant guidance.";
         }
       } finally {
         if (submitBtn) submitBtn.disabled = false;

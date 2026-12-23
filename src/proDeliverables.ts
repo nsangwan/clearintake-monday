@@ -7,7 +7,7 @@ export const CLEARINTAKE_HOSTED_PRICING_URL = "https://clearintake.pistacks.com/
 
 export const PRO_DELIVERABLES = [
   "Multi-month external client portal (/p/:token) that chases missing months automatically until 100% covered",
-  "Deterministic GSTIN Mod-36, PAN, and IBAN checksum gates before documents hit accountant review",
+  "Automated GSTIN Mod-36, PAN, and IBAN checksum gates before documents hit accountant review",
   "Hosted Streamable HTTP MCP bridge (https://clearintake.pistacks.com/mcp) + unlimited monday.com board sync",
 ] as const;
 
@@ -166,7 +166,7 @@ export function buildMcpProUpgrade(
       return {
         plan: "ClearIntake Pro",
         trigger: "checksum_error",
-        reason: `Caught ${params.invalidCount || 1} ${failedTypes} check failure(s) (${firstReason}). ClearIntake Pro enforces deterministic GSTIN Mod-36, PAN, and IBAN checksum gates inside a hosted client portal (/p/:token) before documents reach accountant review.`,
+        reason: `Caught ${params.invalidCount || 1} ${failedTypes} check failure(s) (${firstReason}). ClearIntake Pro enforces automated GSTIN Mod-36, PAN, and IBAN checksum gates inside a hosted client portal (/p/:token) before documents reach accountant review.`,
         deliverables: [
           PRO_DELIVERABLES[1],
           PRO_DELIVERABLES[0],
@@ -231,7 +231,7 @@ function formatDeliverableHtml(text: string): string {
     return `<strong>Multi-month external client portal (<code>/p/:token</code>)</strong> that chases missing months automatically until 100% covered`;
   }
   if (text.includes("GSTIN Mod-36")) {
-    return `<strong>Deterministic GSTIN Mod-36, PAN, and IBAN checksum gates</strong> before documents hit accountant review`;
+    return `<strong>Automated GSTIN Mod-36, PAN, and IBAN checksum gates</strong> before documents hit accountant review`;
   }
   if (text.includes("https://clearintake.pistacks.com/mcp")) {
     return `<strong>Hosted Streamable HTTP MCP bridge (<code>https://clearintake.pistacks.com/mcp</code>)</strong> + unlimited monday.com board sync`;
@@ -357,7 +357,7 @@ export function buildSlotProCardModel(
       trigger: "checksum_error",
       badgeLabel: "Tax ID / IBAN Checksum Gate",
       headline: "Block invalid GSTIN, PAN & IBAN submissions before accountant review",
-      summary: `Checksum gate caught an error (${latestFailedTax.summary}). ClearIntake Pro enforces deterministic pre-review validation across your entire workflow:`,
+      summary: `Checksum gate caught an error (${latestFailedTax.summary}). ClearIntake Pro enforces automated pre-review validation across your entire workflow:`,
       deliverables: [PRO_DELIVERABLES[1], PRO_DELIVERABLES[0], PRO_DELIVERABLES[2]],
       ctaText:
         "Upgrade to ClearIntake Pro — enforce GSTIN/PAN/IBAN checksum gates & unlimited monday.com sync",
@@ -383,7 +383,7 @@ export function buildSlotProCardModel(
   return {
     trigger: "verification_passed",
     badgeLabel: "Verified Intake Ready",
-    headline: "Scale deterministic verification across every client & monday.com board",
+    headline: "Scale automated verification across every client & monday.com board",
     summary: `Checks verified for ${slotState.slot.title}. Unlock the full production verification stack with ClearIntake Pro:`,
     deliverables: [...PRO_DELIVERABLES],
     ctaText:
@@ -439,11 +439,11 @@ export function renderCompiledSpecProCardHtml(
         ? "multi-month coverage gates"
         : hasTaxGate
           ? "Tax ID & IBAN checksum gates"
-          : "deterministic verification gates";
+          : "automated verification gates";
 
   return renderProDeliverableCardHtml({
     trigger: "compiled_spec",
-    badgeLabel: "Deterministic Rules Ready",
+    badgeLabel: "Checklist Rules Ready",
     headline: "Deploy this checklist to automated client portals & monday.com Pro sync",
     summary: `'${template.name}' compiled with ${gatesLabel}. ClearIntake Pro powers the full production flow:`,
     deliverables: [...PRO_DELIVERABLES],

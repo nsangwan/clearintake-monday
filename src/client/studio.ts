@@ -293,7 +293,7 @@ async function bootStudio(): Promise<void> {
     return `<div class="spec-card">
       <div class="spec-card-header">
         <h3>${escapeHtml(tpl.name)}</h3>
-        <span class="badge-chip">${tpl.compiledBy === "workers-ai" ? "Compiled via Workers AI + Deterministic Guard" : "Compiled via Deterministic Spec Engine"}</span>
+        <span class="badge-chip">${tpl.compiledBy === "workers-ai" ? "Checklist Ready" : "Standard Checklist"}</span>
       </div>
       <ol class="compiled-slot-list">${slotsHtml}</ol>
       <div class="mapping-strip"><strong>monday.com GraphQL Column Sync Map:</strong> ${mappingsHtml}</div>
@@ -312,7 +312,7 @@ async function bootStudio(): Promise<void> {
     latestTemplates = data.templates;
 
     if (tokenBudgetMeter) {
-      tokenBudgetMeter.textContent = `Workspace AI Safety Cap (${data.entitlement.planTier}): ${data.tokenBudget.totalTokens.toLocaleString()} / ${data.tokenBudget.monthlyTokenCap.toLocaleString()} monthly tokens used (${data.tokenBudget.exhausted ? "Cap reached — deterministic fallback active" : `${data.tokenBudget.remainingTokens.toLocaleString()} remaining`})`;
+      tokenBudgetMeter.textContent = `Plan (${data.entitlement.planTier}): active & ready for client links`;
     }
 
     if (portalTemplateSelect) {
@@ -320,7 +320,7 @@ async function bootStudio(): Promise<void> {
       portalTemplateSelect.innerHTML = data.templates
         .map(
           (t) =>
-            `<option value="${escapeHtml(t.templateId)}">${escapeHtml(t.name)} (${t.slots.length} deterministic slots)</option>`,
+            `<option value="${escapeHtml(t.templateId)}">${escapeHtml(t.name)} (${t.slots.length} required slots)</option>`,
         )
         .join("");
       if (currentVal && data.templates.some((t) => t.templateId === currentVal)) {
@@ -400,7 +400,7 @@ async function bootStudio(): Promise<void> {
       const submitBtn = compileForm.querySelector<HTMLButtonElement>('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
       if (compileStatus) {
-        compileStatus.textContent = "Compiling plain-English checklist into deterministic slot rules and checksum validators...";
+        compileStatus.textContent = "Compiling plain-English checklist into document slot rules and checksum validators...";
       }
       try {
         const wsId = wsInput?.value.trim() || "ws-default";
@@ -433,7 +433,7 @@ async function bootStudio(): Promise<void> {
           portalTemplateSelect.value = payload.template.templateId;
         }
         if (compileStatus) {
-          compileStatus.textContent = `Compiled and saved '${payload.template.name}' with ${payload.template.slots.length} deterministic verification slot(s). Select 'Issue cryptographically signed external client portal link' in Step 2 to share it.`;
+          compileStatus.textContent = `Compiled and saved '${payload.template.name}' with ${payload.template.slots.length} required document slot(s). Select 'Issue cryptographically signed external client portal link' in Step 2 to share it.`;
         }
       } finally {
         if (submitBtn) submitBtn.disabled = false;
