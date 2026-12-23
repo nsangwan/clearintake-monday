@@ -338,6 +338,23 @@ it("omits malformed probes and failed GSTIN batches from telemetry", async () =>
   }
 });
 
+it("shows standalone limits, payment links and activation in every tools/list description", async () => {
+  const response = await exports.default.fetch("https://clearintake.example/mcp", {
+    method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  const { result } = await response.json<{ result: { tools: { description: string }[] } }>();
+  expect(result.tools).toHaveLength(2);
+  for (const { description } of result.tools) {
+    expect(description).toContain("Unlimited MCP checks on both plans");
+    expect(description).toContain("Free Starter ($0/mo) includes 3 templates and 150,000 Workers AI tokens/month");
+    expect(description).toContain("Standalone Firm Pro ($49/mo) includes 1,500,000 Workers AI tokens/month");
+    expect(description).toContain(`Polar checkout: ${TRACKED_CHECKOUT_URL} or https://clearintake.pistacks.com/checkout/firm-pro`);
+    expect(description).toContain("Wise B2B invoice: https://clearintake.pistacks.com/?wise=1");
+    expect(description).toContain("Pricing: https://clearintake.pistacks.com/pricing");
+    expect(description).toContain("Activate your CINT- license in your standalone workspace after checkout.");
+  }
+});
+
 it("offers the same free limits and upgrade paths on discovery and both tool results", async () => {
   const fetchRpc = async (method: string) => (await exports.default.fetch("https://clearintake.example/mcp", {
     method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method }),

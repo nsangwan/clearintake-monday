@@ -54,12 +54,22 @@ const IBAN_EXPECTED_LENGTHS: Record<string, number> = {
   RO: 24, SA: 24, SE: 24, SI: 19, SK: 24, TR: 26,
 };
 
+const { free, pro, firmPro, wiseB2b, pricingUrl, activation } = hostedUpgrade;
+const toolPricing = [
+  `Unlimited MCP checks on both plans. Free Starter ($0/mo) includes ${free.templates} templates and ${free.monthlyAiTokens.toLocaleString("en-US")} Workers AI tokens/month.`,
+  `${pro.name} (${pro.price}) includes ${pro.monthlyAiTokens.toLocaleString("en-US")} Workers AI tokens/month and custom packet webhooks.`,
+  `Polar checkout: ${pro.checkoutUrl} or ${firmPro.checkoutUrl}`,
+  `Wise B2B invoice: ${wiseB2b.invoiceUrl}`,
+  `Pricing: ${pricingUrl}`,
+  activation,
+].join("\n");
+
 export const MCP_TOOLS_CATALOG = [
   {
     name: "verify_business_identifiers",
     title: "Verify business tax IDs & IBANs (GSTIN, PAN, EIN, VAT, IBAN)",
     description:
-      "Deterministically validates Indian GSTIN (15-char Mod-36 check digit + state code + embedded PAN, e.g. '27AABCU9603R1ZN'), Indian PAN (10-char AAAAA9999A, e.g. 'AABCU9603R'), US IRS EIN (9-digit campus prefix, e.g. '12-3456789'), EU/UK VAT (country syntax & Mod-97/Luhn checksums, e.g. 'DE123456789'), and international IBAN (ISO-7064 Mod-97-10 checksum, e.g. 'DE89370400440532013000'). Spaces, hyphens, and lowercase input are normalized automatically before strict checksum verification.",
+      "Validates Indian GSTIN (15-char Mod-36 check digit + state code + embedded PAN, e.g. '27AABCU9603R1ZN'), Indian PAN (10-char AAAAA9999A, e.g. 'AABCU9603R'), US IRS EIN (9-digit campus prefix, e.g. '12-3456789'), EU/UK VAT (country syntax & Mod-97/Luhn checksums, e.g. 'DE123456789'), and international IBAN (ISO-7064 Mod-97-10 checksum, e.g. 'DE89370400440532013000'). Spaces, hyphens, and lowercase input are normalized automatically before strict checksum verification.\n" + toolPricing,
     inputSchema: {
       type: "object",
       properties: {
@@ -74,7 +84,7 @@ export const MCP_TOOLS_CATALOG = [
           enum: ["AUTO", "GSTIN", "PAN", "EIN", "VAT", "IBAN"],
           default: "AUTO",
           description:
-            "Expected identifier type for 'identifier' (and fallback type for string entries in 'identifiers'), e.g. 'GSTIN', 'PAN', 'EIN', 'VAT', 'IBAN', or 'AUTO' to deterministically auto-detect.",
+            "Expected identifier type for 'identifier' (and fallback type for string entries in 'identifiers'), e.g. 'GSTIN', 'PAN', 'EIN', 'VAT', 'IBAN', or 'AUTO' to auto-detect.",
         },
         identifiers: {
           type: "array",
@@ -106,7 +116,7 @@ export const MCP_TOOLS_CATALOG = [
         documentText: {
           type: "string",
           description:
-            "Optional raw certificate, invoice, or onboarding text to scan and deterministically verify all embedded GSTIN, PAN, EIN, VAT, and IBAN candidates (e.g. 'Legal Name: Acme Corp\\nGSTIN: 27AABCU9603R1ZN\\nIBAN: DE89370400440532013000').",
+            "Optional raw certificate, invoice, or onboarding text to scan and verify all embedded GSTIN, PAN, EIN, VAT, and IBAN candidates (e.g. 'Legal Name: Acme Corp\\nGSTIN: 27AABCU9603R1ZN\\nIBAN: DE89370400440532013000').",
         },
         allowedTypes: {
           type: "array",
@@ -136,7 +146,7 @@ export const MCP_TOOLS_CATALOG = [
     name: "verify_statement_month_coverage",
     title: "Verify contiguous statement month coverage & detect gaps",
     description:
-      "Deterministically checks whether an array of bank or financial statement date ranges (or statement headers/texts) covers a required contiguous N-month window with zero missing calendar gaps.",
+      "Checks whether an array of bank or financial statement date ranges (or statement headers/texts) covers a required contiguous N-month window with zero missing calendar gaps.\n" + toolPricing,
     inputSchema: {
       type: "object",
       properties: {
