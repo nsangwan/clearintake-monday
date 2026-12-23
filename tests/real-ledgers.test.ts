@@ -50,3 +50,24 @@ describe("UK government monthly payment ledgers", () => {
     expect(extractCoveredMonths("Date,Description\n04/30/2025,May 2025")).toEqual(["2025-04"]);
   });
 });
+
+it("rejects workbooks and never treats an unknown CSV column as statement evidence", async () => {
+  const workspaceId = "qa-ledger-format";
+  const portal = await env.INTAKE_PORTAL_DO.getByName(workspaceId).createPortal({
+    workspaceId, templateId: "tpl_demo_accounting_tax_bank", clientName: "Example", clientEntityName: "Example",
+  });
+  const upload = (filename: string, contentText: string) => worker.fetch(new Request(
+    "https://example.org/api/v1/portal/" + portal.token + "/upload", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slotId: "bank_statements", filename, contentText, forceDeterministic: true }),
+    }), env, createExecutionContext());
+  const workbook = await upload("ledger.xlsx", "PK\x03\x04");
+  expect(workbook.status).toBe(415);
+  expect(await workbook.text()).toContain("CSV");
+  const csv = await upload("ledger.csv", "When,Details\n2026-04-01,May 2026 to September 2026");
+  expect(await csv.json()).toMatchObject({ uploadedDocument: { checks: expect.arrayContaining([
+    expect.objectContaining({ check: "month_coverage", passed: false, repairHint: expect.objectContaining({
+      detectedMonths: [], missingMonths: ["2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"],
+    }) }),
+  ]) } });
+});

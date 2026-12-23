@@ -538,128 +538,154 @@ function normalizeTwoDigitYear(yearStr: string): number {
  * including explicit period ranges like "Apr 2026 – Jun 2026", "01 Apr 2026 to 30 Jun 2026",
  * "2026-04-01 through 2026-06-30", and individual month/transaction dates.
  */
-export function extractCoveredMonths(text: string): string[] {
-  return transactionMonths(text) ?? extractPeriodMonths(text);
+export function extractCoveredMonths(text: string, csvUpload = false): string[] {
+  return transactionMonths(text) ?? (csvUpload ? [] : extractPeriodMonths(text));
 }
 
 // In a transaction export only the date column establishes coverage. Supplier
 // names and descriptions can mention unrelated months. Infer numeric order
 // across the column, never from the locale of the Worker.
 function transactionMonths(text: string): string[] | undefined {
-  const header = text.trimStart().split(/\r?\n/, 1)[0]!;
-  const dateColumn = /^(?:(?:payment|transaction|posting|value) )?date$/i;
-  if (!header.includes(",") || !header.split(",").some(field =>
-    dateColumn.test(field.trim().replace(/^"|"$/g, "")))) return;
+  const dateColumn = /^(?:(?:payment|transaction|txn|posting|posted|booking|value)[ _])?date$/i;
+  const lines = text.trimStart().split(/\r\n?|\n/);
+  const delimiters = [",", ";", "\t"];
+  for (let i = 0; i < lines.length; i++) {
+    const header = lines[i]!;
+    const delimiter = delimiters.find(d => header.includes(d) && header.split(d).some(field =>
+      dateColumn.test(field.trim().replace(/^"|"$/g, ""))));
+    if (!delimiter) {
+      // An unfamiliar table header must not turn descriptions into evidence.
+      if (/[,;\t]/.test(header) && /(?:^|[,;\t]) *"?(?:description|memo|debit|credit|amount|reference)"? *(?:[,;\t]|$)/i.test(header)) return [];
+      continue;
+    }
+    const preamble = lines.slice(0, i).filter(line => /^\s*statement\s+period\s*:/i.test(line));
+    return parseTransactions(lines.slice(i).join("\n"), delimiter, dateColumn, preamble);
+  }
+}
 
+function parseTransactions(text: string, delimiter: string, dateColumn: RegExp, preamble: string[]): string[] {
   let rows: string[][];
   try {
-    rows = parse(text.trimStart(), { skip_empty_lines: true, trim: true });
+    rows = parse(text, { delimiter, skip_empty_lines: true, trim: true });
   } catch {
     // Never fall back to scanning unrelated fields in a malformed export.
     return [];
   }
   const index = rows[0]?.findIndex(field => dateColumn.test(field)) ?? -1;
-  if (index < 0) return [];
+  if (index < 0 || rows.length < 2) return [];
+  if (preamble.length) return extractPeriodMonths(preamble.join("\n"));
 
-  const valid = (year: number, month: number, day: number) =>
-    year >= 2000 && year <= 2099 && month >= 1 && month <= 12 &&
-    day >= 1 && day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
   const months = new Set<string>();
-  const numeric: { year: number; first: number; second: number }[] = [];
-  let dayFirst = false;
-  let monthFirst = false;
+  const ambiguous: [string, string][] = [];
+  const orders = new Set<DateOrder>();
   for (const row of rows.slice(1)) {
     const value = row[index]!.trim();
-    const slash = /^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(value);
-    if (slash) {
-      const [first, second, year] = [Number(slash[1]), Number(slash[2]), Number(slash[3])];
-      const dmy = valid(year, second, first);
-      const mdy = valid(year, first, second);
-      if (!dmy && !mdy) continue;
-      dayFirst ||= dmy && !mdy;
-      monthFirst ||= mdy && !dmy;
-      numeric.push({ year, first, second });
-      continue;
-    }
-    const iso = /^(20\d\d)-(\d\d)(?:-(\d\d))?$/.exec(value);
-    const named = /^(?:(\d{1,2})[ -])?([a-z]+)[ -](?:(\d{1,2}),? )?(20\d\d|\d\d)$/i.exec(value);
-    const period = /^(\d{1,2})\/(20\d\d)$/.exec(value);
-    if (iso && valid(+iso[1]!, +iso[2]!, Number(iso[3] ?? 1))) {
-      months.add(value.slice(0, 7));
-    } else if (named && !(named[1] && named[3])) {
-      const year = normalizeTwoDigitYear(named[4]!);
-      const month = MONTH_NAME_MAP[named[2]!.toLowerCase()]!;
-      if (valid(year, month, Number(named[1] ?? named[3] ?? 1))) months.add(formatYearMonth(year, month));
-    } else if (period && valid(+period[2]!, +period[1]!, 1)) {
-      months.add(formatYearMonth(+period[2]!, +period[1]!));
+    const uk = parseStatementDate(value, "dmy");
+    const us = parseStatementDate(value, "mdy");
+    if (uk && us && uk.ym !== us.ym) {
+      ambiguous.push([uk.ym, us.ym]);
+    } else if (uk || us) {
+      if (!uk || !us) orders.add(uk ? "dmy" : "mdy");
+      months.add((uk ?? us)!.ym);
     }
   }
-  for (const { year, first, second } of numeric) {
-    if (dayFirst === monthFirst && first !== second) continue;
-    months.add(formatYearMonth(year, dayFirst ? second : first));
+  if (orders.size === 1) {
+    for (const pair of ambiguous) months.add(pair[orders.has("dmy") ? 0 : 1]);
   }
   return [...months].sort();
 }
 
+function validDate(year: number, month: number, day: number) {
+  return year >= 2000 && year <= 2099 && month >= 1 && month <= 12 &&
+    day >= 1 && day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+type DateOrder = "dmy" | "mdy";
+function parseStatementDate(value: string, order: DateOrder, sharedYear?: number) {
+  const numeric = /^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(value);
+  const iso = /^(20\d\d)-(\d\d)(?:-(\d\d))?$/.exec(value);
+  const period = /^(\d{1,2})\/(20\d\d)$/.exec(value);
+  let year, month, day;
+  if (numeric) {
+    year = +numeric[3]!;
+    month = +numeric[order === "dmy" ? 2 : 1]!;
+    day = +numeric[order === "dmy" ? 1 : 2]!;
+  } else if (iso) {
+    year = +iso[1]!;
+    month = +iso[2]!;
+    day = Number(iso[3] ?? 1);
+  } else if (period) {
+    year = +period[2]!;
+    month = +period[1]!;
+    day = 1;
+  } else {
+    const named = /^(?:(\d{1,2})[ -]+)?([a-z]+)(?:[ -]+(\d{1,2}),?)?[\s,/-]+(20\d\d|\d\d)$/i.exec(value);
+    if (named && !(named[1] && named[3])) {
+      year = normalizeTwoDigitYear(named[4]!);
+      month = MONTH_NAME_MAP[named[2]!.toLowerCase()]!;
+      day = Number(named[1] ?? named[3] ?? 1);
+    } else if (sharedYear) {
+      return parseStatementDate(value + " " + sharedYear, order);
+    } else return;
+  }
+  if (validDate(year, month, day)) return { year, ym: formatYearMonth(year, month), day };
+}
+
+// Infer slash order only within a single explicit range. Never use the
+// requested window to choose between two plausible interpretations.
+function periodEvidence(start: string, end?: string) {
+  const candidates = new Set<string>();
+  for (const order of ["dmy", "mdy"] as const) {
+    const last = parseStatementDate(end ?? start, order);
+    if (!last) continue;
+    const first = end ? parseStatementDate(start, order, last.year) : last;
+    if (!first) continue;
+    if (first.ym > last.ym || (first.ym === last.ym && first.day > last.day)) return [];
+    candidates.add(first.ym + "/" + last.ym);
+  }
+  if (candidates.size !== 1) return [];
+  const [from, to] = [...candidates][0]!.split("/");
+  return expandMonthRange(from!, to!);
+}
+
+const monthName = "(?:" + Object.keys(MONTH_NAME_MAP).join("|") + ")";
+const dateToken = [
+  "20\\d\\d-\\d\\d(?:-\\d{2,}|(?!-\\d))",
+  "\\d{1,2}/(?:\\d{1,2}/)?20\\d\\d",
+  "(?:\\d{1,2}[ -]+)?" + monthName + "(?:[ -]+\\d{1,2},?)?[ ,/-]+20\\d\\d",
+  monthName + "[-/]\\d\\d",
+].join("|");
+const separator = "\\s*(?:[-–—]|to|through|thru)\\s*";
+const sharedStart = "(?:\\d{1,2} +)?" + monthName + "(?: +\\d{1,2})?";
+const periodPattern = new RegExp(
+  "\\b(" + dateToken + "|" + sharedStart + "(?=" + separator + "(?:\\d{1,2} +)?" + monthName + "))" +
+  "(?:" + separator + "(" + dateToken + "))?\\b", "gi",
+);
+
 function extractPeriodMonths(text: string): string[] {
   const covered = new Set<string>();
-
-  const monthToken = "(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
-
-  // 1. Month-name range with shared or separate years:
-  // e.g. "Apr 2026 – Jun 2026", "Apr–Jun 2026", "01 Apr 2026 to 30 Jun 2026", "April 1, 2026 - June 30, 2026"
-  const namedRangeRegex = new RegExp(
-    `(?:\\b[0-3]?[0-9]\\s+)?\\b${monthToken}(?:\\s+[0-3]?[0-9],?)?(?:[\\s,-]+(20[0-9]{2}))?\\s*(?:–|—|-|to|through|thru)\\s*(?:[0-3]?[0-9]\\s+)?\\b${monthToken}(?:\\s+[0-3]?[0-9],?)?[\\s,-]+(20[0-9]{2})\\b`,
-    "gi",
-  );
-  for (const match of text.matchAll(namedRangeRegex)) {
-    const m1 = MONTH_NAME_MAP[match[1]!.toLowerCase()];
-    const endYear = Number.parseInt(match[4]!, 10);
-    const startYear = match[2] ? Number.parseInt(match[2], 10) : endYear;
-    const m2 = MONTH_NAME_MAP[match[3]!.toLowerCase()];
-    if (m1 && m2) {
-      for (const ym of expandMonthRange(formatYearMonth(startYear, m1), formatYearMonth(endYear, m2))) {
-        covered.add(ym);
-      }
+  const normalized = text.replace(/[\u00a0\u202f\t]/g, " ");
+  // With a labelled period, also accept dated transaction rows, but
+  // ignore incidental dates embedded in prose (issue date, due date).
+  const headers = [...normalized.matchAll(/\bstatement\s+period\b\s*[:=-]?\s*(?:from\s+)?/gi)];
+  const sources = headers.length
+    ? headers.map(h => normalized.slice(h.index! + h[0].length, h.index! + h[0].length + 128))
+    : [normalized];
+  if (headers.length) {
+    for (const line of normalized.split(/\r?\n/)) {
+      // A bare continuation of a wrapped range is not a separate row.
+      if (/^ *\d/.test(line) && /\d[.,]\d{2}\s*(?:CR|DR)?\s*$/i.test(line) &&
+          !/\b(?:due|issued|expires)\b/i.test(line)) sources.push(line.trimStart());
     }
   }
-
-  // 2. ISO date range: "2026-04-01 to 2026-06-30" or "2026-04 – 2026-06"
-  const isoRangeRegex = /\b(20[0-9]{2})-(0[1-9]|1[0-2])(?:-[0-3][0-9])?\s*(?:–|—|-|to|through|thru)\s*(20[0-9]{2})-(0[1-9]|1[0-2])(?:-[0-3][0-9])?\b/gi;
-  for (const match of text.matchAll(isoRangeRegex)) {
-    const startYm = `${match[1]}-${match[2]}`;
-    const endYm = `${match[3]}-${match[4]}`;
-    for (const ym of expandMonthRange(startYm, endYm)) {
-      covered.add(ym);
+  for (const source of sources) {
+    for (const match of source.matchAll(periodPattern)) {
+      if (headers.length && match.index !== 0) break;
+      for (const ym of periodEvidence(match[1]!, match[2])) covered.add(ym);
+      if (headers.length) break;
     }
   }
-
-  // 3. Individual named month + year: "Apr 2026", "April 2026", "15 May 2026", "May 15, 2026", "Apr-26"
-  const singleNamedRegex = new RegExp(
-    `\\b${monthToken}(?:\\s+[0-3]?[0-9],?)?[\\s/-]+(20[0-9]{2}|[0-9]{2})\\b`,
-    "gi",
-  );
-  for (const match of text.matchAll(singleNamedRegex)) {
-    const m = MONTH_NAME_MAP[match[1]!.toLowerCase()];
-    const y = normalizeTwoDigitYear(match[2]!);
-    if (m && y >= 2000 && y <= 2099) {
-      covered.add(formatYearMonth(y, m));
-    }
-  }
-
-  // 4. ISO YYYY-MM-DD or YYYY-MM dates
-  const isoDateRegex = /\b(20[0-9]{2})-(0[1-9]|1[0-2])(?:-(?:0[1-9]|[12][0-9]|3[01]))?\b/g;
-  for (const match of text.matchAll(isoDateRegex)) {
-    covered.add(`${match[1]}-${match[2]}`);
-  }
-
-  // 5. Slash MM/YYYY dates: "04/2026"
-  const slashMonthYearRegex = /(?<![0-9/])(0[1-9]|1[0-2])\/(20[0-9]{2})(?![0-9/])/g;
-  for (const match of text.matchAll(slashMonthYearRegex)) {
-    covered.add(`${match[2]}-${match[1]}`);
-  }
-
-  return Array.from(covered).sort();
+  return [...covered].sort();
 }
 
 /**
@@ -1078,6 +1104,7 @@ export function evaluateDocumentAgainstSlot(params: {
   slot: VerificationSlotSpec;
   text: string;
   expectedEntityName: string;
+  csvUpload?: boolean;
   priorSlotCoveredMonths?: string[];
 }): DeterministicDocumentEvaluation {
   const checks: CheckFinding[] = [];
@@ -1189,7 +1216,7 @@ export function evaluateDocumentAgainstSlot(params: {
   }
 
   // 7. Contiguous month coverage check (combining prior uploads in this slot if present)
-  const docMonths = extractCoveredMonths(params.text);
+  const docMonths = extractCoveredMonths(params.text, params.csvUpload);
   if (docMonths.length > 0) {
     extracted.coveredMonths = docMonths;
   }
@@ -1201,6 +1228,22 @@ export function evaluateDocumentAgainstSlot(params: {
       requiredMonths: params.slot.monthCoverage.requiredMonths,
       coveredMonths: combinedMonths,
     });
+    if (!covRes.passed) {
+      const recommendedAction = [
+        "Detected in this file: " + (docMonths.join(", ") || "none") + ".",
+        "Still missing across uploads: " + covRes.missingMonths.join(", ") + ".",
+        "Upload the missing statements here or paste their actual Statement Period: Month YYYY - Month YYYY.",
+        "Use YYYY-MM, DD MMM YYYY or unambiguous DD/MM/YYYY or MM/DD/YYYY dates.",
+        "For XLSX export CSV with a Date column. For scans paste searchable text.",
+      ].join(" ");
+      covRes.finding.repairHint = {
+        detectedMonths: docMonths,
+        coveredRequired: covRes.coveredRequired,
+        missingMonths: covRes.missingMonths,
+        recommendedAction,
+      };
+      covRes.finding.summary += " " + recommendedAction;
+    }
     checks.push(covRes.finding);
   }
 

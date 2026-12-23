@@ -808,6 +808,7 @@ export class IntakePortalDO extends DurableObject<Env> {
     slotId: string;
     filename: string;
     contentText: string;
+    csvUpload?: boolean;
     fileSha256?: string;
     forceDeterministic?: boolean;
   }): Promise<{
@@ -829,6 +830,7 @@ export class IntakePortalDO extends DurableObject<Env> {
       slot: targetSlotState.slot,
       text: params.contentText,
       expectedEntityName: beforeSnap.clientEntityName,
+      csvUpload: params.csvUpload,
       priorSlotCoveredMonths: targetSlotState.aggregatedCoveredMonths,
     });
 
@@ -986,16 +988,12 @@ export class IntakePortalDO extends DurableObject<Env> {
 
     const monthFailure = failedChecks.find((c) => c.check === "month_coverage");
     if (monthFailure && slotState.missingMonthsSummary) {
-      const coveredLabel =
-        slotState.aggregatedCoveredMonths.length > 0
-          ? summarizeCoveredMonths(slotState.aggregatedCoveredMonths)
-          : "no required months yet";
       const nonMonthIssues = failedChecks.filter((c) => c.check !== "month_coverage");
       const extraNote =
         nonMonthIssues.length > 0
           ? ` Also note: ${nonMonthIssues.map((i) => i.summary).join(" ")}`
           : "";
-      return `We verified ${coveredLabel} on '${originalFilename}', but ${slotState.missingMonthsSummary} for ${slotState.slot.title}. Upload the missing statement period in this same slot, or reply here in chat if that account opened/closed mid-period so I can log an exception note for your reviewer.${extraNote}`;
+      return `${monthFailure.summary} If the account opened or closed mid-period, explain it here for your reviewer.${extraNote}`;
     }
 
     const bulletReasons = failedChecks.map((f) => f.summary).join(" ");

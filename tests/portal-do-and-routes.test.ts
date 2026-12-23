@@ -256,6 +256,13 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     expect(bankSlotAfterQ1.status).toBe("needs_attention");
     expect(bankSlotAfterQ1.missingMonthsSummary).toBe("Jul–Sep 2026 missing");
     expect(up1Json.assistantMessage.content).toContain("Jul–Sep 2026 missing");
+    const gap = bankSlotAfterQ1.latestChecks.find(c => c.check === "month_coverage")!;
+    expect(gap.repairHint).toMatchObject({
+      detectedMonths: ["2026-04", "2026-05", "2026-06"],
+      missingMonths: ["2026-07", "2026-08", "2026-09"],
+    });
+    expect(gap.summary).toContain("DD/MM/YYYY");
+    expect(up1Json.assistantMessage.content).toContain(gap.repairHint!.recommendedAction);
 
     // 2. Upload Q2 bank statement (Jul–Sep 2026) -> bank_statements transitions to "verified"
     const up2 = await exports.default.fetch(`https://clearintake.example/api/v1/portal/${token}/upload`, {

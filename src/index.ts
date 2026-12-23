@@ -1,3 +1,4 @@
+import { pdfText } from "./statementText";
 import { capture, forwardFeedback, markedTraffic, samplePortal, seeded } from "./evals";
 import mondayManifest from "../monday-app-manifest.json";
 import {
@@ -705,6 +706,8 @@ const routes = {
           let slotId = "";
           let filename = "document.txt";
           let contentText = "";
+          let csvUpload = false;
+          let spreadsheet = false;
           let fileSha256: string | undefined;
           let forceDeterministic = false;
           let marked = false;
@@ -722,9 +725,15 @@ const routes = {
               filename = fileField.name || filename;
               const bytes = await fileField.arrayBuffer();
               fileSha256 = await sha256Hex(bytes);
-              contentText = /\.csv$/i.test(filename) || fileField.type === "text/csv"
-                ? decodeCsv(bytes)
-                : new TextDecoder().decode(bytes);
+              spreadsheet = fileField.type.includes("spreadsheetml");
+              if (/\.csv$/i.test(filename) || fileField.type === "text/csv") {
+                csvUpload = true;
+                contentText = decodeCsv(bytes);
+              } else if (/\.pdf$/i.test(filename) || fileField.type === "application/pdf") {
+                contentText = pdfText(bytes);
+              } else {
+                contentText = new TextDecoder().decode(bytes);
+              }
             } else {
               filename = String(form.get("filename") ?? filename).trim();
               contentText = String(form.get("contentText") ?? "");
@@ -741,7 +750,11 @@ const routes = {
           if (!slotId) {
             return jsonResponse({ ok: false, error: "Specify slotId for the document being verified." }, 400);
           }
+          if (spreadsheet || /\.xlsx?$/i.test(filename) || contentText.startsWith("PK\x03\x04")) {
+            return jsonResponse({ ok: false, error: "Export Excel statements as CSV with a Date column (YYYY-MM-DD), or paste the statement period as text." }, 415);
+          }
           const result = await stub.uploadDocumentByToken({
+            csvUpload: csvUpload || /\.csv$/i.test(filename),
             token,
             slotId,
             filename,
@@ -767,7 +780,10 @@ const routes = {
                 route: "/api/v1/portal/:token/upload",
                 category: "verifier_fail",
                 rule: `${check.check}:${slotId}`,
-                message: check.summary,
+                // Keep extracted dates outside the checklist out of ops logs.
+                message: check.repairHint
+                  ? check.summary.slice(0, -check.repairHint.recommendedAction.length).trim()
+                  : check.summary,
               });
             }
           }

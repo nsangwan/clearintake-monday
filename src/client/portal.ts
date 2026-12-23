@@ -1,3 +1,4 @@
+import { pdfText } from "../statementText";
 import {
   renderPacketFinalizedProCardHtml,
   renderSlotProDeliverableCardHtml,
@@ -106,19 +107,7 @@ async function extractReadableTextFromFile(file: File): Promise<string> {
   if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
     return await file.text();
   }
-  const buffer = await file.arrayBuffer();
-  const rawLatin = new TextDecoder("latin1").decode(new Uint8Array(buffer));
-  const chunks: string[] = [];
-  for (const match of rawLatin.matchAll(/\(([^()\\]{3,200})\)\s*Tj/g)) {
-    chunks.push(match[1]!);
-  }
-  if (chunks.length >= 3) {
-    return chunks.join(" ");
-  }
-  const printableRuns = rawLatin.match(/[A-Za-z0-9.,:/@#$%&()'" -]{10,}/g) ?? [];
-  return printableRuns
-    .filter((s) => !/^(?:endobj|endstream|xref|trailer|startxref)/i.test(s.trim()))
-    .join("\n");
+  return pdfText(await file.arrayBuffer());
 }
 
 function setupImeSafeEnterSubmit(textarea: HTMLTextAreaElement, form: HTMLFormElement): void {
