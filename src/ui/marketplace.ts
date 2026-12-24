@@ -201,7 +201,7 @@ export function renderDemoVideoBodyHtml(): string {
       <span class="badge-chip">Zero-Login Shareable Reviewer Walkthrough • Self-Playing HTML5 / CSS Keyframe Playback</span>
       <h1 style="margin-block-top:0.55rem;">ClearIntake for monday.com — 3-Step Animated Product Walkthrough</h1>
       <p>
-        Watch the self-playing 18-second loop below—or select any step to inspect how ClearIntake compiles plain-English onboarding checklists into deterministic checksum &amp; date-range slots, verifies external client uploads without monday.com logins, and syncs canonically renamed packets back to monday.com.
+        Watch the self-playing 18-second loop below—or select any step to inspect how ClearIntake compiles plain-English onboarding checklists into automated checksum &amp; date-range slots, verifies external client uploads without monday.com logins, and syncs canonically renamed packets back to monday.com.
       </p>
 
       <input class="ci-radio" type="radio" name="ci-demo" id="ci-auto" checked />
@@ -242,11 +242,11 @@ Client Login  : NONE REQUIRED (0 monday.com seats)</div>
         </div>
 
         <div class="ci-frame ci-frame--2">
-          <span class="badge-chip" style="background:#fef3c7;color:#92400e;">STEP 2 OF 3 • WORKERS AI COMPILER &amp; DETERMINISTIC BEFORE &rarr; AFTER VERIFIER</span>
+          <span class="badge-chip" style="background:#fef3c7;color:#92400e;">STEP 2 OF 3 • WORKERS AI COMPILER &amp; AUTOMATED BEFORE &rarr; AFTER VERIFIER</span>
           <h2 style="color:#fff;margin:0.55rem 0 0.25rem;">Catches Missing Statement Months &amp; Bad Tax ID Check Digits Instantly</h2>
           <div class="ci-cols">
             <div class="ci-panel">
-              <h3>Compiled Deterministic Slot Rules (Zero eval())</h3>
+              <h3>Compiled Automated Slot Rules (Zero eval())</h3>
               <div class="ci-code">Slot 1 (bank_statements): Apr 2026..Sep 2026 (6 contiguous mos)
 Slot 2 (tax_certificate): PAN / Mod-36 GSTIN / EIN / VAT / IBAN
 Slot 3 (engagement_ltr) : Entity match + execution signature</div>
@@ -327,7 +327,7 @@ export function buildLlmsTxt(): string {
 
   return `# ClearIntake — AI Client Document Verification Portal (PiStack)
 
-> Dual-surface monday.com Board/Item View and zero-login external client document verification portal. Compiles plain-English KYC, tax, and onboarding checklists into deterministic contiguous-month coverage checks, mathematical Tax ID checksums (PAN, Mod-36 GSTIN, IRS EIN, EU/UK VAT, ISO-7064 Mod-97 IBAN), and entity-name matching before syncing verified fields to monday.com.
+> Dual-surface monday.com Board/Item View and zero-login external client document verification portal. Compiles plain-English KYC, tax, and onboarding checklists into contiguous-month coverage checks, mathematical Tax ID checksums (PAN, Mod-36 GSTIN, IRS EIN, EU/UK VAT, ISO-7064 Mod-97 IBAN), and entity-name matching before syncing verified fields to monday.com.
 
 - **monday.com App ID:** ${CLEARINTAKE_APP_ID}
 - **Publisher:** https://pistacks.com
@@ -346,11 +346,11 @@ export function buildLlmsTxt(): string {
 - **MCP Server Card:** ${CLEARINTAKE_BASE_URL}/.well-known/mcp/server-card.json
 - **MCP Registry Manifest:** ${CLEARINTAKE_BASE_URL}/.well-known/mcp.json (Official MCP Registry: \`io.github.nsangwan/clearintake\`)
 - **Tools Exposed:**
-  1. \`verify_business_identifiers\` — Deterministically validates Indian \`GSTIN\` (Mod-36 check digit + state code), Indian \`PAN\`, US \`EIN\`, EU/UK \`VAT\` country syntax & checksums, and international \`IBAN\` (ISO-7064 Mod-97 checksum).
-  2. \`verify_statement_month_coverage\` — Deterministically checks whether an array of bank/financial statement date ranges covers a required contiguous N-month window with zero missing gaps.
+  1. \`verify_business_identifiers\` — Validates Indian \`GSTIN\` (Mod-36 check digit + state code), Indian \`PAN\`, US \`EIN\`, EU/UK \`VAT\` country syntax & checksums, and international \`IBAN\` (ISO-7064 Mod-97 checksum).
+  2. \`verify_statement_month_coverage\` — Checks whether an array of bank/financial statement date ranges covers a required contiguous N-month window with zero missing gaps.
 
 ## Pricing & Upgrade (Polar.sh Checkout & Wise B2B Invoice)
-- **Standalone Free Starter ($0/mo):** Unlimited deterministic Tax ID checksum & contiguous-month MCP calls + 150,000 monthly Workers AI tokens.
+- **Standalone Free Starter ($0/mo):** 25 free MCP checks/month + 150,000 monthly Workers AI tokens.
 - **Standalone Firm Pro ($49/mo via Polar.sh):** 1,500,000 monthly Workers AI tokens, hosted client portals (\`/p/:token\`), custom JSON packet webhooks, and 4-business-hour engineering support.
 - **Live Polar Checkout (Standalone Firm Pro $49/mo):** ${checkoutUrl}
 - **Wise B2B Invoice Request (USD, EUR, GBP, CAD):** ${CLEARINTAKE_BASE_URL}/?wise=1
@@ -359,7 +359,7 @@ export function buildLlmsTxt(): string {
 - **monday.com Native Marketplace Plans:** ${CLEARINTAKE_BASE_URL}/monday-pricing (Free $0/mo, Team $19/mo, Pro $39/mo, Enterprise $79/mo)
 
 ## Architecture & Security Highlights
-- **AI Compiler + Deterministic Verifier:** Uses Cloudflare Workers AI (\`@cf/meta/llama-3.3-70b-instruct-fp8-fast\`) within a hard per-workspace monthly token cap (0 monday.com AI credits consumed) to compile typed JSON slot specs (zero \`eval()\`).
+- **AI Compiler + Automated Verifier:** Uses Cloudflare Workers AI (\`@cf/meta/llama-3.3-70b-instruct-fp8-fast\`) within a hard per-workspace monthly token cap (0 monday.com AI credits consumed) to compile typed JSON slot specs (zero \`eval()\`).
 - **Per-Workspace SQLite Durable Objects:** Every workspace is isolated in its own \`IntakePortalDO\` with HMAC-SHA256 signed external client portal tokens (\`/p/:portalToken\`) and automated expiry alarms.
 `;
 }

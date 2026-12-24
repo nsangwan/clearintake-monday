@@ -1,4 +1,4 @@
-import { buildUpgrade, hostedUpgrade, repairLinks } from "./upgrade";
+import { buildUpgrade, FREE_MCP_MONTHLY_CHECK_LIMIT, hostedUpgrade, repairLinks } from "./upgrade";
 import { capture, markedTraffic } from "./evals";
 import registry from "../server.json";
 import { BILLING_CURRENCIES } from "./conversion";
@@ -56,13 +56,81 @@ const IBAN_EXPECTED_LENGTHS: Record<string, number> = {
 
 const { free, pro, firmPro, wiseB2b, pricingUrl, activation } = hostedUpgrade;
 const toolPricing = [
-  `Unlimited MCP checks on both plans. Free Starter ($0/mo) includes ${free.templates} templates and ${free.monthlyAiTokens.toLocaleString("en-US")} Workers AI tokens/month.`,
-  `${pro.name} (${pro.price}) includes ${pro.monthlyAiTokens.toLocaleString("en-US")} Workers AI tokens/month and custom packet webhooks.`,
+  `Free Starter ($0/mo) includes ${free.identifierChecks} MCP checks/month, ${free.templates} templates, and ${free.monthlyAiTokens.toLocaleString("en-US")} Workers AI tokens/month.`,
+  `${pro.name} (${pro.price}) includes higher MCP check volume, ${pro.monthlyAiTokens.toLocaleString("en-US")} Workers AI tokens/month, and custom packet webhooks.`,
   `Polar checkout: ${pro.checkoutUrl} or ${firmPro.checkoutUrl}`,
   `Wise B2B invoice: ${wiseB2b.invoiceUrl}`,
   `Pricing: ${pricingUrl}`,
   activation,
 ].join("\n");
+
+const FREE_MCP_QUOTA_MAX_KEYS = 5000;
+const freeMcpMonthlyUsage = new Map<string, { month: string; count: number }>();
+
+function resolveMcpQuotaKey(request: Request): string {
+  const workspace = request.headers.get("x-clearintake-workspace")?.trim()
+    || request.headers.get("x-workspace-id")?.trim();
+  if (workspace) return `ws:${workspace.slice(0, 128)}`;
+  const ip = request.headers.get("cf-connecting-ip")?.trim()
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (ip) return `ip:${ip.slice(0, 64)}`;
+  return "anonymous";
+}
+
+function currentUtcMonth(): string {
+  return new Date().toISOString().slice(0, 7);
+}
+
+function nextMonthIso(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  const next = m === 12 ? { year: y + 1, month: 1 } : { year: y, month: m + 1 };
+  return `${String(next.year).padStart(4, "0")}-${String(next.month).padStart(2, "0")}-01T00:00:00Z`;
+}
+
+export function resetMcpQuotaForTests(): void {
+  freeMcpMonthlyUsage.clear();
+}
+
+function consumeFreeMcpQuota(request: Request): {
+  allowed: boolean;
+  limit: number;
+  used: number;
+  remaining: number;
+  period: string;
+  resetAt: string;
+} {
+  const period = currentUtcMonth();
+  const key = resolveMcpQuotaKey(request);
+  const existing = freeMcpMonthlyUsage.get(key);
+  const currentCount = existing && existing.month === period ? existing.count : 0;
+
+  if (currentCount >= FREE_MCP_MONTHLY_CHECK_LIMIT) {
+    return {
+      allowed: false,
+      limit: FREE_MCP_MONTHLY_CHECK_LIMIT,
+      used: currentCount,
+      remaining: 0,
+      period,
+      resetAt: nextMonthIso(period),
+    };
+  }
+
+  if (freeMcpMonthlyUsage.size >= FREE_MCP_QUOTA_MAX_KEYS && !freeMcpMonthlyUsage.has(key)) {
+    const oldestKey = freeMcpMonthlyUsage.keys().next().value;
+    if (oldestKey) freeMcpMonthlyUsage.delete(oldestKey);
+  }
+
+  const nextCount = currentCount + 1;
+  freeMcpMonthlyUsage.set(key, { month: period, count: nextCount });
+  return {
+    allowed: true,
+    limit: FREE_MCP_MONTHLY_CHECK_LIMIT,
+    used: nextCount,
+    remaining: Math.max(0, FREE_MCP_MONTHLY_CHECK_LIMIT - nextCount),
+    period,
+    resetAt: nextMonthIso(period),
+  };
+}
 
 export const MCP_TOOLS_CATALOG = [
   {
@@ -409,7 +477,7 @@ export function buildMcpRegistryManifest(origin = CLEARINTAKE_BASE_URL) {
     registryName: "io.github.nsangwan/clearintake",
     displayName: "ClearIntake — Business Tax ID Checksums & Contiguous Statement Verifier",
     description:
-      "Deterministic verification MCP server for Indian GSTIN (Mod-36), Indian PAN, US IRS EIN, EU/UK VAT, international IBAN (ISO-7064 Mod-97), and contiguous multi-month bank/financial statement date coverage.",
+      "Checksum and date-range verification MCP server for Indian GSTIN (Mod-36), Indian PAN, US IRS EIN, EU/UK VAT, international IBAN (ISO-7064 Mod-97), and contiguous multi-month bank/financial statement date coverage.",
     version: MCP_SERVER_VERSION,
     protocolVersion: MCP_PROTOCOL_VERSION,
     publisher: {
@@ -485,7 +553,7 @@ export function buildMcpServerCard(origin = CLEARINTAKE_BASE_URL) {
     },
     pricing: {
       freeTier:
-        "Free Starter ($0/mo) with unlimited deterministic Tax ID checksum & contiguous statement month-coverage MCP calls + 150,000 monthly Workers AI tokens",
+        `Free Starter ($0/mo) with ${upgrade.free.identifierChecks} MCP checks/month + ${upgrade.free.monthlyAiTokens.toLocaleString("en-US")} monthly Workers AI tokens`,
       proPlan: "ClearIntake Standalone Firm Pro ($49/mo)",
       checkoutUrl: upgrade.pro.checkoutUrl,
       pricingUrl: `${origin}/pricing`,
@@ -583,7 +651,7 @@ export async function handleMcpPostJsonRpc(
           version: MCP_SERVER_VERSION,
         },
         instructions:
-          "Use verify_business_identifiers for deterministic GSTIN (Mod-36), PAN, EIN, EU/UK VAT, and IBAN (Mod-97) checksum verification, and verify_statement_month_coverage to verify contiguous multi-month bank/financial statement coverage with zero gaps.",
+          "Use verify_business_identifiers for GSTIN (Mod-36), PAN, EIN, EU/UK VAT, and IBAN (Mod-97) checksum verification, and verify_statement_month_coverage to verify contiguous multi-month bank/financial statement coverage with zero gaps.",
       },
     });
   }
@@ -620,6 +688,31 @@ export async function handleMcpPostJsonRpc(
         : {};
     const sample = !evalToken || markedTraffic(body);
     const toolName = typeof params.name === "string" ? params.name.trim() : "";
+
+    if (toolName === "verify_business_identifiers" || toolName === "verify_statement_month_coverage") {
+      const quota = consumeFreeMcpQuota(request);
+      if (!quota.allowed) {
+        return Response.json(
+          {
+            jsonrpc: "2.0",
+            id: rpcId,
+            error: {
+              code: -32029,
+              message: `Free Starter monthly MCP quota reached (${quota.used}/${quota.limit} checks used in ${quota.period}). Upgrade to ${upgrade.pro.name} (${upgrade.pro.price}) at ${upgrade.pro.checkoutUrl} or view plans at ${upgrade.pricingUrl}. Need a Wise B2B invoice? Submit at ${upgrade.wiseB2b.intakeUrl} (${upgrade.wiseB2b.invoiceUrl}).`,
+              data: {
+                _meta: { upgrade, quota },
+                isError: true,
+                upgradeUrl: upgrade.pro.checkoutUrl,
+                pricingUrl: upgrade.pricingUrl,
+                wiseB2bInvoiceUrl: upgrade.wiseB2b.invoiceUrl,
+                wiseB2bInvoiceEndpoint: upgrade.wiseB2b.intakeUrl,
+              },
+            },
+          },
+          { status: 429 },
+        );
+      }
+    }
 
     if (toolName === "verify_business_identifiers") {
       const args = canonicalizeMcpToolArguments("verify_business_identifiers", params.arguments);

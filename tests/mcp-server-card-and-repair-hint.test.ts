@@ -1,10 +1,15 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { resetMcpQuotaForTests } from "../src/mcp";
 import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "../src/polar";
 
 const TRACKED_CHECKOUT_URL = "https://clearintake.pistacks.com/checkout/pro";
+
+beforeEach(() => {
+  resetMcpQuotaForTests();
+});
 
 async function callMcpTool(
   name: string,
@@ -345,9 +350,10 @@ it("shows standalone limits, payment links and activation in every tools/list de
   const { result } = await response.json<{ result: { tools: { description: string }[] } }>();
   expect(result.tools).toHaveLength(2);
   for (const { description } of result.tools) {
-    expect(description).toContain("Unlimited MCP checks on both plans");
-    expect(description).toContain("Free Starter ($0/mo) includes 3 templates and 150,000 Workers AI tokens/month");
-    expect(description).toContain("Standalone Firm Pro ($49/mo) includes 1,500,000 Workers AI tokens/month");
+    expect(description).toContain("Free Starter ($0/mo) includes 25 MCP checks/month, 3 templates, and 150,000 Workers AI tokens/month");
+    expect(description).not.toContain("Unlimited MCP checks on both plans");
+    expect(description.toLowerCase()).not.toContain("deterministic");
+    expect(description).toContain("Standalone Firm Pro ($49/mo) includes higher MCP check volume, 1,500,000 Workers AI tokens/month");
     expect(description).toContain(`Polar checkout: ${TRACKED_CHECKOUT_URL} or https://clearintake.pistacks.com/checkout/firm-pro`);
     expect(description).toContain("Wise B2B invoice: https://clearintake.pistacks.com/?wise=1");
     expect(description).toContain("Pricing: https://clearintake.pistacks.com/pricing");
@@ -364,13 +370,72 @@ it("offers the same free limits and upgrade paths on discovery and both tool res
     await callMcpTool("verify_business_identifiers", { identifier: "27AABCU9603R1ZN" }),
     await callMcpTool("verify_statement_month_coverage", { statements: ["2026-04"], requiredMonthsCount: 1 }),
   ]) {
+    expect(JSON.stringify(response).toLowerCase()).not.toContain("deterministic");
     expect(response).toMatchObject({ result: { _meta: { upgrade: {
       pricingUrl: "https://clearintake.pistacks.com/pricing",
-      free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited" },
+      free: { monthlyAiTokens: 150000, identifierChecks: 25 },
       pro: { price: "$49/mo", checkoutUrl: TRACKED_CHECKOUT_URL },
       wiseB2b: { invoiceUrl: "https://clearintake.pistacks.com/?wise=1" },
     } } } });
   }
+});
+
+it("enforces the 25/month free MCP quota per client key with actionable upgrade links", async () => {
+  const headers = {
+    "Content-Type": "application/json",
+    "x-clearintake-workspace": "quota-test-ws",
+  };
+  for (let i = 0; i < 25; i++) {
+    const res = await exports.default.fetch("https://clearintake.example/mcp", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: i + 1,
+        method: "tools/call",
+        params: {
+          name: "verify_business_identifiers",
+          arguments: { identifier: "27AABCU9603R1ZN", type: "GSTIN" },
+        },
+      }),
+    });
+    expect(res.status).toBe(200);
+  }
+  const blocked = await exports.default.fetch("https://clearintake.example/mcp", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 26,
+      method: "tools/call",
+      params: {
+        name: "verify_business_identifiers",
+        arguments: { identifier: "27AABCU9603R1ZN", type: "GSTIN" },
+      },
+    }),
+  });
+  expect(blocked.status).toBe(429);
+  const payload = await blocked.json<{
+    error: {
+      code: number;
+      message: string;
+      data: {
+        upgradeUrl: string;
+        pricingUrl: string;
+        wiseB2bInvoiceEndpoint: string;
+        _meta: { quota: { limit: number; used: number; remaining: number } };
+      };
+    };
+  }>();
+  expect(payload.error.code).toBe(-32029);
+  expect(payload.error.message).toContain("25/25");
+  expect(payload.error.message).toContain("/checkout/pro");
+  expect(payload.error.message).toContain("/pricing");
+  expect(payload.error.message).toContain("/api/v1/lead");
+  expect(payload.error.data.upgradeUrl).toBe(TRACKED_CHECKOUT_URL);
+  expect(payload.error.data.pricingUrl).toBe("https://clearintake.pistacks.com/pricing");
+  expect(payload.error.data.wiseB2bInvoiceEndpoint).toBe("https://clearintake.pistacks.com/api/v1/lead");
+  expect(payload.error.data._meta.quota).toMatchObject({ limit: 25, used: 25, remaining: 0 });
 });
 
 it("offers a repair for missing tool names", async () => {

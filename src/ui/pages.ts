@@ -424,6 +424,27 @@ export function renderStudioPage(
   });
 }
 
+function formatShortMonth(ym: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(ym.trim());
+  if (!match) return ym;
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthIdx = Number(match[2]) - 1;
+  return monthIdx >= 0 && monthIdx < 12 ? `${names[monthIdx]} ${match[1]}` : ym;
+}
+
+function formatMonthSpan(months: string[]): string {
+  if (months.length === 0) return "";
+  const first = formatShortMonth(months[0]);
+  if (months.length === 1) return first;
+  const last = formatShortMonth(months[months.length - 1]);
+  const firstParts = first.split(" ");
+  const lastParts = last.split(" ");
+  if (firstParts.length === 2 && lastParts.length === 2 && firstParts[1] === lastParts[1]) {
+    return `${firstParts[0]}–${lastParts[0]} ${lastParts[1]}`;
+  }
+  return `${first}–${last}`;
+}
+
 export function renderClientPortalPage(
   portal: PortalSnapshot,
   options?: { polarCheckoutUrl?: string | null },
@@ -436,10 +457,23 @@ export function renderClientPortalPage(
   const slotsHtml = portal.slots
     .map((s) => {
       const pills: string[] = [];
+      let requiredMonthsNoticeHtml = "";
       if (s.slot.monthCoverage) {
-        pills.push(
-          `<span class="rule-pill">Contiguous coverage: ${escapeHtml(s.slot.monthCoverage.expectedStartMonth)} to ${escapeHtml(s.slot.monthCoverage.expectedEndMonth)} (${s.slot.monthCoverage.requiredMonths.length} months)</span>`,
+        const reqMonths = s.slot.monthCoverage.requiredMonths;
+        const spanLabel = formatMonthSpan(
+          reqMonths.length > 0
+            ? reqMonths
+            : [s.slot.monthCoverage.expectedStartMonth, s.slot.monthCoverage.expectedEndMonth],
         );
+        pills.push(
+          `<span class="rule-pill">Required months: ${escapeHtml(spanLabel)} (${reqMonths.length} months)</span>`,
+        );
+        const remainingList = s.missingMonths.length > 0 ? s.missingMonths : reqMonths;
+        const remainingText = remainingList.map(formatShortMonth).join(", ");
+        requiredMonthsNoticeHtml = `<div class="gap-callout" role="note" style="margin-block:0.5rem 0.75rem;">
+          <strong>Before you upload — required statement months (${escapeHtml(spanLabel)}):</strong>
+          Upload PDF, CSV, or text statements covering all <strong>${reqMonths.length} contiguous months</strong>: ${escapeHtml(remainingText)}.${s.aggregatedCoveredMonths.length > 0 ? ` Already verified: ${escapeHtml(s.aggregatedCoveredMonths.map(formatShortMonth).join(", "))}.` : ""}
+        </div>`;
       }
       if (s.slot.allowedTaxIdTypes && s.slot.allowedTaxIdTypes.length > 0) {
         pills.push(
@@ -526,6 +560,8 @@ export function renderClientPortalPage(
           <span id="slot-badge-${escapeHtml(s.slot.slotId)}" class="status-pill status-${escapeHtml(s.status)}">${escapeHtml(statusLabel)}</span>
         </div>
 
+        ${requiredMonthsNoticeHtml}
+
         ${sampleButtonsHtml}
 
         <form id="upload-form-${escapeHtml(s.slot.slotId)}" data-slot-upload-form="${escapeHtml(s.slot.slotId)}" method="POST" action="/api/v1/portal/${encodeURIComponent(portal.token)}/upload">
@@ -573,7 +609,7 @@ export function renderClientPortalPage(
   const packetHtml = portal.packet
     ? `<div class="packet-receipt">
         <h3>Verified Structured Packet Compiled (${escapeHtml(portal.packet.packetId)})</h3>
-        <p>All renamed files and deterministic fields are synced for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code>.</p>
+        <p>All renamed files and verified fields are synced for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code>.</p>
         <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified structured JSON packet & monday.com GraphQL receipt</a>
       </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName, proCtaHref, {
         externalCheckout: proCheckoutExternal,
@@ -684,8 +720,8 @@ export function renderHowToUsePage(): string {
       <h2>1. Connect as a monday.com Board View or Item View (or use Standalone Studio)</h2>
       <p>Install ClearIntake from your monday.com app manifest (<code>/monday-app-manifest.json</code>) and add the <strong>ClearIntake Verification Studio</strong> Board View pointing to <code>/board-view</code>. When opened inside monday.com, <code>monday-sdk-js</code> automatically reads your active workspace account ID, board ID, and item ID. Teams without monday.com can use the exact same studio directly at <code>/</code>.</p>
 
-      <h2>2. Compile Plain-English Onboarding Checklists into Deterministic Rules</h2>
-      <p>Describe what you need in plain English — for example, <em>"Collect 6 months of bank statements (Apr 2026–Sep 2026), PAN or EIN tax certificate, and signed engagement letter; verify entity name matches client record and extract Tax ID + Total Closing Balance into monday columns."</em> ClearIntake compiles deterministic contiguous month-coverage checks, mathematical Tax ID checksums (Indian PAN, Mod-36 GSTIN, IRS EIN campus prefixes, EU/UK VAT, ISO-7064 Mod-97 IBAN), entity-name consistency rules, and signature verification.</p>
+      <h2>2. Compile Plain-English Onboarding Checklists into Automated Rules</h2>
+      <p>Describe what you need in plain English — for example, <em>"Collect 6 months of bank statements (Apr 2026–Sep 2026), PAN or EIN tax certificate, and signed engagement letter; verify entity name matches client record and extract Tax ID + Total Closing Balance into monday columns."</em> ClearIntake compiles contiguous month-coverage checks, mathematical Tax ID checksums (Indian PAN, Mod-36 GSTIN, IRS EIN campus prefixes, EU/UK VAT, ISO-7064 Mod-97 IBAN), entity-name consistency rules, and signature verification.</p>
 
       <h2>3. Share Signed Zero-Login External Client Portal Links</h2>
       <p>Issue a cryptographically signed link (<code>/p/:portalToken</code>) tied to any monday.com item. External clients require zero login and zero monday.com seats. As they upload statements or certificates, the real-time verification engine and conversational AI assistant guide them through any missing months (such as <em>"Jul–Sep 2026 missing"</em>) or log audited exception waivers when an account closed early.</p>
@@ -695,7 +731,7 @@ export function renderHowToUsePage(): string {
 
       <h2>5. Reviewer Verification Checklist & Engineering Support</h2>
       <ul>
-        <li><strong>What Each Feature Is, What Happens on Use & Why It Matters:</strong> The <em>Checklist Compiler</em> uses included Cloudflare Workers AI (0 monday AI credits) to turn plain-English onboarding rules into zero-<code>eval()</code> JSON slot specs; the <em>Deterministic Verifier</em> validates contiguous calendar months and PAN/GSTIN/EIN/VAT/IBAN check digits on upload so reviewers never inspect incomplete packets; the <em>Zero-Login Client Portal</em> lets external clients upload or log audited exceptions without consuming monday.com seats.</li>
+        <li><strong>What Each Feature Is, What Happens on Use & Why It Matters:</strong> The <em>Checklist Compiler</em> uses included Cloudflare Workers AI (0 monday AI credits) to turn plain-English onboarding rules into zero-<code>eval()</code> JSON slot specs; the <em>Automated Rule Verifier</em> validates contiguous calendar months and PAN/GSTIN/EIN/VAT/IBAN check digits on upload so reviewers never inspect incomplete packets; the <em>Zero-Login Client Portal</em> lets external clients upload or log audited exceptions without consuming monday.com seats.</li>
         <li><strong>Zero-Login Animated Walkthrough:</strong> Visit <a href="/demo-video"><code>/demo-video</code></a> for an instant self-playing 3-step visual demo.</li>
         <li><strong>Direct Reviewer & Customer Support Contact:</strong> <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> (PiStack Engineering).</li>
       </ul>
@@ -712,7 +748,7 @@ export function renderPrivacyPage(): string {
       <p>Effective Date: December 12, 2026</p>
 
       <h2>1. Per-Workspace SQLite Durable Object Isolation</h2>
-      <p>Every firm workspace routes deterministically to its own isolated Cloudflare SQLite Durable Object instance (<code>IntakePortalDO</code>). Templates, portal signing keys, verification audit logs, extracted fields, and chat transcripts are never commingled in a shared multi-tenant table.</p>
+      <p>Every firm workspace routes directly to its own isolated Cloudflare SQLite Durable Object instance (<code>IntakePortalDO</code>). Templates, portal signing keys, verification audit logs, extracted fields, and chat transcripts are never commingled in a shared multi-tenant table.</p>
 
       <h2>2. Cryptographic Portal Access & Minimal Data Retention</h2>
       <p>External client portal links (<code>/p/:portalToken</code>) are protected with per-workspace 256-bit HMAC-SHA256 signatures verified via constant-time Web Crypto primitives and expire automatically via Durable Object alarms. Only extracted metadata, SHA-256 content hashes, and short verification previews needed for checklist auditing are stored.</p>
@@ -734,14 +770,14 @@ export function renderTermsPage(): string {
       <h1>ClearIntake Terms of Service</h1>
       <p>Effective Date: December 12, 2026</p>
 
-      <h2>1. Service Scope & Deterministic Verification Assistance</h2>
+      <h2>1. Service Scope & Automated Verification Assistance</h2>
       <p>ClearIntake provides automated document completeness, contiguous month-coverage, Tax ID checksum (PAN, GSTIN, EIN, VAT, IBAN), and entity-consistency verification tools for professional services firms. Final statutory, legal, tax, and KYC sign-off remains the responsibility of the reviewing firm.</p>
 
       <h2>2. External Client Submissions & Audited Exceptions</h2>
       <p>Firms issuing external portal links authorize their clients to upload onboarding records and log exception explanations through those signed links. Keep portal URLs confidential to the intended recipient.</p>
 
       <h2>3. Subscriptions, Entitlements & Token Safety Budgets</h2>
-      <p>Workspaces operate under a hard monthly AI token cap determined by their active plan tier (Free tier, monday.com Marketplace Monetization MoR, Polar.sh, or Dodo Payments Pro subscriptions). When a workspace reaches its monthly AI token cap, deterministic checksum and date-coverage verification continues uninterrupted without overage charges.</p>
+      <p>Workspaces operate under a hard monthly AI token cap determined by their active plan tier (Free tier, monday.com Marketplace Monetization MoR, Polar.sh, or Dodo Payments Pro subscriptions). When a workspace reaches its monthly AI token cap, checksum and date-coverage verification continues uninterrupted without overage charges.</p>
     </article>`,
   });
 }
@@ -758,7 +794,7 @@ export function renderSupportPage(): string {
       <ul>
         <li><strong>Missing statement month alerts:</strong> Ensure uploaded bank or ad-spend statements include explicit month/year headers or transaction dates covering every month in the required contiguous range, or log an audited exception note in the portal assistant chat.</li>
         <li><strong>monday.com GraphQL live sync vs dry-run receipt:</strong> Configure your <code>MONDAY_API_TOKEN</code> Worker secret (or execute inside an authenticated monday.com board context) to push live mutations; otherwise ClearIntake preserves the exact signed GraphQL mutation payload inside the verified packet receipt.</li>
-        <li><strong>AI Token Cap Exhausted:</strong> Check your workspace overview meter at <code>/</code>. Deterministic verification never stops when the AI cap is reached.</li>
+        <li><strong>AI Token Cap Exhausted:</strong> Check your workspace overview meter at <code>/</code>. Checksum and date-coverage verification never stops when the AI cap is reached.</li>
       </ul>
 
       <h2>Support Escalation Contact</h2>

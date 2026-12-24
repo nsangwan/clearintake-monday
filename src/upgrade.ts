@@ -1,9 +1,11 @@
 import { CLEARINTAKE_BASE_URL } from "./ui/marketplace";
 
+export const FREE_MCP_MONTHLY_CHECK_LIMIT = 25;
+
 export function buildUpgrade(origin: string) {
   return {
     pricingUrl: `${origin}/pricing`,
-    free: { monthlyAiTokens: 150000, deterministicChecks: "unlimited", templates: 3 },
+    free: { monthlyAiTokens: 150000, identifierChecks: FREE_MCP_MONTHLY_CHECK_LIMIT, templates: 3 },
     pro: { name: "Standalone Firm Pro", price: "$49/mo", priceUsdMonthly: 49,
       monthlyAiTokens: 1500000, checkoutUrl: `${origin}/checkout/pro` },
     firmPro: { checkoutUrl: `${origin}/checkout/firm-pro` },

@@ -232,6 +232,13 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(finalizedHtml).toContain('data-pro-trigger="verification_passed"');
     expect(finalizedHtml).toContain('href="/checkout/pro"');
     expect(finalizedHtml).toContain("($49/mo)");
+
+    // Required statement months are surfaced clearly before file selection
+    const noticeIdx = finalizedHtml.indexOf("Before you upload — required statement months");
+    const fileInputIdx = finalizedHtml.indexOf('type="file"');
+    expect(noticeIdx).toBeGreaterThan(-1);
+    expect(fileInputIdx).toBeGreaterThan(noticeIdx);
+    expect(finalizedHtml.toLowerCase()).not.toContain("deterministic");
   });
 
   it("emits upgrade_click solely via POST /api/v1/intent (zero double-counting with sendBeacon) and bundles tracking in client assets", async () => {
