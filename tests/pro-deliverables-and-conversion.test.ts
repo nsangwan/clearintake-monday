@@ -53,9 +53,26 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     });
     expect(gapHtml).toContain('data-pro-trigger="month_coverage_gap"');
     expect(gapHtml).toContain('data-upgrade-cta="post-verify-result"');
+    expect(gapHtml).toContain('href="/checkout/pro"');
+    expect(gapHtml).toContain("($49/mo)");
+    expect(gapHtml).toContain('<details class="price-feedback">');
+    expect(gapHtml).toContain("Need a lower price? Tell us what's fair.");
     expect(gapHtml).toContain("chases missing months automatically until 100% covered");
     expect(gapHtml).toContain("Automated GSTIN Mod-36, PAN, and IBAN checksum gates");
     expect(gapHtml).toContain("https://clearintake.pistacks.com/mcp");
+
+    const mondayModel = buildSlotProCardModel(
+      {
+        status: "verified",
+        missingMonthsSummary: null,
+        aggregatedCoveredMonths: [],
+        slot: { title: "GSTIN Registration Certificate" },
+        uploads: [],
+      },
+      "/monday-pricing",
+    );
+    expect(mondayModel.ctaHref).toBe("/monday-pricing");
+    expect(mondayModel.ctaText).not.toContain("$49/mo");
 
     const checksumHtml = renderSlotProDeliverableCardHtml({
       status: "needs_attention",
@@ -124,6 +141,8 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(gapPortalHtml).toContain("chases missing months automatically until 100% covered");
     expect(gapPortalHtml).toContain("https://clearintake.pistacks.com/mcp");
     expect(gapPortalHtml).toContain('data-upgrade-cta="post-verify-result"');
+    expect(gapPortalHtml).toContain('href="/checkout/pro"');
+    expect(gapPortalHtml).toContain("($49/mo)");
 
     // 2. GSTIN Mod-36 checksum mismatch & IBAN Mod-97 checksum mismatch
     const createKybRes = await exports.default.fetch("https://clearintake.example/api/v1/portals", {
@@ -211,6 +230,8 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     ).text();
     expect(finalizedHtml).toContain('data-pro-trigger="packet_finalized"');
     expect(finalizedHtml).toContain('data-pro-trigger="verification_passed"');
+    expect(finalizedHtml).toContain('href="/checkout/pro"');
+    expect(finalizedHtml).toContain("($49/mo)");
   });
 
   it("emits upgrade_click solely via POST /api/v1/intent (zero double-counting with sendBeacon) and bundles tracking in client assets", async () => {

@@ -285,7 +285,7 @@ export function renderStudioPage(
                 aria-describedby="prompt-hint"
                 data-error="prompt-error"
               >${escapeHtml(defaultDemo.sourcePrompt)}</textarea>
-              <div id="prompt-error" class="error-msg" hidden>Describe the required documents and verification expectations in at least 20 characters so deterministic rules can be compiled.</div>
+              <div id="prompt-error" class="error-msg" hidden>Describe the required documents and verification expectations in at least 20 characters so exact verification rules can be compiled.</div>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
@@ -424,7 +424,13 @@ export function renderStudioPage(
   });
 }
 
-export function renderClientPortalPage(portal: PortalSnapshot): string {
+export function renderClientPortalPage(
+  portal: PortalSnapshot,
+  options?: { polarCheckoutUrl?: string | null },
+): string {
+  const polarCheckoutUrl = options?.polarCheckoutUrl || null;
+  const proCtaHref = polarCheckoutUrl ?? "/checkout/pro";
+  const proCheckoutExternal = Boolean(polarCheckoutUrl);
   const samplesBySlot = buildPortalSamplePayloads(portal.clientEntityName);
 
   const slotsHtml = portal.slots
@@ -505,7 +511,9 @@ export function renderClientPortalPage(portal: PortalSnapshot): string {
           .join("");
       }
       if (s.uploads.length > 0) {
-        initialFindingsHtml += renderSlotProDeliverableCardHtml(s);
+        initialFindingsHtml += renderSlotProDeliverableCardHtml(s, proCtaHref, {
+          externalCheckout: proCheckoutExternal,
+        });
       }
 
       return `<article class="slot-card" aria-labelledby="slot-title-${escapeHtml(s.slot.slotId)}">
@@ -567,11 +575,13 @@ export function renderClientPortalPage(portal: PortalSnapshot): string {
         <h3>Verified Structured Packet Compiled (${escapeHtml(portal.packet.packetId)})</h3>
         <p>All renamed files and deterministic fields are synced for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code>.</p>
         <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified structured JSON packet & monday.com GraphQL receipt</a>
-      </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName)}`
+      </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName, proCtaHref, {
+        externalCheckout: proCheckoutExternal,
+      })}`
     : "";
 
   const bodyHtml = `
-    <div id="portal-app" data-portal-token="${escapeHtml(portal.token)}">
+    <div id="portal-app" data-portal-token="${escapeHtml(portal.token)}"${proCheckoutExternal ? ` data-polar-checkout-url="${escapeHtml(proCtaHref)}"` : ""}>
       <div class="context-strip" role="status">
         <span>Zero-login client verification portal for <strong>${escapeHtml(portal.clientEntityName)}</strong> (Contact: ${escapeHtml(portal.clientName)}) — no monday.com account or seat required</span>
         <span>Checklist: <strong>${escapeHtml(portal.template.name)}</strong></span>

@@ -97,7 +97,7 @@ export function bindUpgradeCtaTracking(root: UpgradeCtaEventRoot): void {
     const cta = target.closest("[data-upgrade-cta]");
     if (!cta) return;
     const href = typeof cta.getAttribute === "function" ? (cta.getAttribute("href") || "") : "";
-    if (href.includes("buy.polar.sh") || href.includes("sandbox.polar.sh")) {
+    if (href.includes("buy.polar.sh") || href.includes("sandbox.polar.sh") || href.includes("/checkout/")) {
       event.stopPropagation?.();
     }
     const source = cta.dataset?.upgradeCta || "post-verify-result";
@@ -315,8 +315,10 @@ export interface ProSlotLike {
 
 export function buildSlotProCardModel(
   slotState: ProSlotLike,
-  ctaHref = "/pricing",
+  ctaHref = "/checkout/pro",
+  options?: { externalCheckout?: boolean },
 ): ProDeliverableCardModel {
+  const priceSuffix = ctaHref === "/monday-pricing" ? "" : " ($49/mo)";
   const latestUpload = slotState.uploads[slotState.uploads.length - 1];
   const latestFailedTax = latestUpload?.checks.find(
     (c) => c.check === "tax_id_checksum" && !c.passed,
@@ -345,10 +347,10 @@ export function buildSlotProCardModel(
       headline: "Chase missing statement months automatically until 100% covered",
       summary: `Month-coverage gap caught: ${coveragePrefix}${extraChecksumNote}. ClearIntake Pro keeps your client on one portal until every calendar month is complete:`,
       deliverables: [...PRO_DELIVERABLES],
-      ctaText:
-        "Upgrade to ClearIntake Pro — automate missing-month client portals & unlimited monday.com sync",
+      ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — automate missing-month client portals`,
       ctaHref,
       headingLevel: 4,
+      externalCheckout: options?.externalCheckout,
     };
   }
 
@@ -359,10 +361,10 @@ export function buildSlotProCardModel(
       headline: "Block invalid GSTIN, PAN & IBAN submissions before accountant review",
       summary: `Checksum gate caught an error (${latestFailedTax.summary}). ClearIntake Pro enforces automated pre-review validation across your entire workflow:`,
       deliverables: [PRO_DELIVERABLES[1], PRO_DELIVERABLES[0], PRO_DELIVERABLES[2]],
-      ctaText:
-        "Upgrade to ClearIntake Pro — enforce GSTIN/PAN/IBAN checksum gates & unlimited monday.com sync",
+      ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — enforce GSTIN/PAN/IBAN checksum gates`,
       ctaHref,
       headingLevel: 4,
+      externalCheckout: options?.externalCheckout,
     };
   }
 
@@ -373,10 +375,10 @@ export function buildSlotProCardModel(
       headline: "Stop incomplete or mismatched client uploads before manual review",
       summary: `Verification caught an issue (${latestOtherFailure.summary}). ClearIntake Pro eliminates back-and-forth client chasing:`,
       deliverables: [...PRO_DELIVERABLES],
-      ctaText:
-        "Upgrade to ClearIntake Pro — automate client intake verification & unlimited monday.com sync",
+      ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — automate client intake verification`,
       ctaHref,
       headingLevel: 4,
+      externalCheckout: options?.externalCheckout,
     };
   }
 
@@ -386,34 +388,37 @@ export function buildSlotProCardModel(
     headline: "Scale automated verification across every client & monday.com board",
     summary: `Checks verified for ${slotState.slot.title}. Unlock the full production verification stack with ClearIntake Pro:`,
     deliverables: [...PRO_DELIVERABLES],
-    ctaText:
-      "Upgrade to ClearIntake Pro — unlock hosted portals, MCP bridge & unlimited monday.com board sync",
+    ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — unlock hosted portals & unlimited sync`,
     ctaHref,
     headingLevel: 4,
+    externalCheckout: options?.externalCheckout,
   };
 }
 
 export function renderSlotProDeliverableCardHtml(
   slotState: ProSlotLike,
-  ctaHref = "/pricing",
+  ctaHref = "/checkout/pro",
+  options?: { externalCheckout?: boolean },
 ): string {
-  return renderProDeliverableCardHtml(buildSlotProCardModel(slotState, ctaHref));
+  return renderProDeliverableCardHtml(buildSlotProCardModel(slotState, ctaHref, options));
 }
 
 export function renderPacketFinalizedProCardHtml(
   entityName: string,
-  ctaHref = "/pricing",
+  ctaHref = "/checkout/pro",
+  options?: { externalCheckout?: boolean },
 ): string {
+  const priceSuffix = ctaHref === "/monday-pricing" ? "" : " ($49/mo)";
   return renderProDeliverableCardHtml({
     trigger: "packet_finalized",
     badgeLabel: "Packet Verified & Synced",
     headline: "Run unlimited verified client packets across monday.com & MCP",
     summary: `Verified packet compiled for ${entityName}. Upgrade to ClearIntake Pro for unlimited multi-board automation:`,
     deliverables: [...PRO_DELIVERABLES],
-    ctaText:
-      "Upgrade to ClearIntake Pro — unlock unlimited monday.com board sync & hosted MCP bridge",
+    ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — unlock unlimited board sync & MCP bridge`,
     ctaHref,
     headingLevel: 4,
+    externalCheckout: options?.externalCheckout,
   });
 }
 
@@ -428,6 +433,7 @@ export function renderCompiledSpecProCardHtml(
   ctaHref = "/pricing",
   options?: { externalCheckout?: boolean; includeWiseOption?: boolean },
 ): string {
+  const priceSuffix = ctaHref === "/monday-pricing" ? "" : " ($49/mo)";
   const hasMonthGate = template.slots.some((s) => Boolean(s.monthCoverage));
   const hasTaxGate = template.slots.some(
     (s) => Array.isArray(s.allowedTaxIdTypes) && s.allowedTaxIdTypes.length > 0,
@@ -447,8 +453,7 @@ export function renderCompiledSpecProCardHtml(
     headline: "Deploy this checklist to automated client portals & monday.com Pro sync",
     summary: `'${template.name}' compiled with ${gatesLabel}. ClearIntake Pro powers the full production flow:`,
     deliverables: [...PRO_DELIVERABLES],
-    ctaText:
-      "Upgrade to ClearIntake Pro — launch automated client portals & unlimited monday.com board sync",
+    ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — launch automated client portals`,
     ctaHref,
     headingLevel: 4,
     externalCheckout: options?.externalCheckout,

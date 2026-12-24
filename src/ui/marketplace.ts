@@ -76,7 +76,7 @@ export function renderMondayPricingBodyHtml(): string {
       <h2>How Native monday.com Billing Works</h2>
       <ul>
         <li><strong>Manage Plans Inside monday.com:</strong> Upgrade, downgrade, or inspect active seat tiers directly inside monday.com's native app subscription manager.</li>
-        <li><strong>Deterministic Continuity Guarantee:</strong> Even if your workspace reaches its monthly Workers AI assistant token cap, deterministic Tax ID checksums, contiguous month-coverage verification, and monday.com GraphQL column sync continue running uninterrupted at zero extra charge.</li>
+        <li><strong>Continuous Check Guarantee:</strong> Even if your workspace reaches its monthly Workers AI assistant token cap, automated Tax ID checksums, contiguous month-coverage verification, and monday.com GraphQL column sync continue running uninterrupted at zero extra charge.</li>
         <li><strong>Support &amp; Enterprise Questions:</strong> Contact PiStack engineering at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</li>
       </ul>
 
@@ -128,7 +128,7 @@ export function renderDualPricingBodyHtml(polarCheckoutUrl?: string | null): str
         Accounting, legal, and KYB firms running ClearIntake standalone at <code>/</code> without a monday.com workspace subscribe via <strong>Polar.sh</strong> (Merchant of Record handling global VAT/GST compliance and JSON webhook delivery) or request a multi-currency <strong>Wise B2B invoice</strong> (USD, EUR, GBP, or CAD):
       </p>
       <ul>
-        <li><strong>Standalone Free Starter ($0/mo):</strong> 150,000 monthly Workers AI tokens, 3 built-in KYC/tax/bank templates, and unlimited deterministic checksum &amp; contiguous-month checks.</li>
+        <li><strong>Standalone Free Starter ($0/mo):</strong> 150,000 monthly Workers AI tokens, 3 built-in KYC/tax/bank templates, and unlimited Tax ID checksum &amp; contiguous-month checks.</li>
         <li><strong>Standalone Firm Pro ($49/mo via Polar.sh):</strong> 1,500,000 monthly Workers AI tokens, custom JSON packet delivery webhooks, and 4-business-hour engineering support (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
       </ul>
       <div class="upgrade-bar-actions" style="margin-block-start:1.1rem;">

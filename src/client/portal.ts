@@ -152,6 +152,9 @@ function bootPortal(): void {
   if (!root) return;
   const token = root.dataset.portalToken || "";
   if (!token) return;
+  const polarCheckoutUrl = root.dataset.polarCheckoutUrl || "";
+  const proCtaHref = polarCheckoutUrl || "/checkout/pro";
+  const proCheckoutExternal = polarCheckoutUrl.startsWith("https://");
 
   const progressEl = document.getElementById("portal-progress-bar") as HTMLProgressElement | null;
   const progressLabel = document.getElementById("portal-progress-label");
@@ -225,7 +228,9 @@ function bootPortal(): void {
             .join("");
         }
         if (s.uploads.length > 0) {
-          html += renderSlotProDeliverableCardHtml(s);
+          html += renderSlotProDeliverableCardHtml(s, proCtaHref, {
+            externalCheckout: proCheckoutExternal,
+          });
         }
         findingsBox.innerHTML = html;
       }
@@ -251,7 +256,9 @@ function bootPortal(): void {
           <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified structured JSON packet & monday.com GraphQL receipt</a>
         </div>
         <pre class="code-block">${escapeHtml(JSON.stringify(portal.packet.consolidatedFields, null, 2))}</pre>
-      </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName)}`;
+      </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName, proCtaHref, {
+        externalCheckout: proCheckoutExternal,
+      })}`;
     }
   };
 

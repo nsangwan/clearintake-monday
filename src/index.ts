@@ -465,7 +465,12 @@ const routes = {
         if (!portal) {
           return htmlResponse(renderInvalidPortalPage(), 404);
         }
-        return htmlResponse(renderClientPortalPage(portal));
+        const checkoutConfig = resolveCheckoutConfig(env as ConversionBindings);
+        return htmlResponse(
+          renderClientPortalPage(portal, {
+            polarCheckoutUrl: checkoutConfig.checkout.pro,
+          }),
+        );
       }
 
       // 4. Demo Templates & Workspace Overview APIs
