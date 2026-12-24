@@ -30,13 +30,13 @@ function renderShell(params: {
   inlineScript?: string;
 }): string {
   const navItems = [
-    { href: "/", label: "Firm Studio (compile checklists & issue links)" },
-    { href: "/monday-pricing", label: "monday Pricing (native seat tiers)" },
-    { href: "/demo-video", label: "3-Step Demo (animated walkthrough)" },
-    { href: "/how-to-use", label: "Setup Guide (connect monday.com boards)" },
-    { href: "/privacy", label: "Privacy Policy (workspace data isolation)" },
-    { href: "/terms", label: "Service Terms (verification & billing rules)" },
-    { href: "/support", label: "Support Hub (troubleshoot sync & portals)" },
+    { href: "/", label: "Intake Studio" },
+    { href: "/monday-pricing", label: "monday Pricing" },
+    { href: "/demo-video", label: "3-Step Demo" },
+    { href: "/how-to-use", label: "Setup Guide" },
+    { href: "/privacy", label: "Privacy" },
+    { href: "/terms", label: "Terms" },
+    { href: "/support", label: "Support" },
   ];
 
   const navHtml = navItems
@@ -52,7 +52,7 @@ function renderShell(params: {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(params.title)}</title>
-  <meta name="description" content="Collect and check client onboarding documents automatically. Verify contiguous month coverage, Tax IDs, and entity names via a zero-login client link synced to monday.com.">
+  <meta name="description" content="Catch missing bank statement months, invalid PAN/GSTIN/EIN/VAT/IBAN checksums, and wrong-entity uploads via a zero-login client link synced to monday.com.">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   ${params.currentPath.startsWith("/p/") ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${CLEARINTAKE_BASE_URL}${escapeHtml(params.currentPath)}">`}
   <link rel="stylesheet" href="/assets/styles.css">
@@ -60,9 +60,12 @@ function renderShell(params: {
 <body>
   <header class="top-header">
     <div class="top-header-inner">
-      <a class="brand-link" href="/" aria-label="Return to ClearIntake Firm Verification Studio">
+      <a class="brand-link" href="/" aria-label="ClearIntake Intake Studio">
         <span class="brand-mark" aria-hidden="true">CI</span>
-        <span>ClearIntake · AI Client Document Verification</span>
+        <span class="brand-text">
+          <strong>ClearIntake</strong>
+          <small>Client packet verification for monday.com &amp; web</small>
+        </span>
       </a>
       <nav aria-label="ClearIntake primary navigation">
         <ul class="nav-links">${navHtml}</ul>
@@ -71,7 +74,7 @@ function renderShell(params: {
   </header>
   <main class="page-shell">
     ${params.bodyHtml}
-    <footer class="hint">We keep anonymous run counts and check results for 30 days to improve ClearIntake.${!params.currentPath.startsWith("/monday") && params.currentPath !== "/board-view" ? ' · <a href="https://hub.pistacks.com">by PiStack</a>' : ""}</footer>
+    <footer class="hint" style="margin-block-start:1.75rem;">Anonymous run counts and check summaries are retained for 30 days for troubleshooting.${!params.currentPath.startsWith("/monday") && params.currentPath !== "/board-view" ? ' · <a href="https://hub.pistacks.com">by PiStack</a>' : ""}</footer>
   </main>
   <script>${feedbackScript}</script>
   ${params.scriptUrl ? `<script src="${params.scriptUrl}" defer></script>` : ""}
@@ -94,7 +97,7 @@ export function renderStudioPage(
     ? `<div id="checkout-success-banner" class="checkout-success-banner" role="status" aria-live="polite">
         <div class="checkout-success-body">
           <strong>ClearIntake Pro checkout confirmed.</strong>
-          <p>Check your inbox for your <code>CINT-</code> license key, set your firm's workspace identifier in Step 1 below, and open <strong>Activate Polar License Key</strong> to unlock unlimited monthly document checks and custom packet webhooks.</p>
+          <p>Copy the <code>CINT-</code> key from your email, set your firm workspace slug in Step 1, and open <strong>Activate Polar License Key</strong> below.</p>
         </div>
         <button type="button" id="dismiss-checkout-banner" class="btn-secondary checkout-dismiss-btn" aria-label="Dismiss checkout confirmation">Dismiss</button>
       </div>`
@@ -104,8 +107,8 @@ export function renderStudioPage(
     ? ""
     : `<section id="standalone-upgrade-bar" class="upgrade-bar" aria-labelledby="standalone-upgrade-heading">
         <div>
-          <h2 id="standalone-upgrade-heading">Standalone Firm Pro ($49/mo) &amp; B2B Invoicing</h2>
-          <p class="hint" style="margin:0;">Unlock unlimited monthly document checks, unlimited active client portals, and custom JSON packet webhooks. Pay by card via Polar or request a Wise bank transfer invoice in USD, EUR, GBP, or CAD.</p>
+          <h2 id="standalone-upgrade-heading">Standalone Firm Pro ($49/mo) &amp; Multi-Currency Invoicing</h2>
+          <p class="hint" style="margin:0;">Unlimited client portals, missing-month gates, and JSON packet webhooks. Pay by card or request a Wise B2B invoice in USD, EUR, GBP, or CAD.</p>
         </div>
         <div class="upgrade-bar-actions">
           <a
@@ -132,18 +135,18 @@ export function renderStudioPage(
     ? ""
     : `<dialog id="wise-invoice-dialog" closedby="any" aria-labelledby="wise-dialog-title">
         <h1 id="wise-dialog-title" style="font-size:1.2rem; margin-block-start:0;">Request a Wise B2B Invoice</h1>
-        <p class="hint">We issue multi-currency Wise bank transfer invoices (USD, EUR, GBP, or CAD) within 1 business day so your finance team can pay by local bank transfer.</p>
+        <p class="hint">We issue multi-currency Wise bank transfer invoices (USD, EUR, GBP, or CAD) within 1 business day.</p>
         <form id="wise-invoice-form" action="/api/v1/lead" method="POST" novalidate>
           <div class="visually-hidden" aria-hidden="true">
             <label for="wise-website">Website</label>
             <input type="text" id="wise-website" name="website" tabindex="-1" autocomplete="off">
           </div>
           <div class="field">
-            <label for="wise-email">Work email address for invoice delivery <span aria-hidden="true">*</span></label>
+            <label for="wise-email">Work email <span aria-hidden="true">*</span></label>
             <input type="email" id="wise-email" name="email" required maxlength="254" autocomplete="email" autofocus placeholder="finance@yourfirm.com">
           </div>
           <div class="field">
-            <label for="wise-company">Firm or company legal name <span aria-hidden="true">*</span></label>
+            <label for="wise-company">Firm legal name <span aria-hidden="true">*</span></label>
             <input type="text" id="wise-company" name="company" required maxlength="120" autocomplete="organization" placeholder="Acme Advisory LLP">
           </div>
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem;">
@@ -157,7 +160,7 @@ export function renderStudioPage(
               </select>
             </div>
             <div class="field">
-              <label for="wise-currency">Billing currency</label>
+              <label for="wise-currency">Currency</label>
               <select id="wise-currency" name="currency">
                 <option value="USD">USD ($)</option>
                 <option value="EUR">EUR (€)</option>
@@ -167,8 +170,8 @@ export function renderStudioPage(
             </div>
           </div>
           <div class="field">
-            <label for="wise-notes">PO number, billing entity, or seat notes (optional)</label>
-            <textarea id="wise-notes" name="notes" maxlength="1000" placeholder="Example: Annual invoice for 10 onboarding coordinators, PO #2026-114."></textarea>
+            <label for="wise-notes">PO number or billing notes (optional)</label>
+            <textarea id="wise-notes" name="notes" maxlength="1000" placeholder="PO #2026-114, annual billing for 10 coordinators."></textarea>
           </div>
           <div id="wise-form-feedback" aria-live="polite"></div>
           <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-block-start:0.75rem;">
@@ -179,19 +182,14 @@ export function renderStudioPage(
         <button type="button" id="close-wise-dialog-btn" style="margin-top:14px">Cancel</button>
       </dialog>`;
 
-  const demoCardsHtml = DEMO_TEMPLATES.map(
-    (tpl) => `<article class="demo-card">
-      <div>
-        <h2>${escapeHtml(tpl.name)}</h2>
-        <p>${escapeHtml(tpl.sourcePrompt)}</p>
-      </div>
-      <button
-        type="button"
-        data-demo-template-id="${escapeHtml(tpl.templateId)}"
-        data-demo-name="${escapeHtml(tpl.name)}"
-        data-demo-prompt="${escapeHtml(tpl.sourcePrompt)}"
-      >Load '${escapeHtml(tpl.name)}' (${tpl.slots.length} document checks)</button>
-    </article>`,
+  const presetChipsHtml = DEMO_TEMPLATES.map(
+    (tpl) => `<button
+      type="button"
+      class="preset-chip"
+      data-demo-template-id="${escapeHtml(tpl.templateId)}"
+      data-demo-name="${escapeHtml(tpl.name)}"
+      data-demo-prompt="${escapeHtml(tpl.sourcePrompt)}"
+    >${escapeHtml(tpl.name)} (${tpl.slots.length} slots)</button>`,
   ).join("");
 
   const bodyHtml = `
@@ -200,23 +198,61 @@ export function renderStudioPage(
     <div class="context-strip" role="status">
       <span id="monday-sdk-status">${
         isBoardView
-          ? "Initializing monday.com Board View SDK handshake to bind board columns and selected items..."
-          : "Standalone Web Firm Studio active — also runs natively inside monday.com Board & Item Views via /board-view"
+          ? "Connecting monday.com Board View SDK to bind active board columns and item..."
+          : "Standalone Firm Studio — also embeds directly inside monday.com Board & Item Views (/board-view)"
       }</span>
-      <span id="token-budget-summary">Ready to check client documents</span>
+      <span id="token-budget-summary">Ready to verify client packets</span>
     </div>
 
-    <section class="hero-block">
-      <h1>Stop chasing incomplete, wrong-date, or mismatched client onboarding documents</h1>
-      <p>Type your onboarding requirements in plain English. ClearIntake checks contiguous month coverage, PAN/GSTIN/EIN/VAT/IBAN numbers, and legal entity names automatically — then gives you a zero-login client upload link that syncs completed packets back to monday.com.</p>
+    <section class="hero-studio" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <div>
+          <span class="eyebrow-pill">Client Packet Gate · monday.com &amp; Web</span>
+          <h1 id="hero-heading">Catch missing statement months and bad Tax IDs before client packets reach your team</h1>
+          <p>Clients upload three months of bank statements when you asked for six, mistype a GSTIN digit, or send a personal account letter. ClearIntake issues a zero-login upload link that flags missing calendar months and bad PAN, GSTIN, EIN, VAT, or IBAN check digits on the spot — syncing renamed files to monday.com only when every slot is accounted for.</p>
+        </div>
+        <div class="preset-pill-bar">
+          <span class="preset-bar-label">Load a 1-click firm checklist preset</span>
+          <div class="preset-buttons">${presetChipsHtml}</div>
+        </div>
+      </div>
+
+      <aside class="intake-specimen" aria-label="Caught client packet defect and monday.com sync specimen">
+        <div class="specimen-topbar">
+          <span class="specimen-entity">Acme Logistics Pvt Ltd · Priya Nair</span>
+          <span class="specimen-board-tag">Board #78420190 · Item #99201455</span>
+        </div>
+        <div class="specimen-body">
+          <div class="specimen-slot">
+            <div class="specimen-slot-head">
+              <span class="specimen-slot-title">1. Bank Statements (Apr–Sep 2026)</span>
+              <span class="specimen-flag">HOLD · 3/6 MONTHS</span>
+            </div>
+            <p class="specimen-detail">Uploaded <code>hdfc_operating_apr_jun_2026.txt</code> — <strong>Jul–Sep 2026 missing</strong>. Client prompted for Q2 statement before reviewer alert.</p>
+          </div>
+          <div class="specimen-slot is-danger">
+            <div class="specimen-slot-head">
+              <span class="specimen-slot-title">2. Corporate PAN / GSTIN Certificate</span>
+              <span class="specimen-flag is-red">MOD-36 MISMATCH</span>
+            </div>
+            <p class="specimen-detail">Blocked mistyped <code>27AABCS1234K1Z0</code> check digit; verified replacement <code>AABCA4829K</code> matched <strong>Acme Logistics Pvt Ltd</strong>.</p>
+          </div>
+          <div class="specimen-slot is-synced">
+            <div class="specimen-slot-head">
+              <span class="specimen-slot-title">monday.com Item #99201455 Sync</span>
+              <span class="specimen-flag is-green">3/3 VERIFIED</span>
+            </div>
+            <div class="specimen-cols">
+              <div class="specimen-col-cell"><span>Intake Status</span><strong>Verified</strong></div>
+              <div class="specimen-col-cell"><span>Verified Tax ID</span><strong>AABCA4829K</strong></div>
+              <div class="specimen-col-cell"><span>Closing Bal</span><strong>₹20,52,450</strong></div>
+            </div>
+          </div>
+        </div>
+      </aside>
     </section>
 
     ${standaloneUpgradeHtml}
-
-    <section aria-labelledby="demo-presets-heading">
-      <h2 id="demo-presets-heading">Start from a 1-click production verification template (loads rules into compiler & portal creator)</h2>
-      <div class="demo-grid">${demoCardsHtml}</div>
-    </section>
 
     <div class="studio-grid">
       <section class="panel-card" aria-labelledby="step1-heading">
@@ -225,7 +261,7 @@ export function renderStudioPage(
           <form id="license-form" method="post">
             <div class="field">
               <label for="license-key">ClearIntake Pro license key</label>
-              <span class="hint" id="license-hint">Set your firm’s workspace identifier below before activating. The demo workspace is shared.</span>
+              <span class="hint" id="license-hint">Set your firm workspace slug below before activating.</span>
               <input id="license-key" type="password" placeholder="CINT-..." autocomplete="off" required maxlength="255" aria-describedby="license-hint">
             </div>
             <button type="submit" class="btn-primary">Activate Pro</button>
@@ -234,12 +270,12 @@ export function renderStudioPage(
         </details>`}
         <form id="compile-form" action="/api/v1/compile-template" method="POST" aria-labelledby="step1-heading" novalidate>
           <fieldset>
-            <legend id="step1-heading">Step 1: Set Your Document Checklist</legend>
+            <legend id="step1-heading">Step 1 · Define Document Checklist</legend>
 
-            <details style="margin-block-end:0.75rem;"><summary style="cursor:pointer;font-weight:600;">Workspace slug (optional)</summary>
+            <details style="margin-block-end:0.75rem;"><summary style="cursor:pointer;font-weight:600;font-size:0.86rem;">Firm workspace slug (optional)</summary>
             <div class="field" style="margin-block-start:0.65rem;">
-              <label for="workspace-id">Firm workspace slug <span aria-hidden="true">*</span></label>
-              <span id="ws-hint" class="hint">Auto-filled from your monday.com account ID when embedded, or enter your firm workspace slug (letters, numbers, hyphens).</span>
+              <label for="workspace-id">Workspace slug <span aria-hidden="true">*</span></label>
+              <span id="ws-hint" class="hint">Auto-filled from your monday.com account when embedded.</span>
               <input
                 type="text"
                 id="workspace-id"
@@ -258,8 +294,7 @@ export function renderStudioPage(
             </details>
 
             <div class="field">
-              <label for="template-name">Checklist title displayed to your onboarding team and on the client verification header <span aria-hidden="true">*</span></label>
-              <span id="tpl-name-hint" class="hint">Example: FY26 Corporate Tax & 6-Month Bank Onboarding Packet</span>
+              <label for="template-name">Packet title shown to client <span aria-hidden="true">*</span></label>
               <input
                 type="text"
                 id="template-name"
@@ -268,15 +303,14 @@ export function renderStudioPage(
                 required
                 minlength="4"
                 maxlength="120"
-                aria-describedby="tpl-name-hint"
                 data-error="tpl-name-error"
               >
-              <div id="tpl-name-error" class="error-msg" hidden>Enter a descriptive checklist title of at least 4 characters so clients recognize what packet they are completing.</div>
+              <div id="tpl-name-error" class="error-msg" hidden>Enter a checklist title of at least 4 characters.</div>
             </div>
 
             <div class="field">
-              <label for="checklist-prompt">Plain-English document requirements to compile into contiguous month checks, Tax ID checksums, and monday.com column mappings <span aria-hidden="true">*</span></label>
-              <span id="prompt-hint" class="hint">Include date ranges (e.g. Apr 2026–Sep 2026), Tax IDs (PAN, GSTIN, EIN, VAT, IBAN), signature expectations, and entity matching rules.</span>
+              <label for="checklist-prompt">Required documents, date windows &amp; Tax ID rules <span aria-hidden="true">*</span></label>
+              <span id="prompt-hint" class="hint">Plain English: statement months (Apr–Sep 2026), PAN/GSTIN/EIN/VAT/IBAN checks, and signatures.</span>
               <textarea
                 id="checklist-prompt"
                 name="prompt"
@@ -285,12 +319,12 @@ export function renderStudioPage(
                 aria-describedby="prompt-hint"
                 data-error="prompt-error"
               >${escapeHtml(defaultDemo.sourcePrompt)}</textarea>
-              <div id="prompt-error" class="error-msg" hidden>Describe the required documents and verification expectations in at least 20 characters so exact verification rules can be compiled.</div>
+              <div id="prompt-error" class="error-msg" hidden>Describe the required documents in at least 20 characters.</div>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
               <button type="submit">Save checklist rules</button>
-              <button type="button" id="inspect-spec-btn">Preview checklist rules</button>
+              <button type="button" id="inspect-spec-btn">Inspect rule JSON</button>
             </div>
             <p id="compile-status" role="status" class="hint" style="margin-block-start:0.65rem;"></p>
           </fieldset>
@@ -301,19 +335,18 @@ export function renderStudioPage(
       <section class="panel-card" aria-labelledby="step2-heading">
         <form id="create-portal-form" action="/api/v1/portals" method="POST" aria-labelledby="step2-heading" novalidate>
           <fieldset>
-            <legend id="step2-heading">Step 2: Issue Signed Zero-Login External Client Portal Link</legend>
+            <legend id="step2-heading">Step 2 · Issue Zero-Login Client Upload Link</legend>
 
             <div class="field">
-              <label for="portal-template-id">Compiled checklist governing which document slots and checksums this client must pass <span aria-hidden="true">*</span></label>
-              <span id="sel-hint" class="hint">Choose any compiled workspace checklist or 1-click firm template.</span>
-              <select id="portal-template-id" name="templateId" required aria-describedby="sel-hint">
+              <label for="portal-template-id">Active checklist <span aria-hidden="true">*</span></label>
+              <select id="portal-template-id" name="templateId" required>
                 <option value="${escapeHtml(defaultDemo.templateId)}">${escapeHtml(defaultDemo.name)}</option>
               </select>
             </div>
 
             <div class="field">
-              <label for="client-entity-name">Expected client legal entity name verified across every uploaded bank statement, tax certificate, and agreement <span aria-hidden="true">*</span></label>
-              <span id="entity-hint" class="hint">Catches personal or wrong-subsidiary uploads immediately before your team reviews them.</span>
+              <label for="client-entity-name">Expected client legal entity name <span aria-hidden="true">*</span></label>
+              <span id="entity-hint" class="hint">Flags personal or wrong-subsidiary statements before handoff.</span>
               <input
                 type="text"
                 id="client-entity-name"
@@ -324,12 +357,11 @@ export function renderStudioPage(
                 aria-describedby="entity-hint"
                 data-error="entity-error"
               >
-              <div id="entity-error" class="error-msg" hidden>Enter the client legal entity name (at least 2 characters) so ClearIntake can verify name consistency across uploads.</div>
+              <div id="entity-error" class="error-msg" hidden>Enter the client legal entity name (at least 2 characters).</div>
             </div>
 
             <div class="field">
-              <label for="client-contact-name">Client contact full name greeted by the conversational verification assistant <span aria-hidden="true">*</span></label>
-              <span id="contact-hint" class="hint">Used in the portal welcome header and attributed on any logged exception notes.</span>
+              <label for="client-contact-name">Client contact name <span aria-hidden="true">*</span></label>
               <input
                 type="text"
                 id="client-contact-name"
@@ -338,16 +370,14 @@ export function renderStudioPage(
                 autocomplete="name"
                 required
                 minlength="2"
-                aria-describedby="contact-hint"
                 data-error="contact-error"
               >
-              <div id="contact-error" class="error-msg" hidden>Enter the client contact's name so logged exceptions and portal updates are properly attributed.</div>
+              <div id="contact-error" class="error-msg" hidden>Enter the client contact name.</div>
             </div>
 
-            <details style="margin-block-end:0.75rem;"><summary style="cursor:pointer;font-weight:600;">Optional: Contact email &amp; monday.com board/item IDs</summary>
+            <details style="margin-block-end:0.75rem;"><summary style="cursor:pointer;font-weight:600;font-size:0.86rem;">Optional: Contact email &amp; monday.com board/item IDs</summary>
             <div class="field" style="margin-block-start:0.65rem;">
-              <label for="client-contact-email">Client contact email (optional)</label>
-              <span id="email-hint" class="hint">Optional if sharing the upload link directly in chat or email.</span>
+              <label for="client-contact-email">Client contact email</label>
               <input
                 type="email"
                 id="client-contact-email"
@@ -357,25 +387,24 @@ export function renderStudioPage(
                 autocorrect="off"
                 autocapitalize="none"
                 spellcheck="false"
-                aria-describedby="email-hint"
                 data-error="email-error"
               >
-              <div id="email-error" class="error-msg" hidden>Enter a valid email address in the format name@company.com or leave this optional field empty.</div>
+              <div id="email-error" class="error-msg" hidden>Enter a valid email address or leave empty.</div>
             </div>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem;">
               <div class="field">
-                <label for="monday-board-id">Target monday.com Board ID receiving synced status & fields <span aria-hidden="true">*</span></label>
+                <label for="monday-board-id">monday.com Board ID <span aria-hidden="true">*</span></label>
                 <input type="text" id="monday-board-id" name="mondayBoardId" value="78420190" required autocorrect="off" spellcheck="false">
               </div>
               <div class="field">
-                <label for="monday-item-id">Target monday.com Item ID <span aria-hidden="true">*</span></label>
+                <label for="monday-item-id">monday.com Item ID <span aria-hidden="true">*</span></label>
                 <input type="text" id="monday-item-id" name="mondayItemId" value="99201455" required autocorrect="off" spellcheck="false">
               </div>
             </div>
             </details>
 
-            <button type="submit">Create zero-login client upload link</button>
+            <button type="submit">Create signed client upload link</button>
             <div id="portal-created-banner" role="status" aria-live="polite"></div>
           </fieldset>
         </form>
@@ -385,19 +414,19 @@ export function renderStudioPage(
     <section aria-labelledby="portals-table-caption">
       <div tabindex="0" role="region" aria-labelledby="portals-table-caption" class="table-wrapper">
         <table>
-          <caption id="portals-table-caption">Active & Completed Client Document Verification Portals in This Workspace</caption>
+          <caption id="portals-table-caption">Client Verification Portals in This Workspace</caption>
           <thead>
             <tr>
-              <th scope="col">Client Legal Entity & Contact</th>
-              <th scope="col">Compiled Verification Checklist</th>
-              <th scope="col">Bound monday.com Board / Item</th>
-              <th scope="col">Live Slot Verification Progress</th>
-              <th scope="col">External Client Portal Access</th>
+              <th scope="col">Client Entity &amp; Contact</th>
+              <th scope="col">Checklist</th>
+              <th scope="col">monday.com Board / Item</th>
+              <th scope="col">Slot Progress</th>
+              <th scope="col">Portal Link</th>
             </tr>
           </thead>
           <tbody id="portals-tbody">
             <tr>
-              <td colspan="5">Loading workspace client verification portals...</td>
+              <td colspan="5">Loading workspace portals...</td>
             </tr>
           </tbody>
         </table>
@@ -405,11 +434,11 @@ export function renderStudioPage(
     </section>
 
     <dialog id="spec-dialog" closedby="any" aria-labelledby="spec-dialog-title">
-      <h1 id="spec-dialog-title" style="font-size:1.2rem; margin-block-start:0;">Checklist Verification Rules</h1>
-      <p class="hint">These structured JSON rules check Tax IDs, contiguous statement months, and monday.com status columns.</p>
+      <h1 id="spec-dialog-title" style="font-size:1.2rem; margin-block-start:0;">Checklist Rule JSON</h1>
+      <p class="hint">Structured slot checks for statement months, Tax ID checksums, and monday.com columns.</p>
       <div id="spec-dialog-body"></div>
       <form method="dialog" style="margin-block-start:1rem;">
-        <button type="submit" autofocus>Close rule specification inspector and return to Firm Studio</button>
+        <button type="submit" autofocus>Close</button>
       </form>
     </dialog>
     ${wiseDialogHtml}
@@ -417,32 +446,11 @@ export function renderStudioPage(
   `;
 
   return renderShell({
-    title: "ClearIntake Firm Verification Studio — monday.com & Standalone Onboarding",
+    title: "ClearIntake — Client Document & Tax ID Verification for monday.com",
     currentPath,
     bodyHtml,
     scriptUrl: "/assets/studio.js",
   });
-}
-
-function formatShortMonth(ym: string): string {
-  const match = /^(\d{4})-(\d{2})$/.exec(ym.trim());
-  if (!match) return ym;
-  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const monthIdx = Number(match[2]) - 1;
-  return monthIdx >= 0 && monthIdx < 12 ? `${names[monthIdx]} ${match[1]}` : ym;
-}
-
-function formatMonthSpan(months: string[]): string {
-  if (months.length === 0) return "";
-  const first = formatShortMonth(months[0]);
-  if (months.length === 1) return first;
-  const last = formatShortMonth(months[months.length - 1]);
-  const firstParts = first.split(" ");
-  const lastParts = last.split(" ");
-  if (firstParts.length === 2 && lastParts.length === 2 && firstParts[1] === lastParts[1]) {
-    return `${firstParts[0]}–${lastParts[0]} ${lastParts[1]}`;
-  }
-  return `${first}–${last}`;
 }
 
 export function renderClientPortalPage(
@@ -457,23 +465,10 @@ export function renderClientPortalPage(
   const slotsHtml = portal.slots
     .map((s) => {
       const pills: string[] = [];
-      let requiredMonthsNoticeHtml = "";
       if (s.slot.monthCoverage) {
-        const reqMonths = s.slot.monthCoverage.requiredMonths;
-        const spanLabel = formatMonthSpan(
-          reqMonths.length > 0
-            ? reqMonths
-            : [s.slot.monthCoverage.expectedStartMonth, s.slot.monthCoverage.expectedEndMonth],
-        );
         pills.push(
-          `<span class="rule-pill">Required months: ${escapeHtml(spanLabel)} (${reqMonths.length} months)</span>`,
+          `<span class="rule-pill">Contiguous coverage: ${escapeHtml(s.slot.monthCoverage.expectedStartMonth)} to ${escapeHtml(s.slot.monthCoverage.expectedEndMonth)} (${s.slot.monthCoverage.requiredMonths.length} months)</span>`,
         );
-        const remainingList = s.missingMonths.length > 0 ? s.missingMonths : reqMonths;
-        const remainingText = remainingList.map(formatShortMonth).join(", ");
-        requiredMonthsNoticeHtml = `<div class="gap-callout" role="note" style="margin-block:0.5rem 0.75rem;">
-          <strong>Before you upload — required statement months (${escapeHtml(spanLabel)}):</strong>
-          Upload PDF, CSV, or text statements covering all <strong>${reqMonths.length} contiguous months</strong>: ${escapeHtml(remainingText)}.${s.aggregatedCoveredMonths.length > 0 ? ` Already verified: ${escapeHtml(s.aggregatedCoveredMonths.map(formatShortMonth).join(", "))}.` : ""}
-        </div>`;
       }
       if (s.slot.allowedTaxIdTypes && s.slot.allowedTaxIdTypes.length > 0) {
         pills.push(
@@ -560,34 +555,32 @@ export function renderClientPortalPage(
           <span id="slot-badge-${escapeHtml(s.slot.slotId)}" class="status-pill status-${escapeHtml(s.status)}">${escapeHtml(statusLabel)}</span>
         </div>
 
-        ${requiredMonthsNoticeHtml}
-
         ${sampleButtonsHtml}
 
         <form id="upload-form-${escapeHtml(s.slot.slotId)}" data-slot-upload-form="${escapeHtml(s.slot.slotId)}" method="POST" action="/api/v1/portal/${encodeURIComponent(portal.token)}/upload">
           <div class="field">
-            <label for="file-${escapeHtml(s.slot.slotId)}">Choose a PDF, CSV, or text document from your computer to extract text for instant verification</label>
+            <label for="file-${escapeHtml(s.slot.slotId)}">Choose a PDF, CSV, or text document</label>
             <input type="file" id="file-${escapeHtml(s.slot.slotId)}" data-slot-file="${escapeHtml(s.slot.slotId)}" accept=".pdf,.txt,.csv,.json,.md,.xml,.html">
           </div>
 
           <div class="field">
-            <label for="filename-${escapeHtml(s.slot.slotId)}">Original document filename (used to generate your reviewer's canonical renamed packet file)</label>
+            <label for="filename-${escapeHtml(s.slot.slotId)}">Original filename (renamed automatically in packet)</label>
             <input type="text" id="filename-${escapeHtml(s.slot.slotId)}" name="filename" value="${escapeHtml(s.slot.slotId)}_document.pdf" required>
           </div>
 
           <div class="field">
-            <label for="content-${escapeHtml(s.slot.slotId)}">Document text / statement contents inspected in real time for date ranges, Tax IDs, entity names, and signatures</label>
-            <span class="hint">Auto-filled when you pick a file above, or paste statement / tax certificate text directly here.</span>
+            <label for="content-${escapeHtml(s.slot.slotId)}">Extracted statement or certificate text</label>
+            <span class="hint">Auto-filled when you choose a file above, or paste text directly.</span>
             <textarea id="content-${escapeHtml(s.slot.slotId)}" name="contentText" required placeholder="Paste or load statement / certificate text for ${escapeHtml(portal.clientEntityName)}..."></textarea>
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
-            <button type="submit">Verify document against slot checksum, date-coverage, and entity rules now</button>
+            <button type="submit">Verify document now</button>
             <button
               type="button"
               data-open-exception="${escapeHtml(s.slot.slotId)}"
               data-slot-title="${escapeHtml(s.slot.title)}"
-            >Document or month unavailable? Log an audited exception note for your reviewer</button>
+            >Document unavailable? Log exception for reviewer</button>
           </div>
           <p id="upload-status-${escapeHtml(s.slot.slotId)}" role="status" class="hint" style="margin-block-start:0.5rem;"></p>
         </form>
@@ -608,9 +601,9 @@ export function renderClientPortalPage(
 
   const packetHtml = portal.packet
     ? `<div class="packet-receipt">
-        <h3>Verified Structured Packet Compiled (${escapeHtml(portal.packet.packetId)})</h3>
-        <p>All renamed files and verified fields are synced for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code>.</p>
-        <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified structured JSON packet & monday.com GraphQL receipt</a>
+        <h3>Verified Packet Ready (${escapeHtml(portal.packet.packetId)})</h3>
+        <p>All renamed files and verified fields are prepared for monday.com board <code>${escapeHtml(portal.mondayBoardId)}</code> / item <code>${escapeHtml(portal.mondayItemId)}</code>.</p>
+        <a class="btn-secondary" href="/api/v1/portal/${encodeURIComponent(portal.token)}/packet" target="_blank" rel="noopener">Download verified JSON packet &amp; monday.com receipt</a>
       </div>${renderPacketFinalizedProCardHtml(portal.clientEntityName, proCtaHref, {
         externalCheckout: proCheckoutExternal,
       })}`
@@ -619,12 +612,12 @@ export function renderClientPortalPage(
   const bodyHtml = `
     <div id="portal-app" data-portal-token="${escapeHtml(portal.token)}"${proCheckoutExternal ? ` data-polar-checkout-url="${escapeHtml(proCtaHref)}"` : ""}>
       <div class="context-strip" role="status">
-        <span>Zero-login client verification portal for <strong>${escapeHtml(portal.clientEntityName)}</strong> (Contact: ${escapeHtml(portal.clientName)}) — no monday.com account or seat required</span>
+        <span>Zero-login verification portal for <strong>${escapeHtml(portal.clientEntityName)}</strong> (${escapeHtml(portal.clientName)}) — no monday.com login needed</span>
         <span>Checklist: <strong>${escapeHtml(portal.template.name)}</strong></span>
       </div>
 
       <section class="panel-card" style="margin-block-end:1.5rem;" aria-labelledby="progress-heading">
-        <h1 id="progress-heading" style="font-size:1.35rem; margin-block:0 0.4rem;">Verify your onboarding packet for ${escapeHtml(portal.clientEntityName)} in one visit</h1>
+        <h1 id="progress-heading" style="font-size:1.35rem; margin-block:0 0.4rem;">Verify your onboarding packet for ${escapeHtml(portal.clientEntityName)}</h1>
         <p id="portal-progress-label" style="margin:0 0 0.5rem; font-weight:600;">${portal.completedSlots} of ${portal.totalRequiredSlots} required document slots verified or accounted for (${portal.completionPercent}% ready for packet handoff)</p>
         <progress id="portal-progress-bar" max="100" value="${portal.completionPercent}"></progress>
       </section>
@@ -634,47 +627,47 @@ export function renderClientPortalPage(
           ${slotsHtml}
 
           <div class="panel-card">
-            <h2>Complete & Deliver Renamed Verified Packet</h2>
-            <p class="hint">Once every required slot above is verified (or has an audited exception explanation logged), finalize your packet to rename files canonically and sync extracted Tax IDs, balances, and dates to your reviewer's monday.com board.</p>
-            <button type="button" id="finalize-packet-btn" class="btn-primary">Finalize verified document packet and sync extracted fields to your reviewer's monday.com board</button>
+            <h2>Finalize &amp; Deliver Verified Packet</h2>
+            <p class="hint">Once every required slot above is verified or carries a logged exception note, finalize your packet to sync renamed files, Tax IDs, and balances to your reviewer's monday.com board.</p>
+            <button type="button" id="finalize-packet-btn" class="btn-primary">Finalize verified packet &amp; sync to monday.com</button>
             <p id="finalize-feedback" role="status" class="hint" style="margin-block-start:0.5rem;"></p>
             <div id="packet-receipt-box" aria-live="polite">${packetHtml}</div>
           </div>
         </section>
 
         <aside class="panel-card chat-panel" aria-labelledby="assistant-heading">
-          <h2 id="assistant-heading">Interactive AI Intake Verification Assistant</h2>
-          <p class="hint">Ask why a checksum or date range failed, or tell the assistant if an account closed early so an exception note is logged automatically.</p>
+          <h2 id="assistant-heading">Intake Verification Assistant</h2>
+          <p class="hint">Ask why a check failed, or note if an account closed early so an exception is logged for your reviewer.</p>
           <div id="portal-chat-log" class="chat-log" role="log" aria-live="polite">${chatHtml}</div>
 
           <form id="portal-chat-form" action="/api/v1/portal/${encodeURIComponent(portal.token)}/chat" method="POST">
             <div class="field">
-              <label for="portal-chat-input">Your question or missing-document exception explanation for the intake assistant</label>
-              <span class="hint">Press Enter to send (Shift+Enter adds a line break; IME character composition is preserved safely).</span>
+              <label for="portal-chat-input">Question or exception note</label>
+              <span class="hint">Enter to send (Shift+Enter for a line break).</span>
               <textarea
                 id="portal-chat-input"
                 name="message"
                 required
-                placeholder="Example: That HDFC operating account closed in June 2026, please log an exception note for Jul–Sep 2026."
+                placeholder="Example: That HDFC operating account closed in June 2026; please log an exception note for Jul–Sep 2026."
               ></textarea>
             </div>
-            <button type="submit">Send question or exception explanation to the intake assistant so blockers are resolved or logged</button>
+            <button type="submit">Send to intake assistant</button>
           </form>
         </aside>
       </div>
 
       <dialog id="exception-dialog" closedby="any" aria-labelledby="exception-dialog-heading">
-        <h1 id="exception-dialog-heading" style="font-size:1.2rem; margin-block-start:0;">Log Audited Exception Explanation for <span id="exception-slot-title">Document Slot</span></h1>
-        <p class="hint">Your explanation is attached directly to the reviewer's packet and monday.com board update so onboarding isn't blocked when a document legitimately doesn't exist.</p>
+        <h1 id="exception-dialog-heading" style="font-size:1.2rem; margin-block-start:0;">Log Exception for <span id="exception-slot-title">Document Slot</span></h1>
+        <p class="hint">Attached directly to your reviewer's packet and monday.com item update.</p>
         <form id="exception-dialog-form" method="POST">
           <input type="hidden" id="exception-slot-id" name="slotId" value="">
           <div class="field">
-            <label for="exception-reason">Specific business reason why this document or month range cannot be uploaded <span aria-hidden="true">*</span></label>
-            <textarea id="exception-reason" name="reason" required minlength="6" placeholder="Example: Operating account closed on 28 June 2026; funds moved to primary treasury account."></textarea>
+            <label for="exception-reason">Business reason why this document or month range is unavailable <span aria-hidden="true">*</span></label>
+            <textarea id="exception-reason" name="reason" required minlength="6" placeholder="Operating account closed on 28 June 2026; funds moved to primary treasury account."></textarea>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
-            <button type="submit">Save audited exception explanation and mark this slot accounted for</button>
-            <button type="button" onclick="this.closest('dialog').close()">Cancel and return to document upload</button>
+            <button type="submit">Save exception note</button>
+            <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
           </div>
         </form>
       </dialog>
@@ -702,9 +695,9 @@ export function renderInvalidPortalPage(): string {
     currentPath: "/p/invalid",
     bodyHtml: `<section class="prose-card">
       <h1>This client verification portal link is invalid, expired, or has been revoked</h1>
-      <p>To protect confidential tax, banking, and KYB records, ClearIntake portal links are cryptographically signed with HMAC-SHA256 and expire automatically after their onboarding window closes.</p>
-      <p>Ask your accountant, legal reviewer, or onboarding coordinator to issue a fresh signed portal link from their ClearIntake Firm Verification Studio.</p>
-      <p><a class="btn-secondary" href="/">Open ClearIntake Firm Verification Studio to issue a new signed client portal link</a></p>
+      <p>To protect confidential tax, banking, and KYB records, ClearIntake portal links are signed with HMAC-SHA256 and expire automatically after their onboarding window closes.</p>
+      <p>Ask your accountant, legal reviewer, or onboarding coordinator to issue a fresh link from ClearIntake.</p>
+      <p><a class="btn-secondary" href="/">Open ClearIntake Studio</a></p>
     </section>`,
   });
 }
@@ -714,26 +707,25 @@ export function renderHowToUsePage(): string {
     title: "How to Use ClearIntake — monday.com & Standalone Setup Guide",
     currentPath: "/how-to-use",
     bodyHtml: `<article class="prose-card">
-      <h1>How to Set Up ClearIntake on monday.com Boards & Standalone Web</h1>
-      <p>ClearIntake eliminates weeks of chasing clients for missing bank statement months, mistyped PAN/GSTIN/EIN/VAT/IBAN numbers, and unsigned agreements.</p>
+      <h1>How to Set Up ClearIntake on monday.com Boards &amp; Standalone Web</h1>
+      <p>ClearIntake stops weeks of chasing clients for missing bank statement months, mistyped PAN/GSTIN/EIN/VAT/IBAN numbers, and unsigned agreements.</p>
 
       <h2>1. Connect as a monday.com Board View or Item View (or use Standalone Studio)</h2>
-      <p>Install ClearIntake from your monday.com app manifest (<code>/monday-app-manifest.json</code>) and add the <strong>ClearIntake Verification Studio</strong> Board View pointing to <code>/board-view</code>. When opened inside monday.com, <code>monday-sdk-js</code> automatically reads your active workspace account ID, board ID, and item ID. Teams without monday.com can use the exact same studio directly at <code>/</code>.</p>
+      <p>Install ClearIntake from your monday.com app manifest (<code>/monday-app-manifest.json</code>) and add the <strong>ClearIntake Verification Studio</strong> Board View pointing to <code>/board-view</code>. When opened inside monday.com, <code>monday-sdk-js</code> automatically reads your active workspace account ID, board ID, and item ID. Teams without monday.com can use the same studio directly at <code>/</code>.</p>
 
-      <h2>2. Compile Plain-English Onboarding Checklists into Automated Rules</h2>
-      <p>Describe what you need in plain English — for example, <em>"Collect 6 months of bank statements (Apr 2026–Sep 2026), PAN or EIN tax certificate, and signed engagement letter; verify entity name matches client record and extract Tax ID + Total Closing Balance into monday columns."</em> ClearIntake compiles contiguous month-coverage checks, mathematical Tax ID checksums (Indian PAN, Mod-36 GSTIN, IRS EIN campus prefixes, EU/UK VAT, ISO-7064 Mod-97 IBAN), entity-name consistency rules, and signature verification.</p>
+      <h2>2. Turn Plain-English Onboarding Checklists into Exact Rules</h2>
+      <p>Describe what you need in plain English — for example, <em>"Collect 6 months of bank statements (Apr 2026–Sep 2026), PAN or EIN tax certificate, and signed engagement letter; verify entity name matches client record and extract Tax ID + Total Closing Balance into monday columns."</em> ClearIntake generates contiguous month-coverage checks, mathematical Tax ID checksums (Indian PAN, Mod-36 GSTIN, IRS EIN campus prefixes, EU/UK VAT, ISO-7064 Mod-97 IBAN), entity-name consistency rules, and signature checks.</p>
 
       <h2>3. Share Signed Zero-Login External Client Portal Links</h2>
-      <p>Issue a cryptographically signed link (<code>/p/:portalToken</code>) tied to any monday.com item. External clients require zero login and zero monday.com seats. As they upload statements or certificates, the real-time verification engine and conversational AI assistant guide them through any missing months (such as <em>"Jul–Sep 2026 missing"</em>) or log audited exception waivers when an account closed early.</p>
+      <p>Issue a signed link (<code>/p/:portalToken</code>) tied to any monday.com item. External clients require zero login and zero monday.com seats. As they upload statements or certificates, ClearIntake guides them through any missing months (such as <em>"Jul–Sep 2026 missing"</em>) or logs audited exception notes when an account closed early.</p>
 
-      <h2>4. Receive Renamed Structured Packets & Automated monday.com Sync</h2>
-      <p>Once 100% of required slots are verified or have a logged exception reason, ClearIntake compiles canonical renamed filenames, SHA-256 integrity hashes, and GraphQL mutations (<code>change_multiple_column_values</code> and <code>create_update</code>) back to your monday.com item (plus JSON webhooks for Polar.sh and Dodo Payments standalone subscribers).</p>
+      <h2>4. Receive Renamed Structured Packets &amp; Automated monday.com Sync</h2>
+      <p>Once 100% of required slots are verified or carry a logged exception reason, ClearIntake renames filenames canonically and syncs extracted fields back to your monday.com item.</p>
 
-      <h2>5. Reviewer Verification Checklist & Engineering Support</h2>
+      <h2>5. Walkthrough &amp; Support</h2>
       <ul>
-        <li><strong>What Each Feature Is, What Happens on Use & Why It Matters:</strong> The <em>Checklist Compiler</em> uses included Cloudflare Workers AI (0 monday AI credits) to turn plain-English onboarding rules into zero-<code>eval()</code> JSON slot specs; the <em>Automated Rule Verifier</em> validates contiguous calendar months and PAN/GSTIN/EIN/VAT/IBAN check digits on upload so reviewers never inspect incomplete packets; the <em>Zero-Login Client Portal</em> lets external clients upload or log audited exceptions without consuming monday.com seats.</li>
-        <li><strong>Zero-Login Animated Walkthrough:</strong> Visit <a href="/demo-video"><code>/demo-video</code></a> for an instant self-playing 3-step visual demo.</li>
-        <li><strong>Direct Reviewer & Customer Support Contact:</strong> <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> (PiStack Engineering).</li>
+        <li><strong>Zero-Login Animated Walkthrough:</strong> Visit <a href="/demo-video"><code>/demo-video</code></a> for a 3-step visual walkthrough.</li>
+        <li><strong>Customer &amp; Engineering Support:</strong> <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> (PiStack Engineering).</li>
       </ul>
     </article>`,
   });
@@ -744,20 +736,20 @@ export function renderPrivacyPage(): string {
     title: "Privacy & Workspace Data Isolation Policy — ClearIntake",
     currentPath: "/privacy",
     bodyHtml: `<article class="prose-card">
-      <h1>ClearIntake Privacy & Workspace Data Isolation Policy</h1>
+      <h1>ClearIntake Privacy &amp; Workspace Data Isolation Policy</h1>
       <p>Effective Date: December 12, 2026</p>
 
-      <h2>1. Per-Workspace SQLite Durable Object Isolation</h2>
-      <p>Every firm workspace routes directly to its own isolated Cloudflare SQLite Durable Object instance (<code>IntakePortalDO</code>). Templates, portal signing keys, verification audit logs, extracted fields, and chat transcripts are never commingled in a shared multi-tenant table.</p>
+      <h2>1. Per-Workspace Storage Isolation</h2>
+      <p>Every firm workspace routes to its own isolated storage instance. Templates, portal signing keys, verification audit logs, extracted fields, and chat transcripts are never commingled across firms.</p>
 
-      <h2>2. Cryptographic Portal Access & Minimal Data Retention</h2>
-      <p>External client portal links (<code>/p/:portalToken</code>) are protected with per-workspace 256-bit HMAC-SHA256 signatures verified via constant-time Web Crypto primitives and expire automatically via Durable Object alarms. Only extracted metadata, SHA-256 content hashes, and short verification previews needed for checklist auditing are stored.</p>
+      <h2>2. Signed Portal Access &amp; Minimal Data Retention</h2>
+      <p>External client portal links (<code>/p/:portalToken</code>) are protected with per-workspace 256-bit HMAC-SHA256 signatures and expire automatically. Only extracted metadata, content hashes, and short verification previews needed for checklist auditing are stored.</p>
 
-      <h2>3. Stateless Workers AI Processing & Hard Monthly Token Caps</h2>
-      <p>When AI checklist compilation or conversational intake guidance runs, prompts execute ephemerally on Cloudflare Workers AI (<code>@cf/meta/llama-3.3-70b-instruct-fp8-fast</code>) within your workspace's hard monthly token cap and are not used to train third-party foundation models.</p>
+      <h2>3. Zero Model Training</h2>
+      <p>Checklist parsing and intake assistant prompts run ephemerally within your workspace's monthly cap and are never used to train foundation models.</p>
 
-      <h2>4. Data Subject Rights & Deletion Requests</h2>
-      <p>Workspace administrators and external clients may request immediate portal revocation or workspace purge at any time through the Support & Diagnostics Hub at <a href="/support">/support</a> or by emailing <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
+      <h2>4. Data Subject Rights &amp; Deletion Requests</h2>
+      <p>Workspace administrators and external clients may request immediate portal revocation or workspace purge at any time via <a href="/support">/support</a> or <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
     </article>`,
   });
 }
@@ -770,35 +762,34 @@ export function renderTermsPage(): string {
       <h1>ClearIntake Terms of Service</h1>
       <p>Effective Date: December 12, 2026</p>
 
-      <h2>1. Service Scope & Automated Verification Assistance</h2>
+      <h2>1. Service Scope</h2>
       <p>ClearIntake provides automated document completeness, contiguous month-coverage, Tax ID checksum (PAN, GSTIN, EIN, VAT, IBAN), and entity-consistency verification tools for professional services firms. Final statutory, legal, tax, and KYC sign-off remains the responsibility of the reviewing firm.</p>
 
-      <h2>2. External Client Submissions & Audited Exceptions</h2>
+      <h2>2. External Client Submissions &amp; Audited Exceptions</h2>
       <p>Firms issuing external portal links authorize their clients to upload onboarding records and log exception explanations through those signed links. Keep portal URLs confidential to the intended recipient.</p>
 
-      <h2>3. Subscriptions, Entitlements & Token Safety Budgets</h2>
-      <p>Workspaces operate under a hard monthly AI token cap determined by their active plan tier (Free tier, monday.com Marketplace Monetization MoR, Polar.sh, or Dodo Payments Pro subscriptions). When a workspace reaches its monthly AI token cap, checksum and date-coverage verification continues uninterrupted without overage charges.</p>
+      <h2>3. Subscriptions &amp; Plan Quotas</h2>
+      <p>Workspaces operate under a hard monthly usage cap determined by their active plan tier. Checksum and date-coverage verification never incur surprise overage charges.</p>
     </article>`,
   });
 }
 
 export function renderSupportPage(): string {
   return renderShell({
-    title: "Support & Operational Diagnostics Hub — ClearIntake",
+    title: "Support & Troubleshooting — ClearIntake",
     currentPath: "/support",
     bodyHtml: `<article class="prose-card">
-      <h1>ClearIntake Support & Operational Diagnostics Hub</h1>
-      <p>Need assistance configuring monday.com column mappings, GSTIN/EIN/VAT/IBAN checksum rules, or Polar.sh / Dodo / monday MoR entitlements? Reach our engineering support team below.</p>
+      <h1>ClearIntake Support &amp; Troubleshooting</h1>
+      <p>Need help configuring monday.com column mappings, GSTIN/EIN/VAT/IBAN checksum rules, or workspace billing? Reach our support team below.</p>
 
-      <h2>Common Troubleshooting Checks</h2>
+      <h2>Common Checks</h2>
       <ul>
-        <li><strong>Missing statement month alerts:</strong> Ensure uploaded bank or ad-spend statements include explicit month/year headers or transaction dates covering every month in the required contiguous range, or log an audited exception note in the portal assistant chat.</li>
-        <li><strong>monday.com GraphQL live sync vs dry-run receipt:</strong> Configure your <code>MONDAY_API_TOKEN</code> Worker secret (or execute inside an authenticated monday.com board context) to push live mutations; otherwise ClearIntake preserves the exact signed GraphQL mutation payload inside the verified packet receipt.</li>
-        <li><strong>AI Token Cap Exhausted:</strong> Check your workspace overview meter at <code>/</code>. Checksum and date-coverage verification never stops when the AI cap is reached.</li>
+        <li><strong>Missing statement month alerts:</strong> Ensure uploaded bank or ad-spend statements include month/year headers or transaction dates covering every month in the required range, or log an audited exception note in the portal chat.</li>
+        <li><strong>monday.com live sync vs packet receipt:</strong> Configure your <code>MONDAY_API_TOKEN</code> Worker secret (or run inside an authenticated monday.com board view) to push live column updates; otherwise ClearIntake includes the exact column update payload inside the verified packet receipt.</li>
       </ul>
 
-      <h2>Support Escalation Contact</h2>
-      <p>Email: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> · Target B2B Response SLA: Within 1 business day (4 hours for Pro monday.com Marketplace, Polar.sh, and Dodo workspaces).</p>
+      <h2>Support Contact</h2>
+      <p>Email: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> · Response within 1 business day (4 hours for Pro workspaces).</p>
     </article>`,
   });
 }
