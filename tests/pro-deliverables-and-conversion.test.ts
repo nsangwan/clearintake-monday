@@ -58,7 +58,7 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(gapHtml).toContain('<details class="price-feedback">');
     expect(gapHtml).toContain("Need a lower price? Tell us what's fair.");
     expect(gapHtml).toContain("chases missing months automatically until 100% covered");
-    expect(gapHtml).toContain("Automated GSTIN Mod-36, PAN, and IBAN checksum gates");
+    expect(gapHtml).toContain("Automated GSTIN, PAN, and IBAN check-digit gates");
     expect(gapHtml).toContain("https://clearintake.pistacks.com/mcp");
 
     const mondayModel = buildSlotProCardModel(
@@ -185,7 +185,7 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(kybHtml).toContain('data-pro-trigger="checksum_error"');
     expect(kybHtml).toContain("Mod-36 checksum mismatch");
     expect(kybHtml).toContain("Mod-97 checksum failed");
-    expect(kybHtml).toContain("Automated GSTIN Mod-36, PAN, and IBAN checksum gates");
+    expect(kybHtml).toContain("Automated GSTIN, PAN, and IBAN check-digit gates");
 
     // 3. Complete remaining slots on bankPortal and finalize -> packet_finalized card appears
     const samples = buildPortalSamplePayloads("Acme Logistics Pvt Ltd");

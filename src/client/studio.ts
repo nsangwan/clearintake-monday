@@ -1,7 +1,6 @@
 import mondaySdk from "monday-sdk-js";
 import {
   PRO_DELIVERABLES,
-  renderCompiledSpecProCardHtml,
   renderProDeliverableCardHtml,
 } from "../proDeliverables";
 import { setupUpgradeCtaBeacon } from "./proCardClient";
@@ -194,7 +193,7 @@ function initMondayContext(onContext: (ctx: { workspaceId?: string; boardId?: st
   if (!isEmbedded) {
     if (badge) {
       badge.textContent =
-        "Standalone Web Studio active — embed /board-view inside monday.com to auto-bind live board items and columns via monday-sdk-js";
+        "Standalone Studio active — connect inside monday.com to sync board items automatically";
     }
     return;
   }
@@ -209,7 +208,7 @@ function initMondayContext(onContext: (ctx: { workspaceId?: string; boardId?: st
       const itemId = data.itemId ? String(data.itemId) : undefined;
       const workspaceId = account?.id ? `monday-${account.id}` : undefined;
       if (badge) {
-        badge.textContent = `Connected to monday.com Board ${boardId || "active"}${itemId ? ` · Item ${itemId}` : ""} via monday-sdk-js`;
+        badge.textContent = `Connected to monday.com Board ${boardId || "active"}${itemId ? ` · Item ${itemId}` : ""}`;
       }
       onContext({ workspaceId, boardId, itemId });
     });
@@ -296,11 +295,7 @@ async function bootStudio(): Promise<void> {
         <span class="badge-chip">${tpl.compiledBy === "workers-ai" ? "Checklist Ready" : "Standard Checklist"}</span>
       </div>
       <ol class="compiled-slot-list">${slotsHtml}</ol>
-      <div class="mapping-strip"><strong>monday.com GraphQL Column Sync Map:</strong> ${mappingsHtml}</div>
-      ${renderCompiledSpecProCardHtml(tpl, proCtaHref, {
-        externalCheckout: !isBoardView && proCheckoutExternal,
-        includeWiseOption: !isBoardView,
-      })}
+      <div class="mapping-strip"><strong>monday.com Column Sync:</strong> ${mappingsHtml}</div>
     </div>`;
   };
 
@@ -371,7 +366,10 @@ async function bootStudio(): Promise<void> {
         specPreviewBox.innerHTML = renderSpecCard(match);
       }
       if (compileStatus) {
-        compileStatus.textContent = `Loaded '${title}' into the compiler and portal selector — edit the rules in plain English or issue a signed client portal link right away.`;
+        compileStatus.textContent = `Loaded '${title}' — ${match ? `${match.slots.length} document slots ready.` : "ready to check."} Edit rules below or create a client link in Step 2.`;
+      }
+      if (specPreviewBox) {
+        specPreviewBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     });
   });

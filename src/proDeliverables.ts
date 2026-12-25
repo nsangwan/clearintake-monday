@@ -7,8 +7,8 @@ export const CLEARINTAKE_HOSTED_PRICING_URL = "https://clearintake.pistacks.com/
 
 export const PRO_DELIVERABLES = [
   "Multi-month external client portal (/p/:token) that chases missing months automatically until 100% covered",
-  "Automated GSTIN Mod-36, PAN, and IBAN checksum gates before documents hit accountant review",
-  "Hosted Streamable HTTP MCP bridge (https://clearintake.pistacks.com/mcp) + unlimited monday.com board sync",
+  "Automated GSTIN, PAN, and IBAN check-digit gates before documents hit accountant review",
+  "Unlimited monday.com board sync + automated API access (https://clearintake.pistacks.com/mcp)",
 ] as const;
 
 export type ProTriggerKind =
@@ -166,7 +166,7 @@ export function buildMcpProUpgrade(
       return {
         plan: "ClearIntake Pro",
         trigger: "checksum_error",
-        reason: `Caught ${params.invalidCount || 1} ${failedTypes} check failure(s) (${firstReason}). ClearIntake Pro enforces automated GSTIN Mod-36, PAN, and IBAN checksum gates inside a hosted client portal (/p/:token) before documents reach accountant review.`,
+        reason: `Caught ${params.invalidCount || 1} ${failedTypes} check failure(s) (${firstReason}). ClearIntake Pro enforces automated GSTIN, PAN, and IBAN check-digit gates inside a hosted client portal (/p/:token) before documents reach accountant review.`,
         deliverables: [
           PRO_DELIVERABLES[1],
           PRO_DELIVERABLES[0],
@@ -230,11 +230,11 @@ function formatDeliverableHtml(text: string): string {
   if (text.includes("(/p/:token)")) {
     return `<strong>Multi-month external client portal (<code>/p/:token</code>)</strong> that chases missing months automatically until 100% covered`;
   }
-  if (text.includes("GSTIN Mod-36")) {
-    return `<strong>Automated GSTIN Mod-36, PAN, and IBAN checksum gates</strong> before documents hit accountant review`;
+  if (text.includes("GSTIN, PAN, and IBAN")) {
+    return `<strong>Automated GSTIN, PAN, and IBAN check-digit gates</strong> before documents hit accountant review`;
   }
   if (text.includes("https://clearintake.pistacks.com/mcp")) {
-    return `<strong>Hosted Streamable HTTP MCP bridge (<code>https://clearintake.pistacks.com/mcp</code>)</strong> + unlimited monday.com board sync`;
+    return `<strong>Unlimited monday.com board sync</strong> + automated API access (<code>https://clearintake.pistacks.com/mcp</code>)`;
   }
   return escapeHtml(text);
 }
@@ -412,10 +412,10 @@ export function renderPacketFinalizedProCardHtml(
   return renderProDeliverableCardHtml({
     trigger: "packet_finalized",
     badgeLabel: "Packet Verified & Synced",
-    headline: "Run unlimited verified client packets across monday.com & MCP",
+    headline: "Run unlimited verified client packets across monday.com",
     summary: `Verified packet compiled for ${entityName}. Upgrade to ClearIntake Pro for unlimited multi-board automation:`,
     deliverables: [...PRO_DELIVERABLES],
-    ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — unlock unlimited board sync & MCP bridge`,
+    ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — unlock unlimited board sync`,
     ctaHref,
     headingLevel: 4,
     externalCheckout: options?.externalCheckout,

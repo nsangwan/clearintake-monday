@@ -178,7 +178,6 @@ export function renderStudioPage(
             <button type="submit" id="wise-submit-btn">Send Wise invoice request</button>
           </div>
         </form>
-        ${feedback}
         <button type="button" id="close-wise-dialog-btn" style="margin-top:14px">Cancel</button>
       </dialog>`;
 
@@ -199,7 +198,7 @@ export function renderStudioPage(
       <span id="monday-sdk-status">${
         isBoardView
           ? "Connecting monday.com Board View SDK to bind active board columns and item..."
-          : "Standalone Firm Studio — also embeds directly inside monday.com Board & Item Views (/board-view)"
+          : "Standalone Studio — also works directly inside monday.com boards"
       }</span>
       <span id="token-budget-summary">Ready to verify client packets</span>
     </div>
@@ -209,11 +208,20 @@ export function renderStudioPage(
         <div>
           <span class="eyebrow-pill">Client Packet Gate · monday.com &amp; Web</span>
           <h1 id="hero-heading">Catch missing statement months and bad Tax IDs before client packets reach your team</h1>
-          <p>Clients upload three months of bank statements when you asked for six, mistype a GSTIN digit, or send a personal account letter. ClearIntake issues a zero-login upload link that flags missing calendar months and bad PAN, GSTIN, EIN, VAT, or IBAN check digits on the spot — syncing renamed files to monday.com only when every slot is accounted for.</p>
+          <p>Clients upload partial bank statements or mistyped Tax IDs. ClearIntake issues a zero-login upload link that catches missing months and bad PAN, GSTIN, EIN, VAT, or IBAN check digits before files sync to monday.com.</p>
         </div>
         <div class="preset-pill-bar">
-          <span class="preset-bar-label">Load a 1-click firm checklist preset</span>
-          <div class="preset-buttons">${presetChipsHtml}</div>
+          <span class="preset-bar-label">Quick start with a realistic checklist</span>
+          <div class="preset-buttons">
+            <button
+              type="button"
+              class="btn-primary preset-sample-cta"
+              data-demo-template-id="${escapeHtml(defaultDemo.templateId)}"
+              data-demo-name="${escapeHtml(defaultDemo.name)}"
+              data-demo-prompt="${escapeHtml(defaultDemo.sourcePrompt)}"
+            >Try sample checklist</button>
+            ${presetChipsHtml}
+          </div>
         </div>
       </div>
 
@@ -233,7 +241,7 @@ export function renderStudioPage(
           <div class="specimen-slot is-danger">
             <div class="specimen-slot-head">
               <span class="specimen-slot-title">2. Corporate PAN / GSTIN Certificate</span>
-              <span class="specimen-flag is-red">MOD-36 MISMATCH</span>
+              <span class="specimen-flag is-red">INVALID CHECK DIGIT</span>
             </div>
             <p class="specimen-detail">Blocked mistyped <code>27AABCS1234K1Z0</code> check digit; verified replacement <code>AABCA4829K</code> matched <strong>Acme Logistics Pvt Ltd</strong>.</p>
           </div>
@@ -453,6 +461,27 @@ export function renderStudioPage(
   });
 }
 
+function formatShortMonth(ym: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(ym);
+  if (!match) return ym;
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthIdx = Number(match[2]) - 1;
+  return monthIdx >= 0 && monthIdx < 12 ? `${names[monthIdx]} ${match[1]}` : ym;
+}
+
+function formatMonthSpan(months: string[]): string {
+  if (months.length === 0) return "";
+  const first = formatShortMonth(months[0]);
+  if (months.length === 1) return first;
+  const last = formatShortMonth(months[months.length - 1]);
+  const firstParts = first.split(" ");
+  const lastParts = last.split(" ");
+  if (firstParts.length === 2 && lastParts.length === 2 && firstParts[1] === lastParts[1]) {
+    return `${firstParts[0]}–${lastParts[0]} ${lastParts[1]}`;
+  }
+  return `${first}–${last}`;
+}
+
 export function renderClientPortalPage(
   portal: PortalSnapshot,
   options?: { polarCheckoutUrl?: string | null },
@@ -465,10 +494,23 @@ export function renderClientPortalPage(
   const slotsHtml = portal.slots
     .map((s) => {
       const pills: string[] = [];
+      let requiredMonthsNoticeHtml = "";
       if (s.slot.monthCoverage) {
-        pills.push(
-          `<span class="rule-pill">Contiguous coverage: ${escapeHtml(s.slot.monthCoverage.expectedStartMonth)} to ${escapeHtml(s.slot.monthCoverage.expectedEndMonth)} (${s.slot.monthCoverage.requiredMonths.length} months)</span>`,
+        const reqMonths = s.slot.monthCoverage.requiredMonths;
+        const spanLabel = formatMonthSpan(
+          reqMonths.length > 0
+            ? reqMonths
+            : [s.slot.monthCoverage.expectedStartMonth, s.slot.monthCoverage.expectedEndMonth],
         );
+        pills.push(
+          `<span class="rule-pill">Required months: ${escapeHtml(spanLabel)} (${reqMonths.length} months)</span>`,
+        );
+        const remainingList = s.missingMonths.length > 0 ? s.missingMonths : reqMonths;
+        const remainingText = remainingList.map(formatShortMonth).join(", ");
+        requiredMonthsNoticeHtml = `<div class="gap-callout" role="note" style="margin-block:0.5rem 0.75rem;">
+          <strong>Before you upload — required statement months (${escapeHtml(spanLabel)}):</strong>
+          Upload PDF, CSV, or text statements covering all <strong>${reqMonths.length} contiguous months</strong>: ${escapeHtml(remainingText)}.${s.aggregatedCoveredMonths.length > 0 ? ` Already verified: ${escapeHtml(s.aggregatedCoveredMonths.map(formatShortMonth).join(", "))}.` : ""}
+        </div>`;
       }
       if (s.slot.allowedTaxIdTypes && s.slot.allowedTaxIdTypes.length > 0) {
         pills.push(
@@ -555,6 +597,7 @@ export function renderClientPortalPage(
           <span id="slot-badge-${escapeHtml(s.slot.slotId)}" class="status-pill status-${escapeHtml(s.status)}">${escapeHtml(statusLabel)}</span>
         </div>
 
+        ${requiredMonthsNoticeHtml}
         ${sampleButtonsHtml}
 
         <form id="upload-form-${escapeHtml(s.slot.slotId)}" data-slot-upload-form="${escapeHtml(s.slot.slotId)}" method="POST" action="/api/v1/portal/${encodeURIComponent(portal.token)}/upload">
@@ -695,7 +738,7 @@ export function renderInvalidPortalPage(): string {
     currentPath: "/p/invalid",
     bodyHtml: `<section class="prose-card">
       <h1>This client verification portal link is invalid, expired, or has been revoked</h1>
-      <p>To protect confidential tax, banking, and KYB records, ClearIntake portal links are signed with HMAC-SHA256 and expire automatically after their onboarding window closes.</p>
+      <p>To protect confidential tax, banking, and KYB records, ClearIntake portal links are cryptographically signed and expire automatically after their onboarding window closes.</p>
       <p>Ask your accountant, legal reviewer, or onboarding coordinator to issue a fresh link from ClearIntake.</p>
       <p><a class="btn-secondary" href="/">Open ClearIntake Studio</a></p>
     </section>`,
@@ -711,10 +754,10 @@ export function renderHowToUsePage(): string {
       <p>ClearIntake stops weeks of chasing clients for missing bank statement months, mistyped PAN/GSTIN/EIN/VAT/IBAN numbers, and unsigned agreements.</p>
 
       <h2>1. Connect as a monday.com Board View or Item View (or use Standalone Studio)</h2>
-      <p>Install ClearIntake from your monday.com app manifest (<code>/monday-app-manifest.json</code>) and add the <strong>ClearIntake Verification Studio</strong> Board View pointing to <code>/board-view</code>. When opened inside monday.com, <code>monday-sdk-js</code> automatically reads your active workspace account ID, board ID, and item ID. Teams without monday.com can use the same studio directly at <code>/</code>.</p>
+      <p>Install ClearIntake from your monday.com app listing and add the <strong>ClearIntake Verification Studio</strong> Board View. When opened inside monday.com, it automatically reads your active workspace account, board, and item. Teams without monday.com can use the same studio directly here.</p>
 
       <h2>2. Turn Plain-English Onboarding Checklists into Exact Rules</h2>
-      <p>Describe what you need in plain English — for example, <em>"Collect 6 months of bank statements (Apr 2026–Sep 2026), PAN or EIN tax certificate, and signed engagement letter; verify entity name matches client record and extract Tax ID + Total Closing Balance into monday columns."</em> ClearIntake generates contiguous month-coverage checks, mathematical Tax ID checksums (Indian PAN, Mod-36 GSTIN, IRS EIN campus prefixes, EU/UK VAT, ISO-7064 Mod-97 IBAN), entity-name consistency rules, and signature checks.</p>
+      <p>Describe what you need in plain English — for example, <em>"Collect 6 months of bank statements (Apr 2026–Sep 2026), PAN or EIN tax certificate, and signed engagement letter; verify entity name matches client record and extract Tax ID + Total Closing Balance into monday columns."</em> ClearIntake generates contiguous month-coverage checks, Tax ID check-digit checks (Indian PAN, GSTIN, IRS EIN campus prefixes, EU/UK VAT, IBAN), entity-name consistency rules, and signature checks.</p>
 
       <h2>3. Share Signed Zero-Login External Client Portal Links</h2>
       <p>Issue a signed link (<code>/p/:portalToken</code>) tied to any monday.com item. External clients require zero login and zero monday.com seats. As they upload statements or certificates, ClearIntake guides them through any missing months (such as <em>"Jul–Sep 2026 missing"</em>) or logs audited exception notes when an account closed early.</p>

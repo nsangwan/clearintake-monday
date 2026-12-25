@@ -441,6 +441,8 @@ body {
   border-radius: var(--radius);
   padding: 1.25rem;
   box-shadow: var(--shadow);
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .panel-card h2 {
@@ -525,6 +527,10 @@ textarea {
   display: block !important;
 }
 
+details:not([open]) > :not(summary) {
+  display: none;
+}
+
 button,
 .btn-primary,
 .btn-secondary {
@@ -538,6 +544,8 @@ button,
   border: 1.5px solid transparent;
   text-align: left;
   line-height: 1.35;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
@@ -992,6 +1000,9 @@ dialog::backdrop {
   border-inline-start: 4px solid var(--primary);
   display: grid;
   gap: 0.65rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
 }
 
 .pro-deliverable-card[data-pro-trigger="month_coverage_gap"] {
@@ -1123,6 +1134,8 @@ dialog::backdrop {
   padding: 0.95rem 1.2rem;
   margin-block-end: 1.35rem;
   box-shadow: var(--shadow);
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .upgrade-bar h2 {
@@ -1137,6 +1150,9 @@ dialog::backdrop {
   gap: 12px;
   min-width: 0;
   max-width: 100%;
+}
+.pro-card-footer > *, .upgrade-bar-actions > * {
+  max-inline-size: 100%;
 }
 .upgrade-bar-actions [hidden] { display: none; }
 .price-feedback { max-width: 100%; font-size: 0.9rem; }

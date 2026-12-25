@@ -284,7 +284,7 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
     expect(failRpc.error.data.proUpgrade.trigger).toBe("checksum_error");
     expect(failRpc.error.data.proUpgrade.reason).toContain("GSTIN/IBAN");
     expect(failRpc.error.data.proUpgrade.reason).toContain("Mod-36");
-    expect(failRpc.error.data.proUpgrade.deliverables[0]).toContain("GSTIN Mod-36, PAN, and IBAN checksum gates");
+    expect(failRpc.error.data.proUpgrade.deliverables[0]).toContain("GSTIN, PAN, and IBAN check-digit gates");
   });
 
   it("executes tools/call verify_statement_month_coverage for contiguous pass and gap detection", async () => {
