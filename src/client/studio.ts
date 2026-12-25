@@ -3,7 +3,6 @@ import {
   PRO_DELIVERABLES,
   renderProDeliverableCardHtml,
 } from "../proDeliverables";
-import { setupUpgradeCtaBeacon } from "./proCardClient";
 
 interface CompiledSlot {
   slotId: string;
@@ -222,7 +221,6 @@ function initMondayContext(onContext: (ctx: { workspaceId?: string; boardId?: st
 async function bootStudio(): Promise<void> {
   setupAccessibleValidation();
   setupDialogLightDismissFallback();
-  setupUpgradeCtaBeacon();
 
   const studioApp = document.getElementById("studio-app");
   const isBoardView =
@@ -572,8 +570,8 @@ async function bootStudio(): Promise<void> {
     const wiseCurrencySelect = document.getElementById("wise-currency") as HTMLSelectElement | null;
     const polarCta = document.getElementById("standalone-polar-checkout-cta") as HTMLAnchorElement | null;
 
-    if (polarCta && !polarCta.hidden && polarCta.href.startsWith("https://")) {
-      proCtaHref = polarCta.href;
+    if (polarCta && !polarCta.hidden && polarCta.hasAttribute("href")) {
+      proCtaHref = polarCta.getAttribute("href")!;
       proCheckoutExternal = true;
     }
 
@@ -663,22 +661,11 @@ async function bootStudio(): Promise<void> {
       });
     }
 
-    // Hydrate live Polar checkout URL & currencies from /api/v1/config
+    // Checkout links are server-rendered so hydration cannot bypass the redirect.
     void fetch("/api/v1/config")
       .then((res) => (res.ok ? res.json() : null))
-      .then((cfg: { checkout?: { pro?: string | null }; currencies?: string[] } | null) => {
+      .then((cfg: { currencies?: string[] } | null) => {
         if (!cfg) return;
-        const proUrl = cfg.checkout?.pro;
-        if (typeof proUrl === "string" && proUrl.startsWith("https://")) {
-          proCtaHref = proUrl;
-          proCheckoutExternal = true;
-          if (polarCta) {
-            polarCta.href = proUrl;
-            polarCta.target = "_blank";
-            polarCta.rel = "noopener noreferrer";
-            polarCta.hidden = false;
-          }
-        }
         if (wiseCurrencySelect && Array.isArray(cfg.currencies) && cfg.currencies.length > 0) {
           const current = wiseCurrencySelect.value;
           const labels: Record<string, string> = {

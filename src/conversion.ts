@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { DEFAULT_POLAR_PRO_CHECKOUT_URL } from "./polar";
-import { emitOpsTelemetry } from "./telemetry";
+import { emitOpsTelemetry, hashedIp } from "./telemetry";
 
 export const BILLING_CURRENCIES = ["USD", "EUR", "GBP", "CAD"] as const;
 export type BillingCurrency = (typeof BILLING_CURRENCIES)[number];
@@ -138,14 +138,6 @@ async function readBoundedBody(request: Request, maxBytes: number): Promise<stri
   );
 }
 
-function getClientIp(request: Request): string {
-  return (
-    request.headers.get("CF-Connecting-IP")?.trim() ||
-    request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
-}
-
 export function handleConfigGet(env: ConversionBindings): Response {
   return respondJson(resolveCheckoutConfig(env), 200);
 }
@@ -166,7 +158,7 @@ export async function handleIntentPost(
   if (!limiter) {
     return respondJson({ ok: false, error: "Intent tracking is temporarily unavailable." }, 503);
   }
-  const { success } = await limiter.limit({ key: `intent:${getClientIp(request)}` });
+  const { success } = await limiter.limit({ key: `intent:${await hashedIp(request) ?? "unknown"}` });
   if (!success) {
     return respondJson({ ok: false, error: "Too many requests. Wait one minute before retrying." }, 429);
   }
@@ -197,42 +189,26 @@ export async function handleIntentPost(
     return respondJson({ ok: false, error: 'Field "action" must be "upgrade_click".' }, 422);
   }
 
-  let tier: string | undefined;
   if (input.tier !== undefined) {
     if (typeof input.tier !== "string" || !INTENT_TIERS.has(input.tier.trim().toLowerCase())) {
       return respondJson({ ok: false, error: "Invalid plan tier." }, 422);
     }
-    tier = input.tier.trim().toLowerCase();
   }
 
-  let source: string | undefined;
   if (input.source !== undefined) {
     if (typeof input.source !== "string" || !SOURCE_RE.test(input.source.trim())) {
       return respondJson({ ok: false, error: "Invalid source identifier." }, 422);
     }
-    source = input.source.trim();
   }
 
-  let currency: BillingCurrency | undefined;
   if (input.currency !== undefined) {
     if (typeof input.currency !== "string" || !CURRENCY_SET.has(input.currency.trim().toUpperCase())) {
       return respondJson({ ok: false, error: "Currency must be USD, EUR, GBP, or CAD." }, 422);
     }
-    currency = input.currency.trim().toUpperCase() as BillingCurrency;
   }
 
-  const contextParts = [source || "studio", tier, currency].filter(Boolean);
-  if (request.headers.get("X-PiStack-Internal") !== "1") {
-    emitOpsTelemetry(request, ctx, {
-      kind: "funnel",
-      route: "/api/v1/intent",
-      stage: "upgrade_click",
-      context: contextParts.join(":"),
-      isBot: false,
-    });
-  }
-
-  return respondJson({ ok: true, recorded: true }, 200);
+  // Older bundles POST intent on any click. Only an activated checkout GET can count.
+  return respondJson({ ok: true, recorded: false }, 200);
 }
 
 export async function handleLeadPost(
@@ -253,7 +229,7 @@ export async function handleLeadPost(
       503,
     );
   }
-  const { success } = await env.INTAKE_LIMIT.limit({ key: `lead:${getClientIp(request)}` });
+  const { success } = await env.INTAKE_LIMIT.limit({ key: `lead:${await hashedIp(request) ?? "unknown"}` });
   if (!success) {
     return respondJson(
       { ok: false, error: "Too many requests. Wait one minute or email nitin@pistacks.com." },
@@ -435,7 +411,6 @@ export async function handleLeadPost(
     route: "/api/v1/lead",
     stage: "lead_intent",
     context: [plan, currency, source].filter(Boolean).join(":"),
-    isBot: false,
   });
 
   return respondJson(

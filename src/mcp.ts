@@ -3,7 +3,7 @@ import { capture, markedTraffic } from "./evals";
 import registry from "../server.json";
 import { BILLING_CURRENCIES } from "./conversion";
 import { canonicalizeMcpToolArguments } from "./mcpCanonicalize";
-import { emitOpsTelemetry } from "./telemetry";
+import { emitOpsTelemetry, hashedIp } from "./telemetry";
 import { buildMcpProUpgrade } from "./proDeliverables";
 import type { TaxIdType } from "./types";
 import { CLEARINTAKE_ICON_PATH } from "./ui/icon";
@@ -67,13 +67,12 @@ const toolPricing = [
 const FREE_MCP_QUOTA_MAX_KEYS = 5000;
 const freeMcpMonthlyUsage = new Map<string, { month: string; count: number }>();
 
-function resolveMcpQuotaKey(request: Request): string {
+async function resolveMcpQuotaKey(request: Request) {
   const workspace = request.headers.get("x-clearintake-workspace")?.trim()
     || request.headers.get("x-workspace-id")?.trim();
   if (workspace) return `ws:${workspace.slice(0, 128)}`;
-  const ip = request.headers.get("cf-connecting-ip")?.trim()
-    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (ip) return `ip:${ip.slice(0, 64)}`;
+  const ip = await hashedIp(request);
+  if (ip) return `ip:${ip}`;
   return "anonymous";
 }
 
@@ -91,16 +90,9 @@ export function resetMcpQuotaForTests(): void {
   freeMcpMonthlyUsage.clear();
 }
 
-function consumeFreeMcpQuota(request: Request): {
-  allowed: boolean;
-  limit: number;
-  used: number;
-  remaining: number;
-  period: string;
-  resetAt: string;
-} {
+async function consumeFreeMcpQuota(request: Request) {
   const period = currentUtcMonth();
-  const key = resolveMcpQuotaKey(request);
+  const key = await resolveMcpQuotaKey(request);
   const existing = freeMcpMonthlyUsage.get(key);
   const currentCount = existing && existing.month === period ? existing.count : 0;
 
@@ -588,6 +580,22 @@ export function handleMcpGetDiscovery(origin = CLEARINTAKE_BASE_URL): Response {
   });
 }
 
+// Match pistack-ops/src/hygiene.ts. Session labels are hints only, never authorization.
+const knownClients = new Set([
+  "claude", "claude-ai", "claude-desktop", "claude-code", "claude-vscode",
+  "chatgpt", "codex", "codex-mcp-client", "cursor", "vscode", "cline", "windsurf",
+  "gemini-cli", "mcp-inspector", "inspector", "mcp-remote",
+]);
+
+function mcpClientName(request: Request, params: unknown) {
+  const info = params as { clientInfo?: { name?: unknown }; _meta?: { clientInfo?: { name?: unknown } } } | null;
+  const session = request.headers.get("Mcp-Session-Id") ?? "";
+  const value = info?.clientInfo?.name ?? info?._meta?.clientInfo?.name ??
+    /^ci-[a-f0-9-]{36}\.([a-z0-9-]+)$/.exec(session)?.[1];
+  const name = typeof value === "string" && value.length <= 64 ? value.trim().toLowerCase() : "";
+  return knownClients.has(name) ? name : "unknown";
+}
+
 export async function handleMcpPostJsonRpc(
   request: Request,
   ctx?: ExecutionContext,
@@ -636,6 +644,7 @@ export async function handleMcpPostJsonRpc(
     );
   }
 
+  const clientInfo = { name: mcpClientName(request, body.params) };
   if (method === "initialize") {
     return Response.json({
       jsonrpc: "2.0",
@@ -653,6 +662,8 @@ export async function handleMcpPostJsonRpc(
         instructions:
           "Use verify_business_identifiers for GSTIN (Mod-36), PAN, EIN, EU/UK VAT, and IBAN (Mod-97) checksum verification, and verify_statement_month_coverage to verify contiguous multi-month bank/financial statement coverage with zero gaps.",
       },
+    }, clientInfo.name === "unknown" ? undefined : {
+      headers: { "Mcp-Session-Id": `ci-${crypto.randomUUID()}.${clientInfo.name}` },
     });
   }
 
@@ -690,7 +701,7 @@ export async function handleMcpPostJsonRpc(
     const toolName = typeof params.name === "string" ? params.name.trim() : "";
 
     if (toolName === "verify_business_identifiers" || toolName === "verify_statement_month_coverage") {
-      const quota = consumeFreeMcpQuota(request);
+      const quota = await consumeFreeMcpQuota(request);
       if (!quota.allowed) {
         return Response.json(
           {
@@ -888,7 +899,7 @@ export async function handleMcpPostJsonRpc(
       if (results.length) emitOpsTelemetry(request, ctx, {
         kind: "funnel",
         route: "/mcp",
-        stage: "mcp_call",
+        stage: "mcp_call", toolName, clientInfo,
         context: "tool:verify_business_identifiers",
       });
 
@@ -1230,7 +1241,7 @@ export async function handleMcpPostJsonRpc(
       emitOpsTelemetry(request, ctx, {
         kind: "funnel",
         route: "/mcp",
-        stage: "mcp_call",
+        stage: "mcp_call", toolName, clientInfo,
         context: "tool:verify_statement_month_coverage",
       });
 

@@ -535,7 +535,7 @@ it.each(["https://evil.example/checkout", "https://sandbox.polar.sh/test"])("off
 const navigation = {
   "user-agent": "Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15",
   "sec-fetch-user": "?1", "sec-fetch-mode": "navigate",
-  "sec-fetch-dest": "document", "sec-fetch-site": "cross-site",
+  "sec-fetch-dest": "document", "sec-fetch-site": "same-origin", "cf-connecting-ip": "192.0.2.2",
 };
 
 it("counts only activated checkout navigations and shares a 30s cookie across aliases", async () => {
@@ -552,7 +552,8 @@ it("counts only activated checkout navigations and shares a 30s cookie across al
     expect(await visit(navigation, "/checkout/pro", "HEAD")).toBeNull();
     for (const override of [
       { "sec-fetch-user": "?0" }, { "sec-fetch-mode": "cors" }, { "sec-fetch-dest": "iframe" },
-      { "sec-fetch-site": "unknown" }, { "user-agent": "Mozilla/5.0 Googlebot" },
+      { "sec-fetch-site": "none" }, { "sec-fetch-site": "cross-site" }, { "sec-fetch-site": "same-site" },
+      { "user-agent": "Mozilla/5.0 Playwright" }, { "sec-fetch-site": "unknown" }, { "user-agent": "Mozilla/5.0 Googlebot" },
       { "user-agent": "curl/8.0" }, { "purpose": "prefetch" }, { "sec-purpose": "prerender" },
       { "x-moz": "preview" }, { "x-pistack-synthetic": "1" },
     ] as Record<string, string>[]) expect(await visit({ ...navigation, ...override })).toBeNull();
@@ -567,7 +568,7 @@ it("counts only activated checkout navigations and shares a 30s cookie across al
     }
     expect(spy).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(spy.mock.calls[0]![1]?.body))).toMatchObject({
-      stage: "upgrade_click", isBot: false, referrer: "https://site.example/pricing",
+      stage: "upgrade_click", ipHash: expect.stringMatching(/^[0-9a-f]{16}$/), isBot: false, referrer: "https://site.example/pricing",
     });
     await visit({ ...navigation, referer: "https://clearintake.pistacks.com/p/private?x=y" });
     expect(JSON.parse(String(spy.mock.calls[1]![1]?.body)).referrer).toBe("https://clearintake.pistacks.com/p/:portalToken");

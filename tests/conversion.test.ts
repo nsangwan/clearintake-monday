@@ -5,7 +5,6 @@ import {
   type ConversionBindings,
   validatePolarCheckoutUrl,
 } from "../src/conversion";
-import { bindUpgradeCtaTracking, type UpgradeCtaEventLike } from "../src/proDeliverables";
 import worker from "../src/index";
 import { OPS_INGEST_URL } from "../src/telemetry";
 
@@ -104,7 +103,7 @@ describe("GET /api/v1/config", () => {
 });
 
 describe("POST /api/v1/intent", () => {
-  it("records upgrade_click telemetry once to pistack-ops and validates input", async () => {
+  it("does not count a legacy intent POST as a checkout navigation", async () => {
     const opsEvents: Array<Record<string, unknown>> = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
       if (url === OPS_INGEST_URL) {
@@ -130,16 +129,8 @@ describe("POST /api/v1/intent", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, recorded: true });
-    expect(opsEvents).toHaveLength(1);
-    expect(opsEvents[0]).toMatchObject({
-      app: "clearintake-monday",
-      kind: "funnel",
-      route: "/api/v1/intent",
-      stage: "upgrade_click",
-      context: "studio-upgrade-bar:pro:EUR",
-      isBot: false,
-    });
+    expect(await res.json()).toEqual({ ok: true, recorded: false });
+    expect(opsEvents).toHaveLength(0);
   });
 
   it("enforces method, content-type, schema validation, and rate limits", async () => {
@@ -196,6 +187,7 @@ describe("POST /api/v1/lead", () => {
         headers: {
           "Content-Type": "application/json",
           "CF-Connecting-IP": "198.51.100.22",
+          "User-Agent": "Mozilla/5.0",
           "x-ops-telemetry-test": "1",
         },
         body: JSON.stringify({
@@ -336,7 +328,7 @@ describe("POST /api/v1/lead", () => {
     );
 
     expect(res.status).toBe(429);
-    expect(limitSpy).toHaveBeenCalledWith({ key: "lead:198.51.100.99" });
+    expect(limitSpy).toHaveBeenCalledWith({ key: expect.stringMatching(/^lead:[a-f0-9]{16}$/) });
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
@@ -430,84 +422,19 @@ describe("Standalone Conversion UI & monday.com Route Isolation", () => {
     expect(html).toContain('id="checkout-success-banner"');
     expect(html).toContain('id="dismiss-checkout-banner"');
     expect(html).toContain("CINT-");
-    expect(html).toContain(`href="${proUrl}"`);
+    expect(html).toContain(`href="/checkout/pro"`);
     expect(html).toContain('id="wise-invoice-dialog"');
     expect(html).toContain('name="website"');
     expect(html).toContain("Request Wise B2B Invoice");
 
-    // /pricing also reflects the validated Polar checkout URL and stops propagation to beacon.js
+    // Pricing uses the same gated redirect.
     const pricingRes = await callWorker("/pricing", { method: "GET" }, bindings);
     expect(pricingRes.status).toBe(200);
     const pricingHtml = await pricingRes.text();
-    expect(pricingHtml).toContain(`href="${proUrl}"`);
+    expect(pricingHtml).toContain(`href="/checkout/pro"`);
     expect(pricingHtml).toContain('data-intent-source="pricing-page"');
-    expect(pricingHtml).toContain("/api/v1/intent");
-    expect(pricingHtml).toContain("event.stopPropagation()");
-  });
-
-  it("does not suppress Wise modal click propagation in bindUpgradeCtaTracking while stopping Polar link bubbling", () => {
-    const makeEl = (dataset: Record<string, string>, attrs: Record<string, string> = {}) => {
-      const el = {
-        dataset,
-        closest(selector: string) {
-          return selector === "[data-upgrade-cta]" && "upgradeCta" in dataset ? el : null;
-        },
-        getAttribute(name: string) {
-          return attrs[name] ?? null;
-        },
-      };
-      return el;
-    };
-
-    const listeners = new Map<string, Array<(e: UpgradeCtaEventLike) => void>>();
-    const mockBody = {
-      addEventListener(type: "click" | "auxclick", fn: (e: UpgradeCtaEventLike) => void) {
-        const list = listeners.get(type) ?? [];
-        list.push(fn);
-        listeners.set(type, list);
-      },
-    };
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-
-    try {
-      bindUpgradeCtaTracking(mockBody);
-      const clickHandlers = listeners.get("click") ?? [];
-      expect(clickHandlers.length).toBe(1);
-
-      // 1. Clicking Wise modal button must NOT stop propagation so openWiseModal() on document still fires
-      const wiseBtn = makeEl(
-        { upgradeCta: "wise-invoice-cta", intentTier: "pro", openWiseModal: "true" },
-        { "data-open-wise-modal": "true" },
-      );
-      let wiseStopped = false;
-      clickHandlers[0]!({
-        target: wiseBtn,
-        stopPropagation: () => {
-          wiseStopped = true;
-        },
-      });
-      expect(wiseStopped).toBe(false);
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
-
-      // 2. Clicking a buy.polar.sh checkout link MUST stopPropagation so beacon.js on document doesn't double-count
-      const polarLink = makeEl(
-        { upgradeCta: "studio-upgrade-bar", intentTier: "pro" },
-        { href: "https://buy.polar.sh/polar_cl_live_123" },
-      );
-      let polarStopped = false;
-      clickHandlers[0]!({
-        target: polarLink,
-        stopPropagation: () => {
-          polarStopped = true;
-        },
-      });
-      expect(polarStopped).toBe(true);
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
-    } finally {
-      fetchSpy.mockRestore();
-    }
+    expect(pricingHtml).not.toContain("/api/v1/intent");
+    expect(pricingHtml).toContain('href="/?wise=1"');
   });
 
   it("keeps /board-view, /monday-view, and /monday-pricing 100% isolated from Polar/Wise/checkout=success even when Polar env is set", async () => {

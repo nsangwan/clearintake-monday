@@ -1,10 +1,7 @@
 import { exports } from "cloudflare:workers";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   buildSlotProCardModel,
-  buildUpgradeClickPayload,
-  emitUpgradeClickBeacon,
-  INTENT_API_PATH,
   PRO_DELIVERABLES,
   renderSlotProDeliverableCardHtml,
 } from "../src/proDeliverables";
@@ -142,6 +139,8 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(gapPortalHtml).toContain("https://clearintake.pistacks.com/mcp");
     expect(gapPortalHtml).toContain('data-upgrade-cta="post-verify-result"');
     expect(gapPortalHtml).toContain('href="/checkout/pro"');
+    expect(gapPortalHtml).toContain('href="/?wise=1"');
+    expect(gapPortalHtml).toContain('Firm Pro ($49/mo) via Polar');
     expect(gapPortalHtml).toContain("($49/mo)");
 
     // 2. GSTIN Mod-36 checksum mismatch & IBAN Mod-97 checksum mismatch
@@ -241,55 +240,17 @@ describe("Contextual ClearIntake Pro Deliverables & Post-Verify Conversion CTA",
     expect(finalizedHtml.toLowerCase()).not.toContain("deterministic");
   });
 
-  it("emits upgrade_click solely via POST /api/v1/intent (zero double-counting with sendBeacon) and bundles tracking in client assets", async () => {
-    expect(buildUpgradeClickPayload("post-verify-result", "pro")).toEqual({
-      action: "upgrade_click",
-      source: "post-verify-result",
-      tier: "pro",
-    });
-
-    // Verify sendBeacon is NOT called even when navigator.sendBeacon exists (single POST /api/v1/intent only)
-    const beaconCalls: Array<{ url: string; blob: Blob }> = [];
-    vi.stubGlobal("navigator", {
-      sendBeacon: (url: string, data: Blob) => {
-        beaconCalls.push({ url, blob: data });
-        return true;
-      },
-    });
-    const fetchCalls: Array<{ url: string; body: string; keepalive?: boolean }> = [];
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      const keepalive = (init as (RequestInit & { keepalive?: boolean }) | undefined)?.keepalive;
-      fetchCalls.push({ url, body: String(init?.body ?? ""), keepalive });
-      return new Response(JSON.stringify({ ok: true, recorded: true }), { status: 200 });
-    });
-    try {
-      emitUpgradeClickBeacon("post-verify-result", "pro");
-      expect(beaconCalls).toHaveLength(0);
-      expect(fetchCalls).toHaveLength(1);
-      expect(fetchCalls[0]!.url).toBe(INTENT_API_PATH);
-      expect(fetchCalls[0]!.keepalive).toBe(true);
-      expect(JSON.parse(fetchCalls[0]!.body)).toEqual({
-        action: "upgrade_click",
-        source: "post-verify-result",
-        tier: "pro",
-      });
-    } finally {
-      fetchSpy.mockRestore();
-      vi.unstubAllGlobals();
-    }
-
-    // Verify compiled browser bundles and CSS contain the /api/v1/intent & card implementation (no direct beacon POST)
+  it("leaves upgrade tracking to activated checkout navigation", async () => {
     const portalJs = await (await exports.default.fetch("https://clearintake.example/assets/portal.js")).text();
-    expect(portalJs).toContain("/api/v1/intent");
-    expect(portalJs).toContain("upgrade_click");
+    expect(portalJs).not.toContain("/api/v1/intent");
+    expect(portalJs).not.toContain("upgrade_click");
     expect(portalJs).toContain("post-verify-result");
 
     const studioJs = await (await exports.default.fetch("https://clearintake.example/assets/studio.js")).text();
-    expect(studioJs).toContain("/api/v1/intent");
+    expect(studioJs).not.toContain("/api/v1/intent");
     expect(studioJs).toContain("/api/v1/config");
     expect(studioJs).toContain("/api/v1/lead");
-    expect(studioJs).toContain("upgrade_click");
+    expect(studioJs).not.toContain("upgrade_click");
     expect(studioJs).toContain("/monday-pricing");
 
     const stylesCss = await (await exports.default.fetch("https://clearintake.example/assets/styles.css")).text();

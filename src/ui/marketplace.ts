@@ -111,7 +111,7 @@ export function renderDualPricingBodyHtml(polarCheckoutUrl?: string | null): str
         Choose the billing path that matches where your onboarding team operates:
       </p>
 
-      <h2>Option A — monday.com Workspaces (100% Native monday.com Marketplace Billing)</h2>
+      <h2>monday.com workspace plans</h2>
       <p>
         Teams using ClearIntake inside monday.com Board Views and Item Views subscribe natively through monday.com Marketplace monetization
         (<strong>Free: up to 3 users &middot; $0/mo</strong>, <strong>Team: up to 15 users &middot; $19/mo</strong>,
@@ -119,17 +119,17 @@ export function renderDualPricingBodyHtml(polarCheckoutUrl?: string | null): str
         consolidated onto your existing monday.com invoice with 0 monday.com AI credits required.
       </p>
       <div class="upgrade-bar-actions">
-        <a class="btn-secondary" href="/monday-pricing">Open Pure Native monday.com Seat-Tier Pricing Table (/monday-pricing)</a>
+        <a class="btn-secondary" href="/monday-pricing">View monday.com seat pricing</a>
         ${feedback}
       </div>
 
-      <h2>Option B — Standalone Web Firm Studio (Polar.sh Checkout or Wise B2B Invoice)</h2>
+      <h2>Standalone plans for firms</h2>
       <p>
-        Accounting, legal, and KYB firms running ClearIntake standalone at <code>/</code> without a monday.com workspace subscribe via <strong>Polar.sh</strong> (Merchant of Record handling global VAT/GST compliance and JSON webhook delivery) or request a multi-currency <strong>Wise B2B invoice</strong> (USD, EUR, GBP, or CAD):
+        Pay by card through Polar or request a Wise B2B invoice in USD, EUR, GBP or CAD.
       </p>
       <ul>
-        <li><strong>Standalone Free Starter ($0/mo):</strong> 150,000 monthly Workers AI tokens, 3 built-in KYC/tax/bank templates, and unlimited Tax ID checksum &amp; contiguous-month checks.</li>
-        <li><strong>Standalone Firm Pro ($49/mo via Polar.sh):</strong> 1,500,000 monthly Workers AI tokens, custom JSON packet delivery webhooks, and 4-business-hour engineering support (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
+        <li><strong>Standalone Free Starter ($0/mo):</strong> 3 templates for identity, tax and bank documents, plus 25 MCP checks per month.</li>
+        <li><strong>Standalone Firm Pro ($49/mo via Polar.sh):</strong> Hosted client portals, automatic packet delivery and support within 4 business hours (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
       </ul>
       <div class="upgrade-bar-actions" style="margin-block-start:1.1rem;">
         ${polarCtaHtml}

@@ -1,4 +1,5 @@
-import { sha256Hex } from "./crypto";
+import { env } from "cloudflare:workers";
+import { bytesToHex, sha256Hex } from "./crypto";
 
 export const OPS_INGEST_URL = "https://ops.pistacks.com/v1/ingest";
 export const CLEARINTAKE_APP_SLUG = "clearintake-monday";
@@ -28,7 +29,23 @@ export async function sendPolarPayment(payment: string): Promise<boolean> {
 }
 
 const CRAWLER_UA_RE =
-  /bot|crawl|spider|slurp|bingpreview|headless|curl|wget|python-urllib|lighthouse|gtmetrix|facebookexternalhit/i;
+  /bot|crawl|spider|slurp|bingpreview|headless|curl|wget|httpie|postman|insomnia|playwright|puppeteer|selenium|phantomjs|webdriver|preview|uptime|monitor|scanner|pagespeed|synthetic|scrapy|libwww|lighthouse|gtmetrix|facebookexternalhit/i;
+
+// HTTP libraries are also normal transports for initialized MCP clients.
+const HTTP_LIBRARY_UA_RE = /python|httpx|axios|go-http-client|undici|node-fetch|okhttp/i;
+
+// Local previews without the production secret use an isolate-local random key.
+let ipKey: Promise<CryptoKey> | undefined;
+export async function hashedIp(request: Request): Promise<string | undefined> {
+  const ip = request.headers.get("cf-connecting-ip")?.trim();
+  if (!ip) return;
+  const encoder = new TextEncoder();
+  const secret = (env as Env & { TELEMETRY_HASH_KEY?: string }).TELEMETRY_HASH_KEY;
+  ipKey ??= crypto.subtle.importKey("raw", secret ? encoder.encode(secret) : crypto.getRandomValues(new Uint8Array(32)),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", await ipKey, encoder.encode(ip));
+  return bytesToHex(new Uint8Array(mac, 0, 8));
+}
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const BEARER_RE = /\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/-]+=*/gi;
@@ -57,6 +74,8 @@ export interface OpsTelemetryEvent {
   message?: string;
   stack?: string;
   context?: string;
+  toolName?: "verify_business_identifiers" | "verify_statement_month_coverage";
+  clientInfo?: { name: string };
   referrer?: string;
   isBot?: boolean;
 }
@@ -200,14 +219,17 @@ function buildSentryEnvelopeBody(params: {
 
 const PRODUCTION_HOSTS = new Set(["clearintake.pistacks.com", "clearintake.preps.in"]);
 
-export function isCrawlerRequest(request: Request) {
-  return CRAWLER_UA_RE.test(request.headers.get("user-agent") ?? "") ||
+export function isCrawlerRequest(request: Request, knownMcpClient = false) {
+  const ua = request.headers.get("user-agent") ?? "";
+  return CRAWLER_UA_RE.test(ua) || (!knownMcpClient && HTTP_LIBRARY_UA_RE.test(ua)) ||
     !!(request.cf?.botManagement as { verifiedBot?: boolean } | undefined)?.verifiedBot;
 }
 
 export function shouldSkipTelemetry(request: Request): boolean {
   const { hostname: host, searchParams } = new URL(request.url);
-  if (searchParams.get("internal") === "1" || /pistackverifier/i.test(request.headers.get("user-agent") ?? "") ||
+  if (["x-pistack-qa", "x-preview"].some(name => request.headers.has(name)) ||
+      ["qa", "preview", "replay"].some(name => searchParams.has(name)) ||
+      searchParams.get("internal") === "1" || /pistackverifier/i.test(request.headers.get("user-agent") ?? "") ||
       ["x-pistack-internal", "x-pistack-synthetic"].some(name => /^(1|true)$/i.test(request.headers.get(name) ?? ""))) {
     return true;
   }
@@ -232,12 +254,11 @@ const CHECKOUT_COOKIE = "__Host-clearintake_checkout";
 export function trackCheckout(request: Request, ctx: ExecutionContext, response: Response) {
   const h = request.headers;
   const ua = h.get("user-agent") ?? "";
-  if (request.method !== "GET" || shouldSkipTelemetry(request) ||
+  if (response.status !== 307 || request.method !== "GET" || shouldSkipTelemetry(request) ||
       h.get("sec-fetch-mode") !== "navigate" || h.get("sec-fetch-dest") !== "document" ||
       h.get("sec-fetch-user") !== "?1" ||
-      !["none", "same-origin", "same-site", "cross-site"].includes(h.get("sec-fetch-site") ?? "") ||
-      !/^Mozilla\/5\.0\b/i.test(ua) || CRAWLER_UA_RE.test(ua) || /preview|python/i.test(ua) ||
-      (request.cf?.botManagement as { verifiedBot?: boolean } | undefined)?.verifiedBot ||
+      h.get("sec-fetch-site") !== "same-origin" ||
+      !/^Mozilla\/5\.0\b/i.test(ua) || isCrawlerRequest(request) ||
       ["purpose", "sec-purpose", "x-purpose", "x-moz", "x-request-purpose"].some(name =>
         /prefetch|prerender|preview/i.test(h.get(name) ?? "")) ||
       h.get("cookie")?.split(";").some(pair => pair.trim() === CHECKOUT_COOKIE + "=1")) return;
@@ -264,13 +285,16 @@ export function emitOpsTelemetry(
 
   const route = event.route ?? sanitizeTelemetryRoute(pathname);
   const ua = request.headers.get("user-agent") || "";
-  const isCrawler = ua.trim().length < 8 || CRAWLER_UA_RE.test(ua);
+  const knownMcpClient = event.stage === "mcp_call" && !!event.clientInfo && event.clientInfo.name !== "unknown";
+  const isCrawler = (!knownMcpClient && ua.trim().length < 8) || isCrawlerRequest(request, knownMcpClient);
 
   const payload = {
     app: CLEARINTAKE_APP_SLUG,
     kind: event.kind,
     route,
     stage: event.stage,
+    toolName: event.toolName,
+    clientInfo: event.clientInfo,
     rule: event.rule,
     category: event.category,
     errorName: event.errorName,
@@ -281,11 +305,14 @@ export function emitOpsTelemetry(
     isBot: typeof event.isBot === "boolean" ? event.isBot : isCrawler,
   };
 
-  const opsPromise = fetch(OPS_INGEST_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
+  const opsPromise = (async () => {
+    const ipHash = event.kind === "funnel" ? await hashedIp(request) : undefined;
+    return fetch(OPS_INGEST_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, ipHash }),
+    });
+  })()
     .then(() => undefined)
     .catch(() => undefined);
 

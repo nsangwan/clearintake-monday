@@ -64,13 +64,21 @@ export function samplePortal(portal: PortalSnapshot) {
   if (seeded(portal.workspaceId, portal.template.sourcePrompt) || portal.template.templateId.startsWith("tpl_demo_") ||
       portal.clientEntityName === "Acme Logistics Pvt Ltd" || portal.mondayItemId === "99201455" ||
       markedTraffic({ itemId: portal.mondayItemId, prompt: portal.template.sourcePrompt })) return true;
-  const samples = Object.values(buildPortalSamplePayloads(portal.clientEntityName)).flat();
-  return portal.slots.some(slot => slot.uploads.some(doc =>
-    /^(sample|demo|seed|preview)/i.test(doc.originalFilename) ||
-    samples.some(s => s.filename === doc.originalFilename || s.content.trim().slice(0, 320) === doc.contentPreview)));
+  return sampleDocuments(portal);
 }
 
-function excluded(request: Request) {
+// A built-in checklist can receive original documents. Check the submitted files separately.
+export function sampleDocuments(portal: PortalSnapshot, uploads = portal.slots.flatMap(slot => slot.uploads)) {
+  // The studio pre-fills this workspace even for new client links.
+  const source = portal.workspaceId === "ws-clearintake-demo" ? "" : portal.workspaceId;
+  if (portal.clientEntityName === "Acme Logistics Pvt Ltd" || markedTraffic({ itemId: portal.mondayItemId, source })) return true;
+  const samples = Object.values(buildPortalSamplePayloads(portal.clientEntityName)).flat();
+  return uploads.some(doc =>
+    /^(sample|demo|seed|preview)/i.test(doc.originalFilename) ||
+    samples.some(s => s.filename === doc.originalFilename || s.content.trim().slice(0, 320) === doc.contentPreview));
+}
+
+export function excludedRunRequest(request: Request) {
   const h = request.headers;
   if (shouldSkipTelemetry(request) || isCrawlerRequest(request) ||
       ["X-ClearIntake-Sample", "X-PiStack-Sample", "X-PiStack-QA", "X-Preview", "X-Ops-Telemetry-Test"]
@@ -80,6 +88,7 @@ function excluded(request: Request) {
         .some(key => /preview|prefetch|prerender/i.test(h.get(key) ?? ""))) return true;
   return [request.url, h.get("referer")].some(value => {
     if (!value) return false;
+    if (!URL.canParse(value)) return true;
     const url = new URL(value);
     return url.protocol !== "https:" || /\.workers\.dev$|\.pages\.dev$|^preview\./i.test(url.hostname) ||
       ["qa", "internal", "preview", "sample", "seed", "seeded", "replay", "demo"].some(key => url.searchParams.has(key));
@@ -99,7 +108,7 @@ export function capture(ctx: ExecutionContext | undefined, request: Request, tok
 }
 
 async function sendRun(request: Request, token: string, run: Run) {
-  if (excluded(request)) return;
+  if (excludedRunRequest(request)) return;
   const body = JSON.stringify({
     app, runId: crypto.randomUUID(), route: routes[run.action],
     inputPayload: { action: run.action, itemCount: run.itemCount },

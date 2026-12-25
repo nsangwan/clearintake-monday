@@ -79,7 +79,6 @@ function renderShell(params: {
   <script>${feedbackScript}</script>
   ${params.scriptUrl ? `<script src="${params.scriptUrl}" defer></script>` : ""}
   ${params.inlineScript ? `<script>${params.inlineScript}</script>` : ""}
-  <script defer src="https://ops.pistacks.com/beacon.js?v=1.0.1" data-app="clearintake-monday"></script>
 </body>
 </html>`;
 }
@@ -850,24 +849,6 @@ export function renderPricingPage(options?: { polarCheckoutUrl?: string | null }
     title: "Pricing (monday.com Native & Standalone Web) — ClearIntake",
     currentPath: "/pricing",
     bodyHtml: renderDualPricingBodyHtml(options?.polarCheckoutUrl),
-    inlineScript: `
-      document.querySelectorAll("[data-intent-source]").forEach((el) => {
-        el.addEventListener("click", (event) => {
-          event.stopPropagation();
-          const source = el.getAttribute("data-intent-source") || "pricing-page";
-          const tier = el.getAttribute("data-intent-tier") || "pro";
-          try {
-            const p = fetch("/api/v1/intent", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "upgrade_click", source, tier }),
-              keepalive: true,
-            });
-            if (p && typeof p.catch === "function") p.catch(() => {});
-          } catch {}
-        });
-      });
-    `,
   });
 }
 

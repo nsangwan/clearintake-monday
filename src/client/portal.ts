@@ -4,7 +4,6 @@ import {
   renderSlotProDeliverableCardHtml,
 } from "../proDeliverables";
 import { decodeCsv } from "../csv";
-import { setupUpgradeCtaBeacon } from "./proCardClient";
 
 interface CheckFindingDto {
   check: string;
@@ -147,14 +146,13 @@ function setupDialogLightDismissFallback(): void {
 
 function bootPortal(): void {
   setupDialogLightDismissFallback();
-  setupUpgradeCtaBeacon();
   const root = document.getElementById("portal-app");
   if (!root) return;
   const token = root.dataset.portalToken || "";
   if (!token) return;
   const polarCheckoutUrl = root.dataset.polarCheckoutUrl || "";
   const proCtaHref = polarCheckoutUrl || "/checkout/pro";
-  const proCheckoutExternal = polarCheckoutUrl.startsWith("https://");
+  const proCheckoutExternal = Boolean(polarCheckoutUrl);
 
   const progressEl = document.getElementById("portal-progress-bar") as HTMLProgressElement | null;
   const progressLabel = document.getElementById("portal-progress-label");

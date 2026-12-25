@@ -11,7 +11,7 @@
     "types": "wrangler types",
     "build:client": "node scripts/build-client.mjs",
     "build": "npm run build:client && tsc --noEmit && wrangler deploy --dry-run",
-    "dev": "npm run build:client && wrangler dev",
+    "dev": "npm run build:client && wrangler dev --infer-origin-from-routes=false",
     "test": "vitest run",
     "deploy": "npm run build:client && wrangler deploy"
   },

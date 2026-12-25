@@ -1,5 +1,5 @@
 import { pdfText } from "./statementText";
-import { capture, forwardFeedback, markedTraffic, samplePortal, seeded } from "./evals";
+import { capture, excludedRunRequest, forwardFeedback, markedTraffic, samplePortal, sampleDocuments, seeded } from "./evals";
 import mondayManifest from "../monday-app-manifest.json";
 import {
   type ConversionBindings,
@@ -23,7 +23,7 @@ import {
   handleMcpPostJsonRpc,
 } from "./mcp";
 import { IntakePortalDO } from "./portalDo";
-import { emitOpsTelemetry, reportUnhandledWorkerError, trackCheckout } from "./telemetry";
+import { emitOpsTelemetry, reportUnhandledWorkerError, sanitizeTelemetryRoute, shouldSkipTelemetry, trackCheckout } from "./telemetry";
 import { DEMO_TEMPLATES } from "./templates";
 import type { PlanTier } from "./types";
 import {
@@ -114,9 +114,15 @@ function getWorkspaceStub(env: Env, workspaceId: string): DurableObjectStub<Inta
   return env.INTAKE_PORTAL_DO.getByName(workspaceId);
 }
 
+function checkoutHref(env: Env) {
+  const url = resolveCheckoutConfig(env as ConversionBindings).checkout.pro;
+  return url?.startsWith("https://buy.polar.sh/") ? "/checkout/pro" : url;
+}
+
 const MCP_CORS_HEADERS: Readonly<Record<string, string>> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": MCP_HTTP_METHODS.join(", "),
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
   "Access-Control-Allow-Headers":
     "Content-Type, Authorization, X-API-Key, X-Workspace-Id, Mcp-Session-Id",
 };
@@ -136,7 +142,12 @@ function withCors(response: Response): Response {
   });
 }
 
-function htmlResponse(html: string, status = 200): Response {
+function htmlResponse(request: Request, html: string, status = 200): Response {
+  // The shared beacon sends location.pathname and document.referrer verbatim.
+  const portal = new URL(request.url).pathname.startsWith("/p/");
+  if (!portal && !shouldSkipTelemetry(request)) {
+    html = html.replace("</body>", '<script defer src="https://ops.pistacks.com/beacon.js?v=1.0.1" data-app="clearintake-monday"></script></body>');
+  }
   return new Response(html, {
     status,
     headers: {
@@ -144,7 +155,7 @@ function htmlResponse(html: string, status = 200): Response {
       "Content-Security-Policy":
         "frame-ancestors 'self' https://*.monday.com https://monday.com; script-src 'self' 'unsafe-inline' https://ops.pistacks.com https://*.monday.com; connect-src 'self' https://ops.pistacks.com https://api.monday.com https://*.monday.com;",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Referrer-Policy": portal ? "no-referrer" : "strict-origin-when-cross-origin",
     },
   });
 }
@@ -268,7 +279,7 @@ const routes = {
         const checkout = resolvePublicPolarCheckoutUrl(env as ConversionBindings);
         const response = checkout && new URL(checkout).hostname === "buy.polar.sh"
           ? new Response(null, { status: 307, headers: { Location: checkout } })
-          : htmlResponse(renderPricingPage({ polarCheckoutUrl: null }));
+          : htmlResponse(request, renderPricingPage({ polarCheckoutUrl: null }));
         response.headers.set("Cache-Control", "no-store");
         trackCheckout(request, ctx, response);
         return response;
@@ -282,7 +293,7 @@ const routes = {
         JSON.stringify({
           message: "incoming_request",
           method: request.method,
-          path: pathname,
+          path: sanitizeTelemetryRoute(pathname),
         }),
       );
 
@@ -389,38 +400,36 @@ const routes = {
       // 2. Surface 1 & Marketplace Compliance Pages
       if (method === "GET" && (pathname === "/" || pathname === "/board-view" || pathname === "/monday-view")) {
         if (pathname === "/") {
-          const checkoutConfig = resolveCheckoutConfig(env as ConversionBindings);
           const checkoutSuccess = url.searchParams.get("checkout") === "success";
-          return htmlResponse(
+          return htmlResponse(request,
             renderStudioPage("/", {
-              polarCheckoutUrl: checkoutConfig.checkout.pro,
+              polarCheckoutUrl: checkoutHref(env),
               checkoutSuccess,
             }),
           );
         }
-        return htmlResponse(renderStudioPage(pathname));
+        return htmlResponse(request, renderStudioPage(pathname));
       }
       if (method === "GET" && pathname === "/monday-pricing") {
-        return htmlResponse(renderMondayPricingPage());
+        return htmlResponse(request, renderMondayPricingPage());
       }
       if (method === "GET" && pathname === "/pricing") {
-        const checkoutConfig = resolveCheckoutConfig(env as ConversionBindings);
-        return htmlResponse(renderPricingPage({ polarCheckoutUrl: checkoutConfig.checkout.pro }));
+        return htmlResponse(request, renderPricingPage({ polarCheckoutUrl: checkoutHref(env) }));
       }
       if (method === "GET" && pathname === "/demo-video") {
-        return htmlResponse(renderDemoVideoPage());
+        return htmlResponse(request, renderDemoVideoPage());
       }
       if (method === "GET" && pathname === "/how-to-use") {
-        return htmlResponse(renderHowToUsePage());
+        return htmlResponse(request, renderHowToUsePage());
       }
       if (method === "GET" && pathname === "/privacy") {
-        return htmlResponse(renderPrivacyPage());
+        return htmlResponse(request, renderPrivacyPage());
       }
       if (method === "GET" && pathname === "/terms") {
-        return htmlResponse(renderTermsPage());
+        return htmlResponse(request, renderTermsPage());
       }
       if (method === "GET" && pathname === "/support") {
-        return htmlResponse(renderSupportPage());
+        return htmlResponse(request, renderSupportPage());
       }
       if (method === "GET" && pathname === "/robots.txt") {
         return new Response(buildRobotsTxt(), {
@@ -458,17 +467,20 @@ const routes = {
         const token = decodeURIComponent(pathname.slice(3));
         const routed = parsePortalTokenRouting(token);
         if (!routed) {
-          return htmlResponse(renderInvalidPortalPage(), 404);
+          return htmlResponse(request, renderInvalidPortalPage(), 404);
         }
         const stub = getWorkspaceStub(env, routed.workspaceId);
         const portal = await stub.getPortalByToken(token);
         if (!portal) {
-          return htmlResponse(renderInvalidPortalPage(), 404);
+          return htmlResponse(request, renderInvalidPortalPage(), 404);
         }
-        const checkoutConfig = resolveCheckoutConfig(env as ConversionBindings);
-        return htmlResponse(
+        if (request.method === "GET" && request.headers.get("sec-fetch-mode") === "navigate" &&
+            request.headers.get("sec-fetch-dest") === "document" && !excludedRunRequest(request)) {
+          emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "pageview", route: "/p/:portalToken" });
+        }
+        return htmlResponse(request,
           renderClientPortalPage(portal, {
-            polarCheckoutUrl: checkoutConfig.checkout.pro,
+            polarCheckoutUrl: checkoutHref(env),
           }),
         );
       }
@@ -532,15 +544,15 @@ const routes = {
           save,
           forceDeterministic,
         });
-        if (evalToken && !markedTraffic(body) && !seeded(workspaceId, prompt)) capture(ctx, request, evalToken, {
+        const ownInput = !excludedRunRequest(request) && !markedTraffic(body) && !seeded(workspaceId, prompt);
+        if (evalToken && ownInput) capture(ctx, request, evalToken, {
           action: "compile", itemCount: result.template.slots.length,
         });
         emitOpsTelemetry(request, ctx, {
           kind: "funnel",
           route: "/api/v1/compile-template",
-          stage: "real_run",
+          stage: ownInput ? "real_run" : "sample_run",
           context: `slots:${result.template.slots.length}`,
-          isBot: false,
         });
         return jsonResponse({ ok: true, ...result });
       }
@@ -767,17 +779,21 @@ const routes = {
             fileSha256,
             forceDeterministic,
           });
-          if (evalToken && !marked && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
+          const ownInput = !excludedRunRequest(request) && !marked && !sampleDocuments(result.portal, [result.uploadedDocument]);
+          if (evalToken && ownInput && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
             action: "upload", itemCount: 1, findingCount: result.uploadedDocument.checks.length,
             passed: result.uploadedDocument.verificationStatus === "verified",
           });
           emitOpsTelemetry(request, ctx, {
             kind: "funnel",
             route: "/api/v1/portal/:token/upload",
-            stage: "real_run",
-            context: `slot:${slotId}:${result.uploadedDocument.verificationStatus}`,
-            isBot: false,
+            stage: ownInput ? "real_run" : "sample_run",
+            context: result.uploadedDocument.verificationStatus,
           });
+          if (ownInput && result.uploadedDocument.verificationStatus === "verified") {
+            emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "own_data_success" });
+          }
+
           for (const check of result.uploadedDocument.checks) {
             if (!check.passed) {
               emitOpsTelemetry(request, ctx, {
@@ -834,15 +850,16 @@ const routes = {
             token,
             mondayApiTokenOverride,
           });
-          if (evalToken && !markedTraffic(body) && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
+          const ownInput = !excludedRunRequest(request) && !markedTraffic(body) &&
+            result.portal.slots.some(slot => slot.uploads.length > 0) && !sampleDocuments(result.portal);
+          if (evalToken && ownInput && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
             action: "finalize", itemCount: result.portal.slots.length,
           });
           emitOpsTelemetry(request, ctx, {
             kind: "funnel",
             route: "/api/v1/portal/:token/finalize",
-            stage: "real_run",
+            stage: ownInput ? "real_run" : "sample_run",
             context: "packet_finalized",
-            isBot: false,
           });
           return jsonResponse({ ok: true, ...result });
         }
@@ -875,7 +892,7 @@ const routes = {
           JSON.stringify({
             message: "request_failed",
             method: request.method,
-            path: pathname,
+            path: sanitizeTelemetryRoute(pathname),
             status,
             error: message,
           }),

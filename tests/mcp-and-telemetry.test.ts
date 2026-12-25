@@ -382,7 +382,9 @@ describe("ClearIntake Streamable HTTP MCP Server (/mcp & /.well-known/mcp.json)"
 
 describe("PiStack Ops Telemetry, Beacon CSP & IndexNow Routes", () => {
   it("injects ops.pistacks.com/beacon.js on HTML pages with CSP script-src/connect-src and serves IndexNow key", async () => {
-    const htmlRes = await exports.default.fetch("https://clearintake.example/");
+    const preview = await exports.default.fetch("http://localhost:5103/");
+    expect(await preview.text()).not.toContain("beacon.js");
+    const htmlRes = await exports.default.fetch("https://clearintake.pistacks.com/");
     expect(htmlRes.status).toBe(200);
     const csp = htmlRes.headers.get("Content-Security-Policy") || "";
     expect(csp).toContain("script-src");
