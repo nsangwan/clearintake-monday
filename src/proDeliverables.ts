@@ -180,10 +180,10 @@ export function renderProDeliverableCardHtml(model: ProDeliverableCardModel): st
       </div>
       <${hTag} class="pro-card-title">${escapeHtml(model.headline)}</${hTag}>
     </header>
-    <div class="pro-card-body">
+    ${model.trigger === "verification_passed" ? "" : `<div class="pro-card-body">
       <p class="pro-card-summary">${escapeHtml(model.summary)}</p>
       <ul class="pro-deliverables-list">${itemsHtml}</ul>
-    </div>
+    </div>`}
     <footer class="pro-card-footer">
       <a
         class="btn-primary pro-upgrade-cta"
@@ -192,8 +192,8 @@ export function renderProDeliverableCardHtml(model: ProDeliverableCardModel): st
         data-intent-tier="pro"
         data-pro-trigger="${escapeHtml(model.trigger)}"
       >${escapeHtml(model.ctaHref === "/checkout/pro" ? "Upgrade to Firm Pro ($49/mo) via Polar" : model.ctaText)}</a>
-      ${feedback}
       ${wiseBtnHtml}
+      ${feedback}
     </footer>
   </article>`;
 }
@@ -289,7 +289,7 @@ export function buildSlotProCardModel(
   return {
     trigger: "verification_passed",
     badgeLabel: "Verified Intake Ready",
-    headline: "Scale automated verification across every client & monday.com board",
+    headline: "Automate client follow-ups and sync verified packets to monday.com",
     summary: `Checks verified for ${slotState.slot.title}. Unlock the full production verification stack with ClearIntake Pro:`,
     deliverables: [...PRO_DELIVERABLES],
     ctaText: `Upgrade to ClearIntake Pro${priceSuffix} — unlock hosted portals & unlimited sync`,

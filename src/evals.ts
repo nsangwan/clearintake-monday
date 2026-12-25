@@ -78,9 +78,9 @@ export function sampleDocuments(portal: PortalSnapshot, uploads = portal.slots.f
     samples.some(s => s.filename === doc.originalFilename || s.content.trim().slice(0, 320) === doc.contentPreview));
 }
 
-export function excludedRunRequest(request: Request) {
+export function excludedRunRequest(request: Request, knownMcpClient = false) {
   const h = request.headers;
-  if (shouldSkipTelemetry(request) || isCrawlerRequest(request) ||
+  if (shouldSkipTelemetry(request) || isCrawlerRequest(request, knownMcpClient) ||
       ["X-ClearIntake-Sample", "X-PiStack-Sample", "X-PiStack-QA", "X-Preview", "X-Ops-Telemetry-Test"]
         .some(key => h.has(key)) ||
       /preview|playwright|uptime|monitor|phantomjs/i.test(h.get("user-agent") ?? "") ||

@@ -410,6 +410,10 @@ const routes = {
         return await handleLeadPost(request, env as ConversionBindings, ctx);
       }
 
+      if (method === "GET" && pathname === "/api/v1/board") {
+        return Response.redirect(new URL("/board-view", url).href, 307);
+      }
+
       // 2. Surface 1 & Marketplace Compliance Pages
       if (method === "GET" && (pathname === "/" || pathname === "/board-view" || pathname === "/monday-view")) {
         if (pathname === "/") {
@@ -784,7 +788,7 @@ const routes = {
             return jsonResponse({ ok: false, error: "Export Excel statements as CSV with a Date column (YYYY-MM-DD), or paste the statement period as text." }, 415);
           }
           const { ownInput, firstSuccess, ...result } = await stub.uploadDocumentByToken({
-            eligibleRun: !excludedRunRequest(request) && !marked &&
+            eligibleRun: !excludedRunRequest(request) && !marked && !markedTraffic({ filename }) &&
               (request.headers.get("user-agent") ?? "").trim().length >= 8,
             csvUpload: csvUpload || /\.csv$/i.test(filename),
             token,

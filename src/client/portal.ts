@@ -227,9 +227,10 @@ function bootPortal(): void {
             .join("");
         }
         if (s.uploads.length > 0) {
-          html += renderSlotProDeliverableCardHtml(s, proCtaHref, {
+          const offer = renderSlotProDeliverableCardHtml(s, proCtaHref, {
             externalCheckout: proCheckoutExternal,
           });
+          html = s.status === "verified" ? offer + html : html + offer;
         }
         findingsBox.innerHTML = html;
       }
@@ -333,6 +334,7 @@ function bootPortal(): void {
           ok?: boolean;
           error?: string;
           portal?: PortalSnapshotDto;
+          uploadedDocument?: PortalUploadDto;
         };
         if (!res.ok || !payload.portal) {
           if (statusNote) {
@@ -342,7 +344,11 @@ function bootPortal(): void {
         }
         updateLivePortalUi(payload.portal);
         if (statusNote) {
-          statusNote.textContent = "Verification complete — inspect the automated check breakdown and assistant guidance.";
+          statusNote.textContent = payload.uploadedDocument?.verificationStatus === "verified"
+            ? "Document verified. Your checks are below."
+            : "Review the checks below to see what needs attention.";
+          const offer = document.getElementById(`slot-findings-${slotId}`)?.querySelector('[data-pro-trigger="verification_passed"]');
+          (offer ?? statusNote).scrollIntoView({ block: "nearest" });
         }
       } finally {
         if (submitBtn) submitBtn.disabled = false;

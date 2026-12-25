@@ -577,7 +577,7 @@ it("counts only activated checkout navigations and shares a 30s cookie across al
   }
 });
 
-it("keeps MCP discovery, malformed calls and repairable failures offline with first-party upgrade links", async () => {
+it("attributes discovery and keeps malformed calls and repairable failures offline with first-party upgrade links", async () => {
   const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
   const meta = { upgrade: {
     pro: { checkoutUrl: TRACKED_CHECKOUT_URL },
@@ -598,6 +598,9 @@ it("keeps MCP discovery, malformed calls and repairable failures offline with fi
       else if (["tools/call", "unknown", "parse"].includes(method)) expect(body).toMatchObject({ error: { data: { _meta: meta } } });
       else expect(body).toMatchObject({ result: { _meta: meta } });
     }
+    expect(spy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).toolName))
+      .toEqual(["initialize", "tools/list", "ping"]);
+    spy.mockClear();
     for (const [name, args, rule] of [
       ["verify_business_identifiers", { identifier: "dummy" }, "MCP_MISSING_IDENTIFIERS"],
       ["verify_business_identifiers", { identifiers: ["DE00370400440532013000", "27AABCU9603R1ZM"] }, "tax_id_checksum:GSTIN"],

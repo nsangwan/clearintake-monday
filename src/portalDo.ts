@@ -972,7 +972,7 @@ export class IntakePortalDO extends DurableObject<Env> {
     const ownInput = !!params.eligibleRun && !sampleDocuments(finalPortal, [uploadedDocument]);
     let firstSuccess = false;
     if (ownInput && passesOtherChecks(uploadedDocument)) {
-      // Count a passing file once per portal slot, even on concurrent retries.
+      // Count a passing file once per portal, even on concurrent retries.
       // Sample months may help demonstrate the UI but cannot earn a real success.
       const key = JSON.stringify([auth.portalRow.id, params.slotId]);
       const kv = this.ctx.storage.kv;
@@ -985,8 +985,8 @@ export class IntakePortalDO extends DurableObject<Env> {
         kv.put(key, [...months]);
         realCoverage = required.every(m => months.has(m)) && required.some(m => detected.includes(m));
       }
-      const successKey = key + contentSha256;
-      if (verificationStatus === "verified" && realCoverage && !kv.get(successKey)) {
+      const successKey = JSON.stringify([auth.portalRow.id, contentSha256]);
+      if (verificationStatus === "verified" && realCoverage && !kv.get(successKey) && !kv.get(key + contentSha256)) {
         kv.put(successKey, true);
         firstSuccess = true;
       }

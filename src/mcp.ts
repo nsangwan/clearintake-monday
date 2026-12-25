@@ -1,8 +1,8 @@
 import { buildUpgrade, FREE_MCP_MONTHLY_CHECK_LIMIT, hostedUpgrade, repairLinks } from "./upgrade";
-import { capture, markedTraffic } from "./evals";
+import { capture, excludedRunRequest, markedTraffic } from "./evals";
 import registry from "../server.json";
 import { BILLING_CURRENCIES } from "./conversion";
-import { canonicalizeMcpToolArguments } from "./mcpCanonicalize";
+import { canonicalizeMcpToolArguments, type McpToolName } from "./mcpCanonicalize";
 import { emitOpsTelemetry, hashedIp } from "./telemetry";
 import { buildMcpProUpgrade } from "./proDeliverables";
 import type { TaxIdType } from "./types";
@@ -645,6 +645,14 @@ export async function handleMcpPostJsonRpc(
   }
 
   const clientInfo = { name: mcpClientName(request, body.params) };
+  if (method === "initialize" || method === "tools/list" || method === "resources/list" ||
+      method === "prompts/list" || method === "ping") {
+    emitOpsTelemetry(request, ctx, { kind: "funnel", route: "/mcp", stage: "mcp_call", toolName: method, clientInfo });
+  }
+  if (method === "resources/list" || method === "prompts/list") {
+    const list = method === "resources/list" ? { resources: [] } : { prompts: [] };
+    return Response.json({ jsonrpc: "2.0", id: rpcId, result: { ...list, _meta: { upgrade } } });
+  }
   if (method === "initialize") {
     return Response.json({
       jsonrpc: "2.0",
@@ -697,7 +705,14 @@ export async function handleMcpPostJsonRpc(
       body.params && typeof body.params === "object" && !Array.isArray(body.params)
         ? (body.params as Record<string, unknown>)
         : {};
-    const sample = !evalToken || markedTraffic(body);
+    const sample = markedTraffic(body);
+    const verifiedInput = (toolName: McpToolName, input: unknown) => {
+      const known = clientInfo.name !== "unknown";
+      if (excludedRunRequest(request, known) || (!known && (request.headers.get("user-agent") ?? "").trim().length < 8)) return;
+      emitOpsTelemetry(request, ctx, {
+        kind: "funnel", route: "/mcp", stage: "own_data_success", toolName, clientInfo,
+      }, JSON.stringify(input));
+    };
     const toolName = typeof params.name === "string" ? params.name.trim() : "";
 
     if (toolName === "verify_business_identifiers" || toolName === "verify_statement_month_coverage") {
@@ -894,6 +909,7 @@ export async function handleMcpPostJsonRpc(
       }
       const examples = MCP_TOOLS_CATALOG[0].inputSchema.properties.identifier!.examples;
       if (!sample && !results.some(r => examples.some(id => normalizeGSTIN(id) === normalizeGSTIN(r.normalized)))) {
+        if (passed) verifiedInput(toolName, args.documentText || [...new Set(results.map(r => normalizeGSTIN(r.normalized)))].sort());
         capture(ctx, request, evalToken, { action: toolName, itemCount: results.length, passed, findingCount: invalidCount });
       }
       if (results.length) emitOpsTelemetry(request, ctx, {
@@ -1236,6 +1252,7 @@ export async function handleMcpPostJsonRpc(
         return JSON.stringify(args.statements) === JSON.stringify(fixture.statements);
       });
       if (!sample && !catalogSample) {
+        verifiedInput(toolName, args.statements);
         capture(ctx, request, evalToken, { action: toolName, itemCount: requiredMonths.length, passed: check.passed });
       }
       emitOpsTelemetry(request, ctx, {

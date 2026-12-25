@@ -136,27 +136,64 @@ describe("funnel attribution", () => {
       .map(([, init]) => JSON.parse(String(init?.body))).filter(e => e.kind === "funnel");
   }
 
-  it("carries only known clients from initialize and never counts discovery", async () => {
+  it("carries only known clients from initialize across discovery and both tools", async () => {
     const ops = mockOps();
     const rpc = (method: string, params: unknown, extra = {}) =>
       send("/mcp", JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), { ...headers, ...extra });
     const init = await rpc("initialize", { clientInfo: { name: "Cursor" } });
     const session = init.headers.get("Mcp-Session-Id")!;
     expect(session).toBeTruthy();
-    await rpc("tools/list", {});
-    expect(events(ops)).toEqual([]);
+    const discovery = ["tools/list", "resources/list", "prompts/list", "ping"];
+    for (const method of discovery) {
+      const res = await rpc(method, {}, { "Mcp-Session-Id": session });
+      expect(await res.json()).toHaveProperty("result._meta.upgrade");
+    }
+    expect(events(ops)).toMatchObject(["initialize", ...discovery].map(toolName => ({
+      stage: "mcp_call", toolName, clientInfo: { name: "cursor" },
+    })));
+    ops.mockClear();
     const tool = { name: "verify_business_identifiers", arguments: { identifier: "27AABCU9603R1ZN" } };
     await rpc("tools/call", tool, { "Mcp-Session-Id": session, "User-Agent": "python-httpx/0.28" });
     await rpc("tools/call", { ...tool, clientInfo: { name: "private@example.com" } });
     await rpc("tools/call", { name: "verify_statement_month_coverage", clientInfo: { name: "codex" },
       arguments: { requiredStartMonth: "2026-01", requiredMonthsCount: 1, statements: ["2026-01"] } });
-    const calls = events(ops);
+    const calls = events(ops).filter(e => e.stage === "mcp_call");
     expect(calls).toMatchObject([
       { stage: "mcp_call", clientInfo: { name: "cursor" }, isBot: false, toolName: tool.name, ipHash: expect.stringMatching(/^[a-f0-9]{16}$/) },
       { stage: "mcp_call", clientInfo: { name: "unknown" }, toolName: tool.name, ipHash: calls[0].ipHash },
       { stage: "mcp_call", clientInfo: { name: "codex" }, toolName: "verify_statement_month_coverage" },
     ]);
     expect(JSON.stringify(calls)).not.toMatch(/private@|192\.0\.2|27AABCU|arguments/);
+  });
+
+  it("keys successful MCP retries without sending identifiers or counting bots, samples or failures", async () => {
+    const ops = mockOps();
+    const verify = (identifier: string, extra = {}, sample = false) => send("/mcp", JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "tools/call",
+      params: { name: "verify_business_identifiers", arguments: { identifier, sample } },
+    }), { ...headers, ...extra });
+    await verify("ABCPE1234F", { "User-Agent": "Googlebot" });
+    await verify("ABCPE1234F", {}, true);
+    await verify("12-3456789");
+    await verify("27AABCU9603R1ZM");
+    await verify("ABCPE1234F");
+    await verify("abcpe1234f");
+    await verify("ABCPE1235F");
+    const successes = ops.mock.calls.filter(([url, init]) =>
+      url === "https://ops.pistacks.com/v1/ingest" && JSON.parse(String(init?.body)).stage === "own_data_success");
+    expect(successes).toHaveLength(3);
+    const keys = successes.map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(keys[0]).toMatch(/^[a-f0-9]+$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(JSON.stringify(successes)).not.toMatch(/ABCPE/i);
+  });
+
+  it("routes the board shortcut to the embedded studio", async () => {
+    const res = await send("/api/v1/board");
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(origin + "/board-view");
+    expect((await send("/board-view")).status).toBe(200);
   });
 
   it("excludes wrong-holder months and verifies concurrent complementary statements once", async () => {
@@ -222,6 +259,37 @@ describe("funnel attribution", () => {
     expect(events(ops).filter(e => e.stage === "own_data_success")).toMatchObject([
       { route: "/api/v1/portal/:token/upload", isBot: false },
     ]);
+  });
+
+  it("counts a verified multipart file once across filenames and slots, excluding bots and samples", async () => {
+    const ops = mockOps();
+    const created = await send("/api/v1/portals", JSON.stringify({
+      workspaceId: "firm-multipart", templateId: "tpl_demo_vendor_kyb_gstin", clientEntityName: "River Consulting Ltd",
+    }), headers);
+    const { portal } = await created.json() as { portal: PortalSnapshot };
+    const upload = async (filename: string, slotId: string, ua = headers["User-Agent"]) => {
+      const body = new FormData();
+      body.set("slotId", slotId);
+      body.set("forceDeterministic", "true");
+      body.set("file", new File(["Account Holder: River Consulting Ltd\nIBAN: DE89370400440532013000\nPAN: ABCPE1234F"], filename));
+      const ctx = createExecutionContext();
+      const res = await worker.fetch(new Request(origin + "/api/v1/portal/" + portal.token + "/upload", {
+        method: "POST", body, headers: { ...headers, "User-Agent": ua },
+      }), bindings, ctx);
+      await waitOnExecutionContext(ctx);
+      expect(await res.json()).toHaveProperty("uploadedDocument.verificationStatus", "verified");
+    };
+    await upload("bank-sample.txt", "iban_bank_proof");
+    await upload("bank.txt", "iban_bank_proof", "Googlebot");
+    expect(events(ops).some(e => e.stage === "own_data_success")).toBe(false);
+    await upload("bank.txt", "iban_bank_proof");
+    await upload("copy.txt", "gstin_vat_certificate");
+    expect(events(ops).filter(e => e.stage === "own_data_success")).toHaveLength(1);
+    const html = await (await send("/p/" + portal.token)).text();
+    const findings = html.slice(html.indexOf('id="slot-findings-iban_bank_proof"')).split("upload-audit-card")[0];
+    expect(findings).toContain("($49/mo)");
+    expect(findings).toContain('href="/checkout/pro"');
+    expect(findings).toContain('href="/?wise=1"');
   });
 
   it("counts only verified original uploads as successes, even on a built-in checklist", async () => {

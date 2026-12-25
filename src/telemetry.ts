@@ -39,11 +39,15 @@ let ipKey: Promise<CryptoKey> | undefined;
 export async function hashedIp(request: Request): Promise<string | undefined> {
   const ip = request.headers.get("cf-connecting-ip")?.trim();
   if (!ip) return;
+  return telemetryHash(ip);
+}
+
+async function telemetryHash(value: string) {
   const encoder = new TextEncoder();
   const secret = (env as Env & { TELEMETRY_HASH_KEY?: string }).TELEMETRY_HASH_KEY;
   ipKey ??= crypto.subtle.importKey("raw", secret ? encoder.encode(secret) : crypto.getRandomValues(new Uint8Array(32)),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = await crypto.subtle.sign("HMAC", await ipKey, encoder.encode(ip));
+  const mac = await crypto.subtle.sign("HMAC", await ipKey, encoder.encode(value));
   return bytesToHex(new Uint8Array(mac, 0, 8));
 }
 
@@ -74,7 +78,7 @@ export interface OpsTelemetryEvent {
   message?: string;
   stack?: string;
   context?: string;
-  toolName?: "verify_business_identifiers" | "verify_statement_month_coverage";
+  toolName?: "initialize" | "tools/list" | "resources/list" | "prompts/list" | "ping" | "verify_business_identifiers" | "verify_statement_month_coverage";
   clientInfo?: { name: string };
   referrer?: string;
   isBot?: boolean;
@@ -271,6 +275,7 @@ export function emitOpsTelemetry(
   request: Request,
   ctx: ExecutionContext | undefined,
   event: OpsTelemetryEvent,
+  successInput?: string,
 ): void {
   if (shouldSkipTelemetry(request)) {
     return;
@@ -285,7 +290,7 @@ export function emitOpsTelemetry(
 
   const route = event.route ?? sanitizeTelemetryRoute(pathname);
   const ua = request.headers.get("user-agent") || "";
-  const knownMcpClient = event.stage === "mcp_call" && !!event.clientInfo && event.clientInfo.name !== "unknown";
+  const knownMcpClient = route === "/mcp" && !!event.clientInfo && event.clientInfo.name !== "unknown";
   const isCrawler = (!knownMcpClient && ua.trim().length < 8) || isCrawlerRequest(request, knownMcpClient);
 
   const payload = {
@@ -307,9 +312,17 @@ export function emitOpsTelemetry(
 
   const opsPromise = (async () => {
     const ipHash = event.kind === "funnel" ? await hashedIp(request) : undefined;
+    // Ops atomically deduplicates retries across Workers for 30 days.
+    // Only a keyed digest leaves this Worker, never the verified input.
+    const headers = new Headers({ "Content-Type": "application/json" });
+    if (successInput) {
+      headers.set("Idempotency-Key", await telemetryHash(JSON.stringify([
+        event.stage, event.toolName, ipHash, successInput,
+      ])));
+    }
     return fetch(OPS_INGEST_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ ...payload, ipHash }),
     });
   })()

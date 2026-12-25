@@ -850,6 +850,8 @@ tbody th {
   font-size: 0.88rem;
 }
 
+.upload-audit-card, .chat-body { overflow-wrap: anywhere; }
+
 .upload-audit-card {
   background: var(--surface-subtle);
   border: 1px solid var(--border);

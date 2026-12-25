@@ -582,9 +582,10 @@ export function renderClientPortalPage(
           .join("");
       }
       if (s.uploads.length > 0) {
-        initialFindingsHtml += renderSlotProDeliverableCardHtml(s, proCtaHref, {
+        const offer = renderSlotProDeliverableCardHtml(s, proCtaHref, {
           externalCheckout: proCheckoutExternal,
         });
+        initialFindingsHtml = s.status === "verified" ? offer + initialFindingsHtml : initialFindingsHtml + offer;
       }
 
       return `<article class="slot-card" aria-labelledby="slot-title-${escapeHtml(s.slot.slotId)}">
