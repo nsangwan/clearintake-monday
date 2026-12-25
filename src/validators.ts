@@ -603,9 +603,13 @@ function validDate(year: number, month: number, day: number) {
 
 type DateOrder = "dmy" | "mdy";
 function parseStatementDate(value: string, order: DateOrder, sharedYear?: number) {
+  value = value.replace(/([a-z])\.(?=[ -])/gi, "$1")
+    .replace(/^(\d{1,2})\.(\d{1,2})\.(20\d\d)$/, "$1/$2/$3");
   const numeric = /^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(value);
   const iso = /^(20\d\d)-(\d\d)(?:-(\d\d))?$/.exec(value);
   const period = /^(\d{1,2})\/(20\d\d)$/.exec(value);
+  // In "Apr 01 – Jun 30, 2026", 01 is a day, not the year 2001.
+  if (sharedYear && /^[a-z]+ +\d{1,2}$/i.test(value)) value += " " + sharedYear;
   let year, month, day;
   if (numeric) {
     year = +numeric[3]!;
@@ -665,7 +669,9 @@ const periodPattern = new RegExp(
 
 function extractPeriodMonths(text: string): string[] {
   const covered = new Set<string>();
-  const normalized = text.replace(/[\u00a0\u202f\t]/g, " ");
+  const normalized = text.replace(/[\u00a0\u202f\t]/g, " ")
+    .replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)\.(?=\s|[-–—])/gi, "$1")
+    .replace(/\b(\d{1,2})\.(\d{1,2})\.(20\d\d)\b/g, "$1/$2/$3");
   // With a labelled period, also accept dated transaction rows, but
   // ignore incidental dates embedded in prose (issue date, due date).
   const headers = [...normalized.matchAll(/\bstatement\s+period\b\s*[:=-]?\s*(?:from\s+)?/gi)];
@@ -679,11 +685,23 @@ function extractPeriodMonths(text: string): string[] {
           !/\b(?:due|issued|expires)\b/i.test(line)) sources.push(line.trimStart());
     }
   }
-  for (const source of sources) {
+  for (const [index, source] of sources.entries()) {
     for (const match of source.matchAll(periodPattern)) {
       if (headers.length && match.index !== 0) break;
       for (const ym of periodEvidence(match[1]!, match[2])) covered.add(ym);
-      if (headers.length) break;
+      if (!headers.length) continue;
+      // Only extend a labelled period with a list of bare months. Transaction
+      // descriptions and trailing payment dates must never fill a gap.
+      if (index < headers.length && !match[2]) {
+        const rest = source.slice(match[0].length);
+        const list = /^(?: *[,;] *(?:20\d\d-\d\d|\d{1,2}\/20\d\d))+(?= *(?:$|[\r\n]|statement\s+period\b))/i.exec(rest);
+        if (list) {
+          for (const item of list[0].split(/[,;]/).slice(1)) {
+            for (const ym of periodEvidence(item.trim())) covered.add(ym);
+          }
+        }
+      }
+      break;
     }
   }
   return [...covered].sort();

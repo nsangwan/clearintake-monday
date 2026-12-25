@@ -558,7 +558,7 @@ export function renderClientPortalPage(
 
       let initialFindingsHtml = "";
       if (s.missingMonthsSummary) {
-        initialFindingsHtml += `<div class="gap-callout"><strong>Contiguous Date-Coverage Alert:</strong> Verified [${escapeHtml(s.aggregatedCoveredMonths.join(", ") || "none")}], ${escapeHtml(s.missingMonthsSummary)}. Upload the missing months into this slot or log an exception reason.</div>`;
+        initialFindingsHtml += `<div class="gap-callout"><strong>Detected across uploads</strong> [${escapeHtml(s.aggregatedCoveredMonths.join(", ") || "none")}]. <strong>Missing</strong> [${escapeHtml(s.missingMonths.join(", "))}]. Upload the missing statements or explain the gap in chat.</div>`;
       }
       if (s.exception) {
         initialFindingsHtml += `<div class="exception-callout"><strong>Audited Exception Logged:</strong> "${escapeHtml(s.exception.reason)}" (reported by ${escapeHtml(s.exception.reportedBy)})</div>`;
@@ -570,6 +570,7 @@ export function renderClientPortalPage(
               <div>Uploaded: <code>${escapeHtml(u.originalFilename)}</code> → Packet name: <code>${escapeHtml(u.renamedFilename)}</code></div>
               <ul class="checks-list">
                 ${u.checks
+                  .filter(c => c.check !== "month_coverage" || c.passed || s.missingMonths.length > 0)
                   .map(
                     (c) =>
                       `<li class="${c.passed ? "check-pass" : "check-fail"}">${c.passed ? "✓" : "✕"} <strong>${escapeHtml(c.check.replace(/_/g, " "))}:</strong> ${escapeHtml(c.summary)}</li>`,

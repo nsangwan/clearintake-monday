@@ -60,3 +60,33 @@ it("keeps CSV memo ranges out of coverage even after a preamble", () => {
   expect(extractCoveredMonths(rows.replace("Txn Date,Description", "When,Details"), true)).toEqual([]);
   expect(extractCoveredMonths("Statement Period: April 2026 to September 2026\n" + rows + ",extra")).toEqual([]);
 });
+
+it.each(["Jan 1 - Jan 31, 2026", "Jan 01 - Jan 31, 2026", "01/2026", "2026-01"])(
+  "detects just January for %s", period => {
+    expect(extractCoveredMonths("Statement Period: " + period)).toEqual(["2026-01"]);
+  });
+
+it.each(["Apr. 01 – Sept. 30, 2026", "01.04.2026 - 30.09.2026", "01 Apr. to 30 Sept. 2026"])(
+  "validates regional ranges %s", period => {
+    expect(extractCoveredMonths("Statement Period: " + period)).toEqual(six);
+  });
+
+it("rejects impossible days, backwards periods and ambiguous regional dates", () => {
+  for (const period of ["Apr. 31 – Sept. 30, 2026", "Jan 09 - Jan 08, 2026", "01.04.2026 - 02.09.2026"]) {
+    expect(extractCoveredMonths("Statement Period: " + period)).toEqual([]);
+  }
+});
+
+it("preserves gaps across PDF streams, explicit lists and repeated headers", () => {
+  const raw = "%PDF-1.4\n(Created May 2026)\n" + ["04/2026, 2026-06", "Aug. 01 - Sept. 30, 2026"]
+    .map(period => "stream\nBT (Statement Period: " + period + ") Tj ET\nendstream").join("\n");
+  expect(extractCoveredMonths(pdfText(new TextEncoder().encode(raw).buffer)))
+    .toEqual(["2026-04", "2026-06", "2026-08", "2026-09"]);
+});
+
+it("never treats transaction memos or payment deadlines as a list of months", () => {
+  for (const suffix of ["\n2026-04-01,May 2026 to September 2026,100.00", ", 2026-05-12 payment due"]) {
+    expect(extractCoveredMonths("Statement Period: April 2026" + suffix)).toEqual(["2026-04"]);
+  }
+  expect(extractCoveredMonths("Date,Amount\n30.04.2026,100.00")).toEqual(["2026-04"]);
+});

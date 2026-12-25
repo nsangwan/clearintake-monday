@@ -25,7 +25,7 @@ import {
 import { IntakePortalDO } from "./portalDo";
 import { emitOpsTelemetry, reportUnhandledWorkerError, sanitizeTelemetryRoute, shouldSkipTelemetry, trackCheckout } from "./telemetry";
 import { DEMO_TEMPLATES } from "./templates";
-import type { PlanTier } from "./types";
+import type { CheckFinding, PlanTier } from "./types";
 import {
   buildLlmsTxt,
   buildRobotsTxt,
@@ -158,6 +158,19 @@ function htmlResponse(request: Request, html: string, status = 200): Response {
       "Referrer-Policy": portal ? "no-referrer" : "strict-origin-when-cross-origin",
     },
   });
+}
+
+// Ops stores message as friction detail. Never forward summaries or document text.
+export function verificationDetail(check: CheckFinding): string {
+  const hint = check.repairHint;
+  if (check.check !== "month_coverage" || !hint) return "Document verification failed.";
+  const months = (values: string[] = []) =>
+    values.filter(m => typeof m === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(m));
+  const detected = months(hint.detectedMonths);
+  const missing = months(hint.missingMonths);
+  const required = [...months(hint.coveredRequired), ...missing].sort();
+  const list = (values: string[]) => values.length > 12 ? String(values.length) : values.join(",") || "none";
+  return 'Detected ' + list(detected) + ' / required ' + list(required) + ' / missing ' + list(missing);
 }
 
 function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
@@ -770,7 +783,9 @@ const routes = {
           if (spreadsheet || /\.xlsx?$/i.test(filename) || contentText.startsWith("PK\x03\x04")) {
             return jsonResponse({ ok: false, error: "Export Excel statements as CSV with a Date column (YYYY-MM-DD), or paste the statement period as text." }, 415);
           }
-          const result = await stub.uploadDocumentByToken({
+          const { ownInput, firstSuccess, ...result } = await stub.uploadDocumentByToken({
+            eligibleRun: !excludedRunRequest(request) && !marked &&
+              (request.headers.get("user-agent") ?? "").trim().length >= 8,
             csvUpload: csvUpload || /\.csv$/i.test(filename),
             token,
             slotId,
@@ -779,7 +794,6 @@ const routes = {
             fileSha256,
             forceDeterministic,
           });
-          const ownInput = !excludedRunRequest(request) && !marked && !sampleDocuments(result.portal, [result.uploadedDocument]);
           if (evalToken && ownInput && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
             action: "upload", itemCount: 1, findingCount: result.uploadedDocument.checks.length,
             passed: result.uploadedDocument.verificationStatus === "verified",
@@ -790,19 +804,19 @@ const routes = {
             stage: ownInput ? "real_run" : "sample_run",
             context: result.uploadedDocument.verificationStatus,
           });
-          if (ownInput && result.uploadedDocument.verificationStatus === "verified") {
+          if (firstSuccess) {
             emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "own_data_success" });
           }
 
           for (const check of result.uploadedDocument.checks) {
-            if (!check.passed) {
+            if (ownInput && !check.passed) {
               emitOpsTelemetry(request, ctx, {
                 kind: "friction",
                 route: "/api/v1/portal/:token/upload",
                 category: "verifier_fail",
-                rule: `${check.check}:${slotId}`,
-                // Summaries can contain client identifiers, dates and repair instructions.
-                message: "Document verification failed.",
+                // Custom slot IDs may be derived from a client-provided title.
+                rule: `${check.check}:${DEMO_TEMPLATES.some(t => t.slots.some(s => s.slotId === slotId)) ? slotId : "custom"}`,
+                message: verificationDetail(check),
               });
             }
           }

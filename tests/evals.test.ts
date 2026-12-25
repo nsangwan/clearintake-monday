@@ -2,10 +2,10 @@ import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test"
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MCP_TOOLS_CATALOG } from "../src/mcp";
-import worker from "../src/index";
+import worker, { verificationDetail } from "../src/index";
 import { capture, samplePortal, seeded } from "../src/evals";
 import { buildPortalSamplePayloads, DEMO_TEMPLATES } from "../src/templates";
-import type { PortalSnapshot } from "../src/types";
+import type { PortalDocumentRecord, PortalSnapshot } from "../src/types";
 import { renderPricingPage, renderStudioPage } from "../src/ui/pages";
 
 const origin = "https://clearintake.pistacks.com";
@@ -157,6 +157,71 @@ describe("funnel attribution", () => {
       { stage: "mcp_call", clientInfo: { name: "codex" }, toolName: "verify_statement_month_coverage" },
     ]);
     expect(JSON.stringify(calls)).not.toMatch(/private@|192\.0\.2|27AABCU|arguments/);
+  });
+
+  it("excludes wrong-holder months and verifies concurrent complementary statements once", async () => {
+    const ops = mockOps();
+    const created = await send("/api/v1/portals", JSON.stringify({
+      workspaceId: "firm-concurrent", templateId: "tpl_demo_accounting_tax_bank", clientEntityName: "River Consulting Ltd",
+    }), headers);
+    const { portal } = await created.json() as { portal: PortalSnapshot };
+    const upload = async (period: string, holder = "River Consulting Ltd") => {
+      const res = await send("/api/v1/portal/" + portal.token + "/upload", JSON.stringify({
+        slotId: "bank_statements", filename: "statement.txt", forceDeterministic: true,
+        contentText: "Account Holder: " + holder + "\nStatement Period: " + period + "\nClosing Balance: USD 100.00",
+      }), headers);
+      return res.json<{ uploadedDocument: PortalDocumentRecord; portal: PortalSnapshot }>();
+    };
+    const wrong = await upload("Apr 2026 - Sept 2026", "Unrelated Industries Inc");
+    expect(wrong.portal.slots.find(s => s.slot.slotId === "bank_statements")?.aggregatedCoveredMonths).toEqual([]);
+    const results = await Promise.all([upload("Apr 2026 - Jun 2026"), upload("Jul 2026 - Sept 2026")]);
+    expect(results.map(r => r.uploadedDocument.verificationStatus).sort()).toEqual(["needs_attention", "verified"]);
+    expect(events(ops).filter(e => e.stage === "own_data_success")).toHaveLength(1);
+  });
+
+  it("reports only month evidence, excludes samples and counts the real repair once", async () => {
+    const ops = mockOps();
+    const created = await send("/api/v1/portals", JSON.stringify({
+      workspaceId: "firm-statement", templateId: "tpl_demo_accounting_tax_bank", clientEntityName: "River Consulting Ltd",
+    }), headers);
+    const { portal } = await created.json() as { portal: PortalSnapshot };
+    const path = "/api/v1/portal/" + portal.token + "/upload";
+    const upload = (period: string, extra = {}) => send(path, JSON.stringify({
+      slotId: "bank_statements", filename: "private-12345678.txt", forceDeterministic: true,
+      contentText: "Account Holder: River Consulting Ltd\nStatement Period: " + period + "\nClosing Balance: USD 87432.10",
+    }), { ...headers, ...extra });
+    const start = "Apr. 01 - Jun. 30, 2026";
+    const end = "Jul. 01 - Sept. 30, 2026";
+    ops.mockClear();
+    const partial = await upload(start);
+    const gap = (await partial.json<{ uploadedDocument: PortalDocumentRecord }>()).uploadedDocument;
+    expect(gap.verificationStatus).toBe("needs_attention");
+    const check = gap.checks.find(c => c.check === "month_coverage")!;
+    expect(check.summary).toContain("Still missing across uploads: 2026-07, 2026-08, 2026-09");
+    const detail = "Detected 2026-04,2026-05,2026-06 / required 2026-04,2026-05,2026-06,2026-07,2026-08,2026-09 / missing 2026-07,2026-08,2026-09";
+    const friction = () => ops.mock.calls.filter(([url]) => url === "https://ops.pistacks.com/v1/ingest")
+      .map(([, init]) => JSON.parse(String(init?.body))).filter(e => e.kind === "friction");
+    expect(friction()).toMatchObject([{ rule: "month_coverage:bank_statements", message: detail }]);
+    expect(JSON.stringify(friction())).not.toMatch(/River|12345678|87432|\.ci1/);
+    check.repairHint!.detectedMonths!.push("River", "2026-13", "2026-07-01", "12345678");
+    expect(verificationDetail(check)).toBe(detail);
+    expect(verificationDetail({ ...check, check: "legibility" })).toBe("Document verification failed.");
+    const page = await send("/p/" + portal.token, undefined, headers);
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain("Detected across uploads");
+    expect(html).not.toMatch(/workbench|deterministic|non-summing|Socrata|strictly unbundled|evidence graph|discrepancy sheet|co-pilot/i);
+    await upload(start, { "X-PiStack-Sample": "1" });
+    await upload(end, { "User-Agent": "Googlebot/2.1" });
+    await upload(end, { "X-PiStack-Sample": "1" });
+    await upload(start);
+    expect(friction()).toHaveLength(1);
+    expect(events(ops).filter(e => e.stage === "own_data_success")).toHaveLength(0);
+    await upload(end);
+    await upload(end);
+    expect(events(ops).filter(e => e.stage === "own_data_success")).toMatchObject([
+      { route: "/api/v1/portal/:token/upload", isBot: false },
+    ]);
   });
 
   it("counts only verified original uploads as successes, even on a built-in checklist", async () => {

@@ -1,3 +1,4 @@
+import { sampleDocuments } from "./evals";
 import { DurableObject } from "cloudflare:workers";
 import { compileChecklistWithAiOrFallback, type AiRunUsage } from "./compiler";
 import {
@@ -68,6 +69,10 @@ interface TemplateRow {
   spec_json: string;
   created_at: string;
   updated_at: string;
+}
+
+function passesOtherChecks(doc: PortalDocumentRecord) {
+  return doc.checks.every(c => c.check === "month_coverage" || c.passed);
 }
 
 interface PortalRow {
@@ -446,7 +451,7 @@ export class IntakePortalDO extends DurableObject<Env> {
       const monthSet = new Set<string>();
       const mergedExtracted: ExtractedDocumentFields = {};
       for (const u of uploads) {
-        if (u.extracted.coveredMonths) {
+        if (u.extracted.coveredMonths && passesOtherChecks(u)) {
           for (const m of u.extracted.coveredMonths) monthSet.add(m);
         }
         if (u.extracted.entityName) mergedExtracted.entityName = u.extracted.entityName;
@@ -492,9 +497,7 @@ export class IntakePortalDO extends DurableObject<Env> {
       if (exception) {
         status = "exception_logged";
       } else if (uploads.length > 0) {
-        const anyDocPassedNonMonthChecks = uploads.some((u) =>
-          u.checks.filter((c) => c.check !== "month_coverage").every((c) => c.passed),
-        );
+        const anyDocPassedNonMonthChecks = uploads.some(passesOtherChecks);
         const monthOk = !slot.monthCoverage || missingMonths.length === 0;
         status = anyDocPassedNonMonthChecks && monthOk ? "verified" : "needs_attention";
       }
@@ -810,33 +813,28 @@ export class IntakePortalDO extends DurableObject<Env> {
     contentText: string;
     csvUpload?: boolean;
     fileSha256?: string;
+    eligibleRun?: boolean;
     forceDeterministic?: boolean;
   }): Promise<{
     portal: PortalSnapshot;
     uploadedDocument: PortalDocumentRecord;
+    ownInput: boolean;
+    firstSuccess: boolean;
     assistantMessage: ChatMessageRecord;
   }> {
     const auth = await this.authenticatePortalToken(params.token);
     if (!auth) {
       throw new Error("Portal link is invalid, expired, or revoked.");
     }
-    const beforeSnap = this.assemblePortalSnapshot(auth.portalRow);
-    const targetSlotState = beforeSnap.slots.find((s) => s.slot.slotId === params.slotId);
-    if (!targetSlotState) {
+    const workspaceId = auth.portalRow.workspace_id;
+    const template = this.loadTemplate(workspaceId, auth.portalRow.template_id) ?? DEMO_TEMPLATES[0]!;
+    if (!template.slots.some(s => s.slotId === params.slotId)) {
       throw new Error(`Document slot '${params.slotId}' does not exist on this checklist.`);
     }
 
-    const evalRes = evaluateDocumentAgainstSlot({
-      slot: targetSlotState.slot,
-      text: params.contentText,
-      expectedEntityName: beforeSnap.clientEntityName,
-      csvUpload: params.csvUpload,
-      priorSlotCoveredMonths: targetSlotState.aggregatedCoveredMonths,
-    });
-
     // Optional concise Workers AI note when budget allows
     let aiInspectionNote: string | undefined;
-    const budget = this.readTokenBudget(beforeSnap.workspaceId);
+    const budget = this.readTokenBudget(workspaceId);
     if (!budget.exhausted && !params.forceDeterministic && this.env.AI && params.contentText.trim().length >= 20) {
       try {
         const promptSnippet = params.contentText.slice(0, 1200);
@@ -859,7 +857,7 @@ export class IntakePortalDO extends DurableObject<Env> {
           }
           const promptTok = Math.ceil((sys.length + promptSnippet.length) / 4);
           const compTok = aiInspectionNote ? Math.ceil(aiInspectionNote.length / 4) : 10;
-          this.recordTokenUsage(beforeSnap.workspaceId, {
+          this.recordTokenUsage(workspaceId, {
             promptTokens: promptTok,
             completionTokens: compTok,
             totalTokens: promptTok + compTok,
@@ -873,6 +871,17 @@ export class IntakePortalDO extends DurableObject<Env> {
     const docId = generateId("doc");
     const now = new Date().toISOString();
     const contentSha256 = params.fileSha256 ?? await sha256Hex(params.contentText);
+    // Read coverage after the last await so concurrent uploads see prior commits.
+    const beforeSnap = this.assemblePortalSnapshot(auth.portalRow);
+    const targetSlotState = beforeSnap.slots.find(s => s.slot.slotId === params.slotId)!;
+    const evalRes = evaluateDocumentAgainstSlot({
+      slot: targetSlotState.slot,
+      text: params.contentText,
+      expectedEntityName: beforeSnap.clientEntityName,
+      csvUpload: params.csvUpload,
+      priorSlotCoveredMonths: targetSlotState.aggregatedCoveredMonths,
+    });
+
     const uploadIndex = targetSlotState.uploads.length + 1;
     const renamedFilename = buildCanonicalFilename({
       clientEntityName: beforeSnap.clientEntityName,
@@ -960,7 +969,31 @@ export class IntakePortalDO extends DurableObject<Env> {
       createdAt: now,
     };
 
+    const ownInput = !!params.eligibleRun && !sampleDocuments(finalPortal, [uploadedDocument]);
+    let firstSuccess = false;
+    if (ownInput && passesOtherChecks(uploadedDocument)) {
+      // Count a passing file once per portal slot, even on concurrent retries.
+      // Sample months may help demonstrate the UI but cannot earn a real success.
+      const key = JSON.stringify([auth.portalRow.id, params.slotId]);
+      const kv = this.ctx.storage.kv;
+      const required = targetSlotState.slot.monthCoverage?.requiredMonths;
+      let realCoverage = true;
+      if (required) {
+        const months = new Set(kv.get<string[]>(key) ?? []);
+        const detected = evalRes.extracted.coveredMonths ?? [];
+        for (const month of required) if (detected.includes(month)) months.add(month);
+        kv.put(key, [...months]);
+        realCoverage = required.every(m => months.has(m)) && required.some(m => detected.includes(m));
+      }
+      const successKey = key + contentSha256;
+      if (verificationStatus === "verified" && realCoverage && !kv.get(successKey)) {
+        kv.put(successKey, true);
+        firstSuccess = true;
+      }
+    }
     return {
+      ownInput,
+      firstSuccess,
       portal: finalPortal,
       uploadedDocument,
       assistantMessage,
