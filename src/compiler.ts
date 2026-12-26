@@ -484,8 +484,15 @@ export async function compileChecklistWithAiOrFallback(params: {
           : aiCovTypes.length > 0
             ? aiCovTypes
             : undefined;
+      // Never allow AI to invent minPages > 1 unless the user prompt explicitly mentions pages,
+      // and never apply minPages > 1 to bank_statement slots (CSV/monthly statements vary in length).
+      const promptMentionsPages = /\b(?:at\s+least|minimum|min)?\s*[2-9]\+?\s*pages?\b/i.test(params.prompt);
       const minPages =
-        typeof s.minPages === "number" && s.minPages >= 1 && s.minPages <= 50
+        promptMentionsPages &&
+        documentKind !== "bank_statement" &&
+        typeof s.minPages === "number" &&
+        s.minPages >= 1 &&
+        s.minPages <= 50
           ? Math.floor(s.minPages)
           : 1;
 

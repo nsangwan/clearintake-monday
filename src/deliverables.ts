@@ -72,8 +72,8 @@ export function buildMondayImportCsv(
       if (s.status === "exception_pending_review") {
         return `${s.slot.title}: Pending reviewer approval (${s.activeDecision?.reason ?? s.exception?.reason ?? "client note"})`;
       }
-      const failed = s.latestChecks.find((c) => !c.passed);
-      return failed ? `${s.slot.title}: ${failed.summary}` : `${s.slot.title}: Pending upload`;
+      const failed = s.latestChecks.filter((c) => !c.passed).map((c) => c.summary);
+      return failed.length > 0 ? `${s.slot.title}: ${failed.join("; ")}` : `${s.slot.title}: Pending upload`;
     })
     .join(" | ");
 
@@ -85,9 +85,15 @@ export function buildMondayImportCsv(
     })
     .join(" | ");
 
-  const coveredMonths = Array.isArray(snapshot.consolidatedFields.covered_months)
-    ? snapshot.consolidatedFields.covered_months.join(", ")
-    : "";
+  const allCoveredMonths = Array.from(
+    new Set([
+      ...(Array.isArray(snapshot.consolidatedFields.covered_months)
+        ? snapshot.consolidatedFields.covered_months
+        : []),
+      ...snapshot.slots.flatMap((s) => s.aggregatedCoveredMonths),
+    ]),
+  ).sort();
+  const coveredMonths = allCoveredMonths.join(", ");
 
   const balanceVal =
     snapshot.consolidatedFields.closing_balance !== null &&

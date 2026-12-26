@@ -1518,7 +1518,7 @@ export function evaluateDocumentAgainstSlot(params: {
   if (params.pageCountVerified !== undefined) {
     extracted.pageCountVerified = params.pageCountVerified;
   }
-  if (params.slot.minPages > 1) {
+  if (params.slot.minPages > 1 && !params.csvUpload) {
     if (params.pageCountVerified === null) {
       checks.push({
         check: "min_pages",

@@ -392,7 +392,8 @@ export function renderStudioPage(
                 type="email"
                 id="client-contact-email"
                 name="clientEmail"
-                value="priya.nair@acmelogistics.example"
+                value=""
+                placeholder="finance@clientcompany.com"
                 autocomplete="email"
                 autocorrect="off"
                 autocapitalize="none"
@@ -404,12 +405,12 @@ export function renderStudioPage(
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem;">
               <div class="field">
-                <label for="monday-board-id">monday.com Board ID <span aria-hidden="true">*</span></label>
-                <input type="text" id="monday-board-id" name="mondayBoardId" value="78420190" required autocorrect="off" spellcheck="false">
+                <label for="monday-board-id">monday.com Board ID (optional)</label>
+                <input type="text" id="monday-board-id" name="mondayBoardId" value="" placeholder="e.g. 78420190" autocorrect="off" spellcheck="false">
               </div>
               <div class="field">
-                <label for="monday-item-id">monday.com Item ID <span aria-hidden="true">*</span></label>
-                <input type="text" id="monday-item-id" name="mondayItemId" value="99201455" required autocorrect="off" spellcheck="false">
+                <label for="monday-item-id">monday.com Item ID (optional)</label>
+                <input type="text" id="monday-item-id" name="mondayItemId" value="" placeholder="e.g. 99201455" autocorrect="off" spellcheck="false">
               </div>
             </div>
             </details>
@@ -525,7 +526,7 @@ export function renderClientPortalPage(
       }
       if (s.slot.allowedTaxIdTypes && s.slot.allowedTaxIdTypes.length > 0) {
         pills.push(
-          `<span class="rule-pill">Checksum verified: ${escapeHtml(s.slot.allowedTaxIdTypes.join(" / "))}</span>`,
+          `<span class="rule-pill">Requires valid: ${escapeHtml(s.slot.allowedTaxIdTypes.join(" / "))}</span>`,
         );
       }
       if (s.slot.requireEntityNameMatch) {

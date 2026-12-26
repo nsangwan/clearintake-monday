@@ -499,8 +499,8 @@ async function bootStudio(): Promise<void> {
             clientEntityName,
             clientName,
             clientEmail,
-            mondayBoardId: boardIdInput?.value.trim() || "board_784201",
-            mondayItemId: itemIdInput?.value.trim() || "item_992014",
+            mondayBoardId: boardIdInput?.value.trim() || undefined,
+            mondayItemId: itemIdInput?.value.trim() || undefined,
           }),
         });
         const payload = (await res.json()) as {
