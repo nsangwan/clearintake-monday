@@ -18,10 +18,20 @@ export function consolidateVerifiedFields(
     signed_date: null,
     signatory_name: null,
     covered_months: null,
+    expiration_date: null,
+    coverage_limit: null,
   };
 
   const allMonths = new Set<string>();
   for (const s of slots) {
+    // Only slots whose resolved status is "verified" or reviewer-approved "exception_logged"
+    // and have NO active flag_deficiency may contribute authoritative fields.
+    if (
+      (s.status !== "verified" && s.status !== "exception_logged") ||
+      s.activeDecision?.decisionType === "flag_deficiency"
+    ) {
+      continue;
+    }
     if (s.extracted.taxId && !out.tax_id) {
       out.tax_id = s.extracted.taxId;
       out.tax_id_type = s.extracted.taxIdType ?? null;
@@ -38,6 +48,14 @@ export function consolidateVerifiedFields(
     }
     if (s.extracted.signatoryName && !out.signatory_name) {
       out.signatory_name = s.extracted.signatoryName;
+    }
+    if (s.extracted.expirationDate) {
+      if (!out.expiration_date || s.extracted.expirationDate < String(out.expiration_date)) {
+        out.expiration_date = s.extracted.expirationDate;
+      }
+    }
+    if (s.extracted.coverageLimit !== undefined) {
+      out.coverage_limit = Math.max(Number(out.coverage_limit ?? 0), s.extracted.coverageLimit);
     }
     for (const ym of s.aggregatedCoveredMonths) {
       allMonths.add(ym);
@@ -114,6 +132,12 @@ export function buildMondaySyncMutations(params: {
   if (params.consolidatedFields.signed_date) {
     extractedSummaryLines.push(`Execution Signed Date: ${params.consolidatedFields.signed_date}`);
   }
+  if (params.consolidatedFields.expiration_date) {
+    extractedSummaryLines.push(`COI Policy Expiration: ${params.consolidatedFields.expiration_date}`);
+  }
+  if (params.consolidatedFields.coverage_limit !== null && params.consolidatedFields.coverage_limit !== undefined) {
+    extractedSummaryLines.push(`COI Coverage Limit: $${Number(params.consolidatedFields.coverage_limit).toLocaleString("en-US")}`);
+  }
 
   const summaryUpdateBody = [
     `ClearIntake Packet ${statusLabel} for ${params.clientEntityName} (${params.clientName})`,
@@ -175,10 +199,12 @@ export async function executeMondaySync(params: {
   let mode: MondaySyncReceipt["mode"] = "dry_run_ready";
   let remoteResponseJson: string | undefined;
   let webhookDelivered = false;
+  let syncFailed = false;
 
   if (params.mondayApiToken && params.mondayApiToken.trim().length > 0) {
     try {
       const results: unknown[] = [];
+      let allMutationsOk = true;
       for (const mut of built.mutations) {
         const res = await fetch("https://api.monday.com/v2", {
           method: "POST",
@@ -192,15 +218,30 @@ export async function executeMondaySync(params: {
             variables: mut.variables,
           }),
         });
-        const json: unknown = await res.json();
-        results.push(json);
+        const json: unknown = await res.json().catch(() => null);
+        results.push({ status: res.status, body: json });
+        const hasGraphqlErrors = Boolean(
+          json &&
+            typeof json === "object" &&
+            Array.isArray((json as Record<string, unknown>).errors) &&
+            ((json as Record<string, unknown>).errors as unknown[]).length > 0,
+        );
+        if (!res.ok || !json || hasGraphqlErrors) {
+          allMutationsOk = false;
+          break;
+        }
       }
-      mode = "live_api";
       remoteResponseJson = JSON.stringify(results);
+      if (allMutationsOk) {
+        mode = "live_api";
+      } else {
+        syncFailed = true;
+      }
     } catch (err) {
+      syncFailed = true;
       console.error(
         JSON.stringify({
-          message: "monday.com GraphQL API call failed; preserving prepared mutation receipt",
+          message: "monday.com GraphQL API call failed; marking sync as failed for recovery",
           error: err instanceof Error ? err.message : String(err),
         }),
       );
@@ -224,7 +265,9 @@ export async function executeMondaySync(params: {
         }),
       });
       webhookDelivered = whRes.ok;
+      if (!whRes.ok) syncFailed = true;
     } catch (err) {
+      syncFailed = true;
       console.error(
         JSON.stringify({
           message: "Standalone webhook delivery failed",
@@ -232,6 +275,10 @@ export async function executeMondaySync(params: {
         }),
       );
     }
+  }
+
+  if (syncFailed) {
+    throw new Error("External monday.com or webhook synchronization failed.");
   }
 
   return {

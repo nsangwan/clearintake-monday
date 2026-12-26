@@ -51,6 +51,10 @@
       {
         "name": "INTAKE_PORTAL_DO",
         "class_name": "IntakePortalDO"
+      },
+      {
+        "name": "INTAKE_ADVISOR",
+        "class_name": "IntakeAdvisorAgent"
       }
     ]
   },
@@ -61,7 +65,8 @@
         "IntakePortalDO"
       ]
     },
-    { "tag": "v2", "new_sqlite_classes": ["PolarLedger"] }
+    { "tag": "v2", "new_sqlite_classes": ["PolarLedger"] },
+    { "tag": "v3", "new_sqlite_classes": ["IntakeAdvisorAgent"] }
   ],
   "vars": {
     "APP_NAME": "ClearIntake",

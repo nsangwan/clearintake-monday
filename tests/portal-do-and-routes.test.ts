@@ -372,7 +372,7 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     };
     expect(chatJson.loggedException?.slotId).toBe("bank_statements");
     const bankSlot = chatJson.portal.slots.find((s) => s.slot.slotId === "bank_statements")!;
-    expect(bankSlot.status).toBe("exception_logged");
+    expect(bankSlot.status).toBe("exception_pending_review");
   });
 
   it("supports multipart/form-data file uploads and rejects invalid portal tokens with 404", async () => {
@@ -386,7 +386,10 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
         clientEntityName: "Nordic Freight GmbH",
       }),
     });
-    const { portal } = (await createRes.json()) as { portal: PortalSnapshot };
+    const { portal, reviewerSessionToken } = (await createRes.json()) as {
+      portal: PortalSnapshot;
+      reviewerSessionToken?: string;
+    };
 
     const form = new FormData();
     form.set("slotId", "iban_bank_proof");
@@ -407,7 +410,17 @@ describe("End-to-End Worker HTTP Routes & Client Conversational Intake Flow", ()
     const mpJson = (await mpRes.json()) as { portal: PortalSnapshot };
     const ibanSlot = mpJson.portal.slots.find((s) => s.slot.slotId === "iban_bank_proof")!;
     expect(ibanSlot.status).toBe("verified");
-    expect(ibanSlot.extracted.iban).toBe("DE89370400440532013000");
+    // Client-safe projection masks IBAN to last-4; authenticated reviewer sees full IBAN
+    expect(ibanSlot.extracted.iban).toBe("************3000");
+
+    const revRes = await exports.default.fetch(
+      `https://clearintake.example/api/v1/portal/${portal.token}`,
+      { headers: reviewerSessionToken ? { "X-Reviewer-Token": reviewerSessionToken } : {} },
+    );
+    const revJson = (await revRes.json()) as { portal: PortalSnapshot };
+    expect(revJson.portal.slots.find((s) => s.slot.slotId === "iban_bank_proof")?.extracted.iban).toBe(
+      "DE89370400440532013000",
+    );
 
     const badPortalPage = await exports.default.fetch("https://clearintake.example/p/ci1.bad.token.00");
     expect(badPortalPage.status).toBe(404);
@@ -482,7 +495,7 @@ describe.each(["https://clearintake.pistacks.com", "https://clearintake.preps.in
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-    const api = await post("/api/v1/workspace/ws-domain-test/token-cap", { monthlyTokenCap: 1000 });
+    const api = await post("/api/v1/workspace/ws-clearintake-demo/token-cap", { monthlyTokenCap: 1000 });
     expect(api.status).toBe(200);
     expect(await api.json()).toMatchObject({ ok: true });
     const mcp = await post("/mcp", { jsonrpc: "2.0", id: 1, method: "ping" });

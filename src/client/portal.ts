@@ -36,7 +36,7 @@ interface PortalSlotStateDto {
     requireSignature: boolean;
     minPages: number;
   };
-  status: "pending" | "needs_attention" | "verified" | "exception_logged";
+  status: "pending" | "needs_attention" | "verified" | "exception_pending_review" | "exception_logged";
   uploads: PortalUploadDto[];
   aggregatedCoveredMonths: string[];
   missingMonths: string[];
@@ -144,12 +144,34 @@ function setupDialogLightDismissFallback(): void {
   }
 }
 
+function loadChatIslandScript(): Promise<void> {
+  if ((window as unknown as { ClearIntakeChatIsland?: unknown }).ClearIntakeChatIsland) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[data-ci-chat-island="true"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Chat island failed to load")), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "/assets/chat-island.js";
+    script.async = true;
+    script.dataset.ciChatIsland = "true";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Chat island failed to load"));
+    document.head.appendChild(script);
+  });
+}
+
 function bootPortal(): void {
   setupDialogLightDismissFallback();
   const root = document.getElementById("portal-app");
   if (!root) return;
   const token = root.dataset.portalToken || "";
   if (!token) return;
+  const entityName = root.dataset.entityName || "";
   const polarCheckoutUrl = root.dataset.polarCheckoutUrl || "";
   const proCtaHref = polarCheckoutUrl || "/checkout/pro";
   const proCheckoutExternal = Boolean(polarCheckoutUrl);
@@ -189,12 +211,14 @@ function bootPortal(): void {
           s.status === "verified"
             ? "Verified — ready for packet"
             : s.status === "exception_logged"
-              ? "Exception note logged for reviewer"
-              : s.status === "needs_attention"
-                ? s.missingMonthsSummary
-                  ? `Needs attention: ${s.missingMonthsSummary}`
-                  : "Needs attention — inspect failed checks below"
-                : "Pending your document upload";
+              ? "Reviewer waiver approved"
+              : s.status === "exception_pending_review"
+                ? "Exception pending reviewer approval"
+                : s.status === "needs_attention"
+                  ? s.missingMonthsSummary
+                    ? `Needs attention: ${s.missingMonthsSummary}`
+                    : "Needs attention — inspect failed checks below"
+                  : "Pending your document upload";
       }
 
       const findingsBox = document.getElementById(`slot-findings-${s.slot.slotId}`);
@@ -262,22 +286,118 @@ function bootPortal(): void {
     }
   };
 
-  const originals = new Map<string, { file: File; preview: string }>();
-  // Wire file inputs -> populate textarea preview automatically
+  // Listen for live updates from the streaming React chat island (Confirm & Apply cards)
+  window.addEventListener("clearintake:portal-updated", (event) => {
+    const custom = event as CustomEvent<PortalSnapshotDto>;
+    if (custom.detail && custom.detail.portalId) {
+      updateLivePortalUi(custom.detail);
+    }
+  });
+
+  // Lazy-mount the streaming React Client Document Verification Assistant
+  const chatIslandRoot = document.getElementById("portal-chat-island-root");
+  if (chatIslandRoot) {
+    void loadChatIslandScript()
+      .then(() => {
+        const api = (window as unknown as {
+          ClearIntakeChatIsland?: { mount: (el: HTMLElement, cfg: Record<string, unknown>) => void };
+        }).ClearIntakeChatIsland;
+        api?.mount(chatIslandRoot, {
+          mode: "portal",
+          portalToken: token,
+          entityName,
+        });
+      })
+      .catch(() => {
+        chatIslandRoot.innerHTML =
+          '<p class="hint">Interactive assistant unavailable offline — use the upload slots and exception buttons on the left.</p>';
+      });
+  }
+
+  const MAX_BATCH_FILES = 12;
+  const MAX_FILE_BYTES = 524_288;
+
+  const uploadBinaryBatch = async (slotId: string, files: File[]) => {
+    const batchBox = document.getElementById(`batch-status-${slotId}`);
+    const statusNote = document.getElementById(`upload-status-${slotId}`);
+    if (files.length === 0) return;
+    const bounded = files.slice(0, MAX_BATCH_FILES);
+    if (files.length > MAX_BATCH_FILES && batchBox) {
+      batchBox.innerHTML = `<p class="hint">Uploading first ${MAX_BATCH_FILES} files (maximum per batch).</p>`;
+    }
+    const results: string[] = [];
+    for (let i = 0; i < bounded.length; i++) {
+      const file = bounded[i]!;
+      if (file.size > MAX_FILE_BYTES) {
+        results.push(`<div class="ci-batch-item is-err">✕ ${escapeHtml(file.name)}: exceeds 512 KiB size limit.</div>`);
+        if (batchBox) batchBox.innerHTML = results.join("");
+        continue;
+      }
+      if (statusNote) {
+        statusNote.textContent = `Verifying ${i + 1}/${bounded.length}: ${file.name}...`;
+      }
+      const fd = new FormData();
+      fd.set("slotId", slotId);
+      fd.set("file", file, file.name);
+      try {
+        const res = await fetch(`/api/v1/portal/${encodeURIComponent(token)}/upload`, {
+          method: "POST",
+          body: fd,
+        });
+        const payload = (await res.json()) as {
+          ok?: boolean;
+          error?: string;
+          portal?: PortalSnapshotDto;
+          uploadedDocument?: PortalUploadDto;
+        };
+        if (!res.ok || !payload.portal) {
+          results.push(
+            `<div class="ci-batch-item is-err">✕ ${escapeHtml(file.name)}: ${escapeHtml(payload.error || "Upload failed")}</div>`,
+          );
+        } else {
+          updateLivePortalUi(payload.portal);
+          const ok = payload.uploadedDocument?.verificationStatus === "verified";
+          results.push(
+            `<div class="ci-batch-item ${ok ? "is-ok" : "is-warn"}">${ok ? "✓" : "!"} ${escapeHtml(file.name)} (${ok ? "verified" : "needs attention"})</div>`,
+          );
+        }
+      } catch {
+        results.push(`<div class="ci-batch-item is-err">✕ ${escapeHtml(file.name)}: network error.</div>`);
+      }
+      if (batchBox) batchBox.innerHTML = results.join("");
+    }
+    if (statusNote) {
+      statusNote.textContent = `Processed ${bounded.length} file(s). Review verification checks below.`;
+    }
+  };
+
+  // Wire multi-file inputs & drag-and-drop zones (synchronously snapshot FileList!)
   document.querySelectorAll<HTMLInputElement>("input[data-slot-file]").forEach((fileInput) => {
-    fileInput.addEventListener("change", async () => {
+    fileInput.addEventListener("change", () => {
       const slotId = fileInput.dataset.slotFile || "";
-      const file = fileInput.files?.[0];
-      originals.delete(slotId);
-      if (!file || !slotId) return;
-      const fnInput = document.getElementById(`filename-${slotId}`) as HTMLInputElement | null;
-      const textInput = document.getElementById(`content-${slotId}`) as HTMLTextAreaElement | null;
-      if (fnInput) fnInput.value = file.name;
-      if (textInput) textInput.value = "";
-      const extracted = await extractReadableTextFromFile(file);
-      if (fileInput.files?.[0] !== file || !textInput) return;
-      textInput.value = extracted;
-      if (isCsv(file)) originals.set(slotId, { file, preview: textInput.value });
+      const snapshotFiles = Array.from(fileInput.files ?? []);
+      fileInput.value = "";
+      if (!slotId || snapshotFiles.length === 0) return;
+      void uploadBinaryBatch(slotId, snapshotFiles);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-slot-dropzone]").forEach((zone) => {
+    const slotId = zone.dataset.slotDropzone || "";
+    zone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      zone.classList.add("is-dragover");
+    });
+    zone.addEventListener("dragleave", () => {
+      zone.classList.remove("is-dragover");
+    });
+    zone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      zone.classList.remove("is-dragover");
+      const snapshotFiles = Array.from(e.dataTransfer?.files ?? []);
+      if (slotId && snapshotFiles.length > 0) {
+        void uploadBinaryBatch(slotId, snapshotFiles);
+      }
     });
   });
 
@@ -285,9 +405,6 @@ function bootPortal(): void {
   document.querySelectorAll<HTMLButtonElement>("button[data-sample-slot]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const slotId = btn.dataset.sampleSlot || "";
-      originals.delete(slotId);
-      const input = document.getElementById(`file-${slotId}`) as HTMLInputElement | null;
-      if (input) input.value = "";
       const fn = btn.dataset.sampleFilename || "sample.txt";
       const content = btn.dataset.sampleContent || "";
       const fnInput = document.getElementById(`filename-${slotId}`) as HTMLInputElement | null;
@@ -299,7 +416,7 @@ function bootPortal(): void {
     });
   });
 
-  // Wire per-slot upload forms
+  // Wire per-slot manual paste-text upload forms
   document.querySelectorAll<HTMLFormElement>("form[data-slot-upload-form]").forEach((form) => {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -311,24 +428,15 @@ function bootPortal(): void {
 
       if (submitBtn) submitBtn.disabled = true;
       if (statusNote) {
-        statusNote.textContent = "Running automated Tax ID, contiguous month-coverage, signature, and entity checks...";
+        statusNote.textContent = "Running automated Tax ID, month-coverage, COI expiration, signature, and entity checks...";
       }
       try {
-        const original = originals.get(slotId);
         const filename = fnInput?.value.trim() || `${slotId}_upload.txt`;
         const contentText = textInput?.value || "";
-        let body: FormData | string;
-        if (original && original.preview === contentText) {
-          body = new FormData();
-          body.set("slotId", slotId);
-          body.set("file", original.file, filename);
-        } else {
-          body = JSON.stringify({ slotId, filename, contentText });
-        }
         const res = await fetch(`/api/v1/portal/${encodeURIComponent(token)}/upload`, {
           method: "POST",
-          headers: typeof body === "string" ? { "Content-Type": "application/json" } : undefined,
-          body,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slotId, filename, contentText }),
         });
         const payload = (await res.json()) as {
           ok?: boolean;

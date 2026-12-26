@@ -199,7 +199,10 @@ export function renderStudioPage(
           ? "Connecting monday.com Board View SDK to bind active board columns and item..."
           : "Standalone Studio — also works directly inside monday.com boards"
       }</span>
-      <span id="token-budget-summary">Ready to verify client packets</span>
+      <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+        <span id="token-budget-summary">Ready to verify client packets</span>
+        <button type="button" id="open-studio-advisor-btn" class="btn-secondary ci-chat-mini-btn">Ask Intake Assistant</button>
+      </div>
     </div>
 
     <section class="hero-studio" aria-labelledby="hero-heading">
@@ -448,6 +451,13 @@ export function renderStudioPage(
         <button type="submit" autofocus>Close</button>
       </form>
     </dialog>
+    <dialog id="studio-advisor-dialog" closedby="any" aria-labelledby="studio-advisor-title" class="ci-advisor-dialog">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-block-end:0.65rem;">
+        <h2 id="studio-advisor-title" style="margin:0;font-size:1.1rem;">ClearIntake Verification Assistant</h2>
+        <button type="button" id="close-studio-advisor-btn" class="btn-secondary ci-chat-mini-btn">Close</button>
+      </div>
+      <div id="studio-advisor-root"></div>
+    </dialog>
     ${wiseDialogHtml}
     </div>
   `;
@@ -483,12 +493,14 @@ function formatMonthSpan(months: string[]): string {
 
 export function renderClientPortalPage(
   portal: PortalSnapshot,
-  options?: { polarCheckoutUrl?: string | null },
+  options?: { polarCheckoutUrl?: string | null; isReviewer?: boolean },
 ): string {
   const polarCheckoutUrl = options?.polarCheckoutUrl || null;
   const proCtaHref = polarCheckoutUrl ?? "/checkout/pro";
   const proCheckoutExternal = Boolean(polarCheckoutUrl);
-  const samplesBySlot = buildPortalSamplePayloads(portal.clientEntityName);
+  const isReviewer = options?.isReviewer === true;
+  const isDemoSandbox = portal.workspaceId === "ws-clearintake-demo";
+  const samplesBySlot = isDemoSandbox ? buildPortalSamplePayloads(portal.clientEntityName) : {};
 
   const slotsHtml = portal.slots
     .map((s) => {
@@ -524,6 +536,9 @@ export function renderClientPortalPage(
       if (s.slot.requireSignature) {
         pills.push(`<span class="rule-pill">Execution signature required</span>`);
       }
+      if (s.slot.requireUnexpired || s.slot.documentKind === "insurance_certificate") {
+        pills.push(`<span class="rule-pill">Active unexpired policy required</span>`);
+      }
       if (s.slot.minPages > 1) {
         pills.push(`<span class="rule-pill">Minimum ${s.slot.minPages} pages</span>`);
       }
@@ -532,12 +547,14 @@ export function renderClientPortalPage(
         s.status === "verified"
           ? "Verified — ready for packet"
           : s.status === "exception_logged"
-            ? "Exception note logged for reviewer"
-            : s.status === "needs_attention"
-              ? s.missingMonthsSummary
-                ? `Needs attention: ${s.missingMonthsSummary}`
-                : "Needs attention — inspect failed checks below"
-              : "Pending your document upload";
+            ? "Reviewer waiver approved"
+            : s.status === "exception_pending_review"
+              ? "Exception pending reviewer approval"
+              : s.status === "needs_attention"
+                ? s.missingMonthsSummary
+                  ? `Needs attention: ${s.missingMonthsSummary}`
+                  : "Needs attention — inspect failed checks below"
+                : "Pending your document upload";
 
       const slotSamples = samplesBySlot[s.slot.slotId] ?? [];
       const sampleButtonsHtml =
@@ -602,29 +619,45 @@ export function renderClientPortalPage(
         ${sampleButtonsHtml}
 
         <form id="upload-form-${escapeHtml(s.slot.slotId)}" data-slot-upload-form="${escapeHtml(s.slot.slotId)}" method="POST" action="/api/v1/portal/${encodeURIComponent(portal.token)}/upload">
-          <div class="field">
-            <label for="file-${escapeHtml(s.slot.slotId)}">Choose a PDF, CSV, or text document</label>
-            <input type="file" id="file-${escapeHtml(s.slot.slotId)}" data-slot-file="${escapeHtml(s.slot.slotId)}" accept=".pdf,.txt,.csv,.json,.md,.xml,.html">
+          <div class="ci-dropzone" data-slot-dropzone="${escapeHtml(s.slot.slotId)}">
+            <input
+              type="file"
+              id="file-${escapeHtml(s.slot.slotId)}"
+              class="visually-hidden"
+              data-slot-file="${escapeHtml(s.slot.slotId)}"
+              multiple
+              accept=".pdf,.xlsx,.csv,.txt,.json,.md,.xml,.html"
+            >
+            <label for="file-${escapeHtml(s.slot.slotId)}" class="ci-dropzone-label">
+              <strong>Drop PDF, Excel (.xlsx), CSV, or text files here</strong>
+              <span>or click to choose one or multiple files (up to 12 files, 512 KiB each)</span>
+            </label>
           </div>
+          <div id="batch-status-${escapeHtml(s.slot.slotId)}" class="ci-batch-status" aria-live="polite"></div>
 
-          <div class="field">
-            <label for="filename-${escapeHtml(s.slot.slotId)}">Original filename (renamed automatically in packet)</label>
-            <input type="text" id="filename-${escapeHtml(s.slot.slotId)}" name="filename" value="${escapeHtml(s.slot.slotId)}_document.pdf" required>
-          </div>
+          <details class="ci-paste-disclosure">
+            <summary>Or paste statement / certificate text manually</summary>
+            <div class="field" style="margin-block-start:0.65rem;">
+              <label for="filename-${escapeHtml(s.slot.slotId)}">Original filename (renamed automatically in packet)</label>
+              <input type="text" id="filename-${escapeHtml(s.slot.slotId)}" name="filename" value="${escapeHtml(s.slot.slotId)}_document.pdf" required>
+            </div>
 
-          <div class="field">
-            <label for="content-${escapeHtml(s.slot.slotId)}">Extracted statement or certificate text</label>
-            <span class="hint">Auto-filled when you choose a file above, or paste text directly.</span>
-            <textarea id="content-${escapeHtml(s.slot.slotId)}" name="contentText" required placeholder="Paste or load statement / certificate text for ${escapeHtml(portal.clientEntityName)}..."></textarea>
-          </div>
+            <div class="field">
+              <label for="content-${escapeHtml(s.slot.slotId)}">Extracted statement or certificate text</label>
+              <span class="hint">Paste readable text directly if your PDF is a scanned image.</span>
+              <textarea id="content-${escapeHtml(s.slot.slotId)}" name="contentText" placeholder="Paste statement or certificate text for ${escapeHtml(portal.clientEntityName)}..."></textarea>
+            </div>
 
-          <div style="display:flex; flex-wrap:wrap; gap:0.65rem;">
-            <button type="submit">Verify document now</button>
+            <button type="submit">Verify pasted text</button>
+          </details>
+
+          <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-block-start:0.65rem;">
             <button
               type="button"
+              class="btn-secondary"
               data-open-exception="${escapeHtml(s.slot.slotId)}"
               data-slot-title="${escapeHtml(s.slot.title)}"
-            >Document unavailable? Log exception for reviewer</button>
+            >Document unavailable? Explain for reviewer</button>
           </div>
           <p id="upload-status-${escapeHtml(s.slot.slotId)}" role="status" class="hint" style="margin-block-start:0.5rem;"></p>
         </form>
@@ -653,10 +686,11 @@ export function renderClientPortalPage(
       })}`
     : "";
 
+  const exportBase = `/api/v1/portal/${encodeURIComponent(portal.token)}/export`;
   const bodyHtml = `
-    <div id="portal-app" data-portal-token="${escapeHtml(portal.token)}"${proCheckoutExternal ? ` data-polar-checkout-url="${escapeHtml(proCtaHref)}"` : ""}>
+    <div id="portal-app" data-portal-token="${escapeHtml(portal.token)}" data-entity-name="${escapeHtml(portal.clientEntityName)}" data-is-reviewer="${isReviewer ? "true" : "false"}"${proCheckoutExternal ? ` data-polar-checkout-url="${escapeHtml(proCtaHref)}"` : ""}>
       <div class="context-strip" role="status">
-        <span>Zero-login verification portal for <strong>${escapeHtml(portal.clientEntityName)}</strong> (${escapeHtml(portal.clientName)}) — no monday.com login needed</span>
+        <span>Zero-login verification portal for <strong>${escapeHtml(portal.clientEntityName)}</strong> (${escapeHtml(portal.clientName)}) — ${isReviewer ? "Authenticated Reviewer View" : "no monday.com login needed"}</span>
         <span>Checklist: <strong>${escapeHtml(portal.template.name)}</strong></span>
       </div>
 
@@ -664,6 +698,13 @@ export function renderClientPortalPage(
         <h1 id="progress-heading" style="font-size:1.35rem; margin-block:0 0.4rem;">Verify your onboarding packet for ${escapeHtml(portal.clientEntityName)}</h1>
         <p id="portal-progress-label" style="margin:0 0 0.5rem; font-weight:600;">${portal.completedSlots} of ${portal.totalRequiredSlots} required document slots verified or accounted for (${portal.completionPercent}% ready for packet handoff)</p>
         <progress id="portal-progress-bar" max="100" value="${portal.completionPercent}"></progress>
+        <div class="ci-export-bar" aria-label="Download onboarding deliverables">
+          <span class="ci-export-label">Deliverables:</span>
+          <a class="btn-secondary ci-export-link" href="${exportBase}/xlsx">Readiness Tracker (.xlsx)</a>
+          <a class="btn-secondary ci-export-link" href="${exportBase}/csv">monday.com Import (.csv)</a>
+          <a class="btn-secondary ci-export-link" href="${exportBase}/followup">Client Follow-Up (.txt)</a>
+          <a class="btn-secondary ci-export-link" href="${exportBase}/audit-html">Compliance Audit (.html)</a>
+        </div>
       </section>
 
       <div class="portal-grid">
@@ -672,7 +713,7 @@ export function renderClientPortalPage(
 
           <div class="panel-card">
             <h2>Finalize &amp; Deliver Verified Packet</h2>
-            <p class="hint">Once every required slot above is verified or carries a logged exception note, finalize your packet to sync renamed files, Tax IDs, and balances to your reviewer's monday.com board.</p>
+            <p class="hint">Once every required slot above is verified or carries a reviewer-approved waiver, finalize your packet to sync renamed files, Tax IDs, COI dates, and balances to monday.com.</p>
             <button type="button" id="finalize-packet-btn" class="btn-primary">Finalize verified packet &amp; sync to monday.com</button>
             <p id="finalize-feedback" role="status" class="hint" style="margin-block-start:0.5rem;"></p>
             <div id="packet-receipt-box" aria-live="polite">${packetHtml}</div>
@@ -681,22 +722,12 @@ export function renderClientPortalPage(
 
         <aside class="panel-card chat-panel" aria-labelledby="assistant-heading">
           <h2 id="assistant-heading">Intake Verification Assistant</h2>
-          <p class="hint">Ask why a check failed, or note if an account closed early so an exception is logged for your reviewer.</p>
-          <div id="portal-chat-log" class="chat-log" role="log" aria-live="polite">${chatHtml}</div>
-
-          <form id="portal-chat-form" action="/api/v1/portal/${encodeURIComponent(portal.token)}/chat" method="POST">
-            <div class="field">
-              <label for="portal-chat-input">Question or exception note</label>
-              <span class="hint">Enter to send (Shift+Enter for a line break).</span>
-              <textarea
-                id="portal-chat-input"
-                name="message"
-                required
-                placeholder="Example: That HDFC operating account closed in June 2026; please log an exception note for Jul–Sep 2026."
-              ></textarea>
-            </div>
-            <button type="submit">Send to intake assistant</button>
-          </form>
+          <p class="hint">Ask about missing months, COI expiration, Tax ID check digits, or prepare an exception or follow-up email.</p>
+          <div id="portal-chat-island-root"></div>
+          <details class="ci-legacy-chat-fallback" style="margin-block-start:0.75rem;">
+            <summary style="cursor:pointer;font-size:0.82rem;color:var(--text-muted);">View verification activity log</summary>
+            <div id="portal-chat-log" class="chat-log" role="log" aria-live="polite" style="margin-block-start:0.5rem;">${chatHtml}</div>
+          </details>
         </aside>
       </div>
 

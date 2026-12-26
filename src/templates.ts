@@ -235,6 +235,82 @@ export const DEMO_TEMPLATES: CompiledTemplateSpec[] = [
       },
     ],
   },
+  {
+    templateId: "tpl_demo_vendor_coi_w9",
+    name: "Vendor COI (ACORD 25) & Signed W-9 Onboarding",
+    sourcePrompt:
+      "Collect active Certificate of Insurance (ACORD 25) with unexpired General Liability and Workers Compensation policies, signed IRS Form W-9 with valid US EIN, and bank payout verification letter; verify Insured entity name matches vendor record and extract EIN + Policy Expiration Date into monday columns.",
+    compiledBy: "deterministic-fallback",
+    requireGlobalEntityMatch: true,
+    createdAt: "2026-12-26T00:00:00.000Z",
+    slots: [
+      {
+        slotId: "coi_acord25",
+        title: "Active Certificate of Insurance (ACORD 25)",
+        description:
+          "Upload a current ACORD 25 COI naming the vendor as Insured with active, unexpired policy expiration dates and coverage limits.",
+        required: true,
+        documentKind: "insurance_certificate",
+        requireEntityNameMatch: true,
+        requireSignature: false,
+        requireUnexpired: true,
+        requiredCoverageTypes: ["General Liability", "Workers Compensation"],
+        minPages: 1,
+        extractFields: ["expiration_date", "coverage_limit"],
+      },
+      {
+        slotId: "signed_w9",
+        title: "Signed IRS Form W-9 (US EIN)",
+        description:
+          "Upload a signed Form W-9 matching the vendor legal name (or explicit DBA) with a valid 9-digit US EIN.",
+        required: true,
+        documentKind: "signed_agreement",
+        allowedTaxIdTypes: ["EIN"],
+        requireEntityNameMatch: true,
+        requireSignature: true,
+        minPages: 1,
+        extractFields: ["tax_id", "signed_date", "signatory_name"],
+      },
+      {
+        slotId: "ach_bank_letter",
+        title: "Bank Verification Letter or Voided Check",
+        description:
+          "Upload an official bank account confirmation letter issued to the vendor legal entity.",
+        required: true,
+        documentKind: "bank_payout_proof",
+        requireEntityNameMatch: true,
+        requireSignature: false,
+        minPages: 1,
+        extractFields: ["iban"],
+      },
+    ],
+    columnMappings: [
+      {
+        fieldKey: "intake_status",
+        mondayColumnId: "status_vendor_coi",
+        mondayColumnTitle: "Vendor Compliance Status",
+        mondayColumnType: "status",
+      },
+      {
+        fieldKey: "tax_id",
+        mondayColumnId: "text_vendor_ein",
+        mondayColumnTitle: "Verified Vendor EIN",
+        mondayColumnType: "text",
+      },
+      {
+        fieldKey: "expiration_date",
+        mondayColumnId: "date_coi_expiration",
+        mondayColumnTitle: "COI Policy Expiration",
+        mondayColumnType: "date",
+      },
+      {
+        fieldKey: "signed_date",
+        mondayColumnId: "date_w9_signed",
+        mondayColumnTitle: "W-9 Signed Date",
+        mondayColumnType: "date",
+      },
+    ],
+  },
 ];
 
 export function buildSampleGstinForDemo(): string {
@@ -390,6 +466,56 @@ export function buildPortalSamplePayloads(clientEntityName: string): Record<
           `Legal Name: ${entity}`,
           `US Employer Identification Number (EIN): 12-3456789`,
           `Billing Currency: USD`,
+        ].join("\n"),
+      },
+    ],
+    coi_acord25: [
+      {
+        label: "Sample A: Expired COI (triggers expiration hold)",
+        filename: "acord25_coi_expired_2025.txt",
+        content: [
+          `ACORD 25 CERTIFICATE OF LIABILITY INSURANCE`,
+          `Insured: ${entity}`,
+          `Certificate Holder: PiStack Operations LLC`,
+          `Commercial General Liability — Policy Eff: 01/15/2024  Policy Exp: 01/15/2025`,
+          `Each Occurrence: $1,000,000  General Aggregate: $2,000,000`,
+        ].join("\n"),
+      },
+      {
+        label: "Sample B: Active Current COI (passes expiration & limits)",
+        filename: "acord25_coi_active_2027.txt",
+        content: [
+          `ACORD 25 CERTIFICATE OF LIABILITY INSURANCE`,
+          `Insured: ${entity}`,
+          `Certificate Holder: PiStack Operations LLC`,
+          `Commercial General Liability — Policy Eff: 2026-01-01  Policy Exp: 2027-12-31`,
+          `Each Occurrence: $2,000,000  General Aggregate: $4,000,000`,
+          `Workers Compensation — Policy Eff: 2026-01-01  Policy Exp: 2027-12-31`,
+        ].join("\n"),
+      },
+    ],
+    signed_w9: [
+      {
+        label: "Sample: Executed IRS Form W-9 with US EIN",
+        filename: "form_w9_signed_2026.txt",
+        content: [
+          `Form W-9 (Rev. March 2024) — Request for Taxpayer Identification Number and Certification`,
+          `Legal Name: ${entity}`,
+          `Employer Identification Number (EIN): 12-3456789`,
+          `Signed by: Priya Nair, Managing Director`,
+          `Date Signed: 2026-10-12`,
+        ].join("\n"),
+      },
+    ],
+    ach_bank_letter: [
+      {
+        label: "Sample: Bank ACH Confirmation Letter",
+        filename: "ach_bank_verification_letter.txt",
+        content: [
+          `OFFICIAL BANK ACCOUNT VERIFICATION LETTER`,
+          `Account Holder: ${entity}`,
+          `Bank Name: First Republic Commercial Bank`,
+          `Account Status: Active Operating Account`,
         ].join("\n"),
       },
     ],

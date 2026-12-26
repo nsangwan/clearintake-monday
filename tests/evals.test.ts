@@ -296,7 +296,7 @@ describe("funnel attribution", () => {
     const ops = mockOps();
     const clientEntityName = "River Consulting Ltd";
     const created = await send("/api/v1/portals", JSON.stringify({
-      workspaceId: "firm-custom", templateId: "tpl_demo_vendor_kyb_gstin", clientEntityName,
+      workspaceId: "firm-custom-builtin", templateId: "tpl_demo_vendor_kyb_gstin", clientEntityName,
     }), headers);
     const { portal } = await created.json() as { portal: PortalSnapshot };
     const path = "/api/v1/portal/" + portal.token;

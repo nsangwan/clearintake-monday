@@ -17,7 +17,7 @@ describe("Security Guards, Edge-Case Verification & Live Sync Contracts", () => 
     const demoRes = await exports.default.fetch("https://clearintake.example/api/v1/demo-templates");
     expect(demoRes.status).toBe(200);
     const demos = (await demoRes.json()) as { templates: unknown[] };
-    expect(demos.templates).toHaveLength(3);
+    expect(demos.templates).toHaveLength(4);
   });
 
   it("enforces explicit exception-waiver minimum reason length and records valid exception via /exception", async () => {
@@ -58,7 +58,7 @@ describe("Security Guards, Edge-Case Verification & Live Sync Contracts", () => 
     const validJson = (await validExc.json()) as { portal: PortalSnapshot };
     expect(
       validJson.portal.slots.find((s) => s.slot.slotId === "bank_statements")?.status,
-    ).toBe("exception_logged");
+    ).toBe("exception_pending_review");
   });
 
   it("flags entity-name mismatch over HTTP upload when document belongs to a different company", async () => {

@@ -1,3 +1,4 @@
+import { buildSafeContentPreview } from "./pii";
 import { CLEARINTAKE_APP_SLUG as app, isCrawlerRequest, shouldSkipTelemetry } from "./telemetry";
 import { buildPortalSamplePayloads, DEMO_TEMPLATES } from "./templates";
 import type { PortalSnapshot } from "./types";
@@ -75,7 +76,11 @@ export function sampleDocuments(portal: PortalSnapshot, uploads = portal.slots.f
   const samples = Object.values(buildPortalSamplePayloads(portal.clientEntityName)).flat();
   return uploads.some(doc =>
     /^(sample|demo|seed|preview)/i.test(doc.originalFilename) ||
-    samples.some(s => s.filename === doc.originalFilename || s.content.trim().slice(0, 320) === doc.contentPreview));
+    samples.some(s =>
+      s.filename === doc.originalFilename ||
+      s.content.trim().slice(0, 320) === doc.contentPreview ||
+      buildSafeContentPreview(s.content, 320) === doc.contentPreview
+    ));
 }
 
 export function excludedRunRequest(request: Request, knownMcpClient = false) {

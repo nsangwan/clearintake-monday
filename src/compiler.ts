@@ -1,4 +1,5 @@
 import { generateId } from "./crypto";
+import { redactPiiForLlm } from "./pii";
 import type {
   CompiledTemplateSpec,
   MondayColumnMapping,
@@ -210,6 +211,31 @@ export function compileChecklistDeterministically(params: {
     });
   }
 
+  if (/\b(?:COI|ACORD\s*25|Certificate\s+of\s+(?:Liability\s+)?Insurance|insurance\s+certificate)\b/i.test(prompt)) {
+    slots.push({
+      slotId: "coi_acord25",
+      title: "Active Certificate of Insurance (ACORD 25)",
+      description:
+        "Upload a current, unexpired Certificate of Insurance naming the vendor/client as Insured with visible policy expiration dates and coverage limits.",
+      required: true,
+      documentKind: "insurance_certificate",
+      requireEntityNameMatch: requireGlobalEntityMatch,
+      requireSignature: false,
+      requireUnexpired: true,
+      requiredCoverageTypes: /\bworkers['’]?\s*comp/i.test(prompt)
+        ? ["General Liability", "Workers Compensation"]
+        : ["General Liability"],
+      minPages: 1,
+      extractFields: ["expiration_date", "coverage_limit"],
+    });
+    columnMappings.push({
+      fieldKey: "expiration_date",
+      mondayColumnId: "date_coi_expiration",
+      mondayColumnTitle: "COI Policy Expiration",
+      mondayColumnType: "date",
+    });
+  }
+
   const mentionsAgreement =
     /\b(?:signed|executed|engagement\s+letter|master\s+services\s+agreement|\bMSA\b|contract|W-8BEN|W-9|NDA|agreement)\b/i.test(
       prompt,
@@ -340,7 +366,7 @@ export async function compileChecklistWithAiOrFallback(params: {
   const systemPrompt = [
     "You compile plain-English B2B client document checklists into JSON verification specs.",
     "Return ONLY valid JSON with keys: name (string), requireGlobalEntityMatch (boolean),",
-    "slots (array of { slotId, title, description, documentKind: 'bank_statement'|'tax_certificate'|'signed_agreement'|'bank_payout_proof'|'generic', startMonth?: 'YYYY-MM', endMonth?: 'YYYY-MM', allowedTaxIdTypes?: ('PAN'|'GSTIN'|'EIN'|'VAT'|'IBAN')[], requireEntityNameMatch: boolean, requireSignature: boolean, minPages: number }).",
+    "slots (array of { slotId, title, description, documentKind: 'bank_statement'|'tax_certificate'|'signed_agreement'|'bank_payout_proof'|'insurance_certificate'|'generic', startMonth?: 'YYYY-MM', endMonth?: 'YYYY-MM', allowedTaxIdTypes?: ('PAN'|'GSTIN'|'EIN'|'VAT'|'IBAN')[], requireEntityNameMatch: boolean, requireSignature: boolean, requireUnexpired?: boolean, requiredCoverageTypes?: string[], minPages: number }).",
     "Never include markdown fences or commentary.",
   ].join(" ");
 
@@ -350,7 +376,7 @@ export async function compileChecklistWithAiOrFallback(params: {
       {
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: params.prompt },
+          { role: "user", content: redactPiiForLlm(params.prompt) },
         ],
         max_tokens: 700,
         temperature: 0.1,
@@ -402,13 +428,18 @@ export async function compileChecklistWithAiOrFallback(params: {
         .slice(0, 40) || `slot_${idx + 1}`;
 
       const kindRaw = typeof s.documentKind === "string" ? s.documentKind : "generic";
-      const documentKind =
+      const detCoiSlot = deterministicBase.slots.find((ds) => ds.documentKind === "insurance_certificate");
+      const titleLooksLikeCoi = /\b(?:coi|acord|insurance)\b/i.test(title);
+      const documentKind: VerificationSlotSpec["documentKind"] =
         kindRaw === "bank_statement" ||
         kindRaw === "tax_certificate" ||
         kindRaw === "signed_agreement" ||
-        kindRaw === "bank_payout_proof"
+        kindRaw === "bank_payout_proof" ||
+        kindRaw === "insurance_certificate"
           ? kindRaw
-          : "generic";
+          : titleLooksLikeCoi
+            ? "insurance_certificate"
+            : "generic";
 
       let monthCoverage: VerificationSlotSpec["monthCoverage"];
       if (typeof s.startMonth === "string" && typeof s.endMonth === "string") {
@@ -441,6 +472,18 @@ export async function compileChecklistWithAiOrFallback(params: {
       }
 
       const requireSignature = Boolean(s.requireSignature) || documentKind === "signed_agreement";
+      const requireUnexpired =
+        Boolean(s.requireUnexpired) || documentKind === "insurance_certificate";
+      const aiCovTypes =
+        Array.isArray(s.requiredCoverageTypes) && s.requiredCoverageTypes.every((c) => typeof c === "string")
+          ? (s.requiredCoverageTypes as string[]).filter((c) => c.trim().length > 0)
+          : [];
+      const requiredCoverageTypes =
+        documentKind === "insurance_certificate"
+          ? Array.from(new Set([...(detCoiSlot?.requiredCoverageTypes ?? ["General Liability"]), ...aiCovTypes]))
+          : aiCovTypes.length > 0
+            ? aiCovTypes
+            : undefined;
       const minPages =
         typeof s.minPages === "number" && s.minPages >= 1 && s.minPages <= 50
           ? Math.floor(s.minPages)
@@ -458,6 +501,9 @@ export async function compileChecklistWithAiOrFallback(params: {
       if (requireSignature) {
         extractFields.push("signed_date", "signatory_name");
       }
+      if (requireUnexpired) {
+        extractFields.push("expiration_date", "coverage_limit");
+      }
 
       normalizedSlots.push({
         slotId,
@@ -471,13 +517,20 @@ export async function compileChecklistWithAiOrFallback(params: {
         monthCoverage,
         allowedTaxIdTypes,
         requireEntityNameMatch:
-          typeof s.requireEntityNameMatch === "boolean"
-            ? s.requireEntityNameMatch
-            : deterministicBase.requireGlobalEntityMatch,
+          deterministicBase.requireGlobalEntityMatch ||
+          (typeof s.requireEntityNameMatch === "boolean" ? s.requireEntityNameMatch : false),
         requireSignature,
+        requireUnexpired,
+        requiredCoverageTypes,
         minPages,
         extractFields,
       });
+    }
+
+    // Preserve mandatory deterministic COI invariant if AI omitted it
+    const detCoi = deterministicBase.slots.find((ds) => ds.documentKind === "insurance_certificate");
+    if (detCoi && !normalizedSlots.some((ns) => ns.documentKind === "insurance_certificate")) {
+      normalizedSlots.push(detCoi);
     }
 
     if (normalizedSlots.length === 0) {

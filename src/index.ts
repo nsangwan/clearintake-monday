@@ -1,4 +1,15 @@
-import { pdfText } from "./statementText";
+import { routeAgentRequest } from "agents";
+import { extractPdfText, pdfText } from "./statementText";
+import { parseXlsxWorkbook } from "./xlsxParser";
+import {
+  buildAuditHtmlResponse,
+  buildClientFollowUpEmail,
+  buildComplianceAuditHtml,
+  buildMondayImportCsv,
+  buildReadinessTrackerXlsx,
+} from "./deliverables";
+import { getAdvisorTicketSecret, IntakeAdvisorAgent } from "./advisorAgent";
+import { projectDocumentRecord, projectPortalSnapshot } from "./pii";
 import { capture, excludedRunRequest, forwardFeedback, markedTraffic, samplePortal, sampleDocuments, seeded } from "./evals";
 import mondayManifest from "../monday-app-manifest.json";
 import {
@@ -12,9 +23,18 @@ import {
 export { PolarLedger } from "./polarWebhook";
 import { receivePolar } from "./polarWebhook";
 import { decodeCsv } from "./csv";
-import { sha256Hex, parsePortalTokenRouting, verifyBillingWebhook, verifyStandardWebhook } from "./crypto";
+import {
+  deriveAdvisorRoomId,
+  parsePortalTokenRouting,
+  sha256Hex,
+  signAdvisorTicket,
+  verifyAdvisorTicket,
+  verifyBillingWebhook,
+  verifyMondaySessionJwt,
+  verifyStandardWebhook,
+} from "./crypto";
 import { validatePolarLicense } from "./polar";
-import { PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
+import { CHAT_ISLAND_JS, PORTAL_CLIENT_JS, STUDIO_CLIENT_JS } from "./generated/clientBundles";
 import {
   buildMcpRegistryManifest,
   buildMcpServerCard,
@@ -22,7 +42,7 @@ import {
   handleMcpGetDiscovery,
   handleMcpPostJsonRpc,
 } from "./mcp";
-import { IntakePortalDO } from "./portalDo";
+import { IntakePortalDO, PUBLIC_DEMO_WORKSPACE_ID } from "./portalDo";
 import { emitOpsTelemetry, reportUnhandledWorkerError, sanitizeTelemetryRoute, shouldSkipTelemetry, trackCheckout } from "./telemetry";
 import { DEMO_TEMPLATES } from "./templates";
 import type { CheckFinding, PlanTier } from "./types";
@@ -47,9 +67,58 @@ import {
 import { APP_CSS } from "./ui/styles";
 import { CLEARINTAKE_ICON_PATH, CLEARINTAKE_ICON_SVG } from "./ui/icon";
 
-export { IntakePortalDO };
+export { IntakePortalDO, IntakeAdvisorAgent };
 
 const MAX_BODY_BYTES = 524_288; // 512 KiB hard stream guard
+const MAX_MULTIPART_BYTES = 655_360; // 640 KiB total multipart allowance (512 KiB file + headers)
+
+const ALLOWED_ORIGINS = new Set([
+  "https://clearintake.pistacks.com",
+  "https://clearintake.preps.in",
+]);
+
+function isAllowedBrowserOrigin(origin: string | null, requestUrl: URL): boolean {
+  if (!origin) return true;
+  if (origin === requestUrl.origin) return true;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  const isLocalHost = requestUrl.hostname === "localhost" || requestUrl.hostname === "127.0.0.1";
+  if (isLocalHost && /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(origin)) return true;
+  return false;
+}
+
+function extractReviewerSessionToken(request: Request): string | null {
+  const headerToken = request.headers.get("x-reviewer-token")?.trim();
+  if (headerToken) return headerToken;
+  const auth = request.headers.get("authorization")?.trim();
+  if (auth && /^Bearer\s+rvs1\./i.test(auth)) {
+    return auth.replace(/^Bearer\s+/i, "").trim();
+  }
+  const cookieHeader = request.headers.get("cookie") || "";
+  for (const part of cookieHeader.split(";")) {
+    const [k, ...rest] = part.trim().split("=");
+    if (k === "clearintake_ws_session") {
+      const val = rest.join("=").trim();
+      if (val) return decodeURIComponent(val);
+    }
+  }
+  return null;
+}
+
+function buildSessionCookieHeader(sessionToken: string, requestUrl: URL): string {
+  const secure = requestUrl.protocol === "https:" ? "; Secure" : "";
+  return `clearintake_ws_session=${encodeURIComponent(sessionToken)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400${secure}`;
+}
+
+async function resolveWorkspaceReviewerSession(
+  env: Env,
+  workspaceId: string,
+  request: Request,
+) {
+  const token = extractReviewerSessionToken(request);
+  if (!token) return null;
+  const stub = getWorkspaceStub(env, workspaceId);
+  return stub.verifyWorkspaceReviewerSession(workspaceId, token);
+}
 
 class PayloadTooLargeError extends Error {
   constructor(limitBytes: number) {
@@ -143,8 +212,11 @@ function withCors(response: Response): Response {
 }
 
 function htmlResponse(request: Request, html: string, status = 200): Response {
+  const reqUrl = new URL(request.url);
+  const wsProto = reqUrl.protocol === "https:" ? "wss:" : "ws:";
+  const wsOrigin = `${wsProto}//${reqUrl.host}`;
   // The shared beacon sends location.pathname and document.referrer verbatim.
-  const portal = new URL(request.url).pathname.startsWith("/p/");
+  const portal = reqUrl.pathname.startsWith("/p/");
   if (!portal && !shouldSkipTelemetry(request)) {
     html = html.replace("</body>", '<script defer src="https://ops.pistacks.com/beacon.js?v=1.0.1" data-app="clearintake-monday"></script></body>');
   }
@@ -153,7 +225,7 @@ function htmlResponse(request: Request, html: string, status = 200): Response {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy":
-        "frame-ancestors 'self' https://*.monday.com https://monday.com; script-src 'self' 'unsafe-inline' https://ops.pistacks.com https://*.monday.com; connect-src 'self' https://ops.pistacks.com https://api.monday.com https://*.monday.com;",
+        `frame-ancestors 'self' https://*.monday.com https://monday.com; script-src 'self' 'unsafe-inline' https://ops.pistacks.com https://*.monday.com; connect-src 'self' ${wsOrigin} https://ops.pistacks.com https://api.monday.com https://*.monday.com;`,
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": portal ? "no-referrer" : "strict-origin-when-cross-origin",
     },
@@ -302,6 +374,47 @@ const routes = {
         return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
       }
 
+      // 0a. Authenticated Streaming Advisor Agent Route (/agents/intake-advisor/:roomId/*)
+      // Restrict external routing strictly to { INTAKE_ADVISOR } and verify signed ticket + Origin before connect/request.
+      if (pathname.startsWith("/agents/")) {
+        const roomMatch = /^\/agents\/intake-advisor\/([a-z]+_[0-9a-f]{24})(?:\/|$)/.exec(pathname);
+        if (!roomMatch) {
+          return jsonResponse({ ok: false, error: "Invalid advisor room route." }, 404);
+        }
+        const expectedRoomId = roomMatch[1]!;
+        const ticketSecret = getAdvisorTicketSecret(env, url.hostname);
+        if (!ticketSecret) {
+          return jsonResponse({ ok: false, error: "Advisor signing secret is not configured." }, 503);
+        }
+
+        const authorizeAdvisorRequest = async (req: Request): Promise<Response | undefined> => {
+          const reqUrl = new URL(req.url);
+          if (!isAllowedBrowserOrigin(req.headers.get("origin"), reqUrl)) {
+            return jsonResponse({ ok: false, error: "Origin not permitted for advisor connection." }, 403);
+          }
+          const ticket =
+            reqUrl.searchParams.get("ticket") ||
+            req.headers.get("x-advisor-ticket") ||
+            "";
+          const verified = await verifyAdvisorTicket(ticket, ticketSecret);
+          if (!verified || verified.roomId !== expectedRoomId) {
+            return jsonResponse({ ok: false, error: "Advisor session ticket is missing, invalid, or expired." }, 401);
+          }
+          return undefined;
+        };
+
+        const agentResponse = await routeAgentRequest(
+          request,
+          { INTAKE_ADVISOR: env.INTAKE_ADVISOR },
+          {
+            onBeforeRequest: authorizeAdvisorRequest,
+            onBeforeConnect: authorizeAdvisorRequest,
+          },
+        );
+        if (agentResponse) return agentResponse;
+        return jsonResponse({ ok: false, error: "Advisor agent unavailable." }, 404);
+      }
+
       console.log(
         JSON.stringify({
           message: "incoming_request",
@@ -381,6 +494,15 @@ const routes = {
       }
       if (method === "GET" && pathname === "/assets/portal.js") {
         return new Response(PORTAL_CLIENT_JS, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/javascript; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+      }
+      if (method === "GET" && pathname === "/assets/chat-island.js") {
+        return new Response(CHAT_ISLAND_JS, {
           status: 200,
           headers: {
             "Content-Type": "application/javascript; charset=utf-8",
@@ -491,14 +613,136 @@ const routes = {
         if (!portal) {
           return htmlResponse(request, renderInvalidPortalPage(), 404);
         }
+        const reviewerSession = await resolveWorkspaceReviewerSession(env, routed.workspaceId, request);
+        const projectedPortal = projectPortalSnapshot(portal, reviewerSession ? "reviewer" : "client");
         if (request.method === "GET" && request.headers.get("sec-fetch-mode") === "navigate" &&
             request.headers.get("sec-fetch-dest") === "document" && !excludedRunRequest(request)) {
           emitOpsTelemetry(request, ctx, { kind: "funnel", stage: "pageview", route: "/p/:portalToken" });
         }
         return htmlResponse(request,
-          renderClientPortalPage(portal, {
+          renderClientPortalPage(projectedPortal, {
             polarCheckoutUrl: checkoutHref(env),
+            isReviewer: Boolean(reviewerSession),
           }),
+        );
+      }
+
+      // 3b. Workspace Reviewer Session & Advisor Ticket Issuance
+      if (method === "POST" && pathname === "/api/v1/session/standalone") {
+        const body = await readBoundedJson(request);
+        const workspaceId = sanitizeWorkspaceId(body.workspaceId);
+        const actor = typeof body.actor === "string" ? body.actor.trim().slice(0, 80) : undefined;
+        const stub = getWorkspaceStub(env, workspaceId);
+        const claimed = await stub.claimStandaloneWorkspace({ workspaceId, actor });
+        if (!claimed.ok) {
+          return jsonResponse({ ok: false, error: claimed.error }, 403);
+        }
+        return jsonResponse(
+          { ok: true, workspaceId, sessionToken: claimed.sessionToken },
+          200,
+          { "Set-Cookie": buildSessionCookieHeader(claimed.sessionToken, url), "Cache-Control": "no-store" },
+        );
+      }
+
+      if (method === "POST" && pathname === "/api/v1/session/monday") {
+        const body = await readBoundedJson(request);
+        const sessionTokenJwt = typeof body.sessionToken === "string" ? body.sessionToken.trim() : "";
+        const mondaySecret = (env as Env & { MONDAY_SIGNING_SECRET?: string }).MONDAY_SIGNING_SECRET ?? "";
+        const verified = await verifyMondaySessionJwt(sessionTokenJwt, mondaySecret);
+        if (!verified) {
+          return jsonResponse({ ok: false, error: "Invalid or expired monday.com session token." }, 401);
+        }
+        const workspaceId = `monday-${verified.accountId}`;
+        const stub = getWorkspaceStub(env, workspaceId);
+        const issued = await stub.issueMondayReviewerSession({
+          workspaceId,
+          actor: `monday-user-${verified.userId}`,
+        });
+        return jsonResponse(
+          { ok: true, workspaceId, sessionToken: issued.sessionToken },
+          200,
+          { "Set-Cookie": buildSessionCookieHeader(issued.sessionToken, url), "Cache-Control": "no-store" },
+        );
+      }
+
+      if (method === "POST" && pathname === "/api/v1/advisor/session") {
+        const body = await readBoundedJson(request);
+        const mode = body.mode === "portal" ? "portal" : "studio";
+        const secret = getAdvisorTicketSecret(env, url.hostname);
+        if (!secret) {
+          return jsonResponse({ ok: false, error: "Advisor signing secret is not configured." }, 503);
+        }
+
+        if (mode === "portal") {
+          const token = typeof body.portalToken === "string" ? body.portalToken.trim() : "";
+          const routed = parsePortalTokenRouting(token);
+          if (!routed) {
+            return jsonResponse({ ok: false, error: "Invalid portal token." }, 401);
+          }
+          const stub = getWorkspaceStub(env, routed.workspaceId);
+          const portal = await stub.getPortalByToken(token);
+          if (!portal) {
+            return jsonResponse({ ok: false, error: "Portal link is expired, revoked, or invalid." }, 404);
+          }
+          const reviewerSession = await resolveWorkspaceReviewerSession(env, routed.workspaceId, request);
+          const audience = reviewerSession ? "reviewer" : "client";
+          const roomId = await deriveAdvisorRoomId({
+            workspaceId: portal.workspaceId,
+            scopeId: portal.portalId,
+            audience,
+            secretMaterial: secret,
+          });
+          const advisorTicket = await signAdvisorTicket(
+            {
+              roomId,
+              workspaceId: portal.workspaceId,
+              portalId: portal.portalId,
+              audience,
+              actor: reviewerSession ? reviewerSession.actor : portal.clientName,
+              exp: Date.now() + 15 * 60_000,
+            },
+            secret,
+          );
+          return jsonResponse(
+            { ok: true, roomId, advisorTicket, audience, portalRevision: portal.revision },
+            200,
+            { "Cache-Control": "no-store" },
+          );
+        }
+
+        const requestedWs = typeof body.workspaceId === "string" && body.workspaceId.trim()
+          ? sanitizeWorkspaceId(body.workspaceId)
+          : PUBLIC_DEMO_WORKSPACE_ID;
+        const reviewerSession =
+          requestedWs !== PUBLIC_DEMO_WORKSPACE_ID
+            ? await resolveWorkspaceReviewerSession(env, requestedWs, request)
+            : null;
+        const audience = reviewerSession ? "reviewer" : "demo";
+        const effectiveWs = reviewerSession ? requestedWs : PUBLIC_DEMO_WORKSPACE_ID;
+        // P1-23: Isolate each public Studio visitor into an ephemeral room so visitors never share transcripts!
+        const roomId = reviewerSession
+          ? await deriveAdvisorRoomId({
+              workspaceId: effectiveWs,
+              scopeId: "studio",
+              audience: "reviewer",
+              secretMaterial: secret,
+            })
+          : `demo_${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+        const advisorTicket = await signAdvisorTicket(
+          {
+            roomId,
+            workspaceId: effectiveWs,
+            portalId: null,
+            audience,
+            actor: reviewerSession ? reviewerSession.actor : "Studio Visitor",
+            exp: Date.now() + 15 * 60_000,
+          },
+          secret,
+        );
+        return jsonResponse(
+          { ok: true, roomId, advisorTicket, audience },
+          200,
+          { "Cache-Control": "no-store" },
         );
       }
 
@@ -510,8 +754,9 @@ const routes = {
       const wsOverviewMatch = /^\/api\/v1\/workspace\/([^/]+)\/overview$/.exec(pathname);
       if (method === "GET" && wsOverviewMatch) {
         const workspaceId = sanitizeWorkspaceId(decodeURIComponent(wsOverviewMatch[1]!));
+        const reviewerSession = await resolveWorkspaceReviewerSession(env, workspaceId, request);
         const stub = getWorkspaceStub(env, workspaceId);
-        const overview = await stub.getWorkspaceOverview(workspaceId);
+        const overview = await stub.getWorkspaceOverview(workspaceId, Boolean(reviewerSession));
         return jsonResponse({ ok: true, ...overview,
           entitlement: { ...overview.entitlement, billingSubscriptionId: null, webhookUrl: null },
         });
@@ -520,6 +765,12 @@ const routes = {
       const wsCapMatch = /^\/api\/v1\/workspace\/([^/]+)\/token-cap$/.exec(pathname);
       if (method === "POST" && wsCapMatch) {
         const workspaceId = sanitizeWorkspaceId(decodeURIComponent(wsCapMatch[1]!));
+        if (workspaceId !== PUBLIC_DEMO_WORKSPACE_ID) {
+          const session = await resolveWorkspaceReviewerSession(env, workspaceId, request);
+          if (!session) {
+            return jsonResponse({ ok: false, error: "Workspace reviewer session required to modify token cap." }, 403);
+          }
+        }
         const body = await readBoundedJson(request);
         const monthlyTokenCap =
           typeof body.monthlyTokenCap === "number" ? body.monthlyTokenCap : Number(body.monthlyTokenCap);
@@ -554,6 +805,20 @@ const routes = {
         const forceDeterministic = body.forceDeterministic === true;
 
         const stub = getWorkspaceStub(env, workspaceId);
+        let newSessionCookie: string | null = null;
+        if (workspaceId !== PUBLIC_DEMO_WORKSPACE_ID) {
+          const existingSession = await resolveWorkspaceReviewerSession(env, workspaceId, request);
+          if (!existingSession) {
+            const existsInfo = await stub.workspaceExists(workspaceId);
+            if (existsInfo.exists || /^monday-/i.test(workspaceId)) {
+              return jsonResponse({ ok: false, error: "Workspace reviewer session required to compile templates for this workspace." }, 403);
+            }
+            const claimed = await stub.claimStandaloneWorkspace({ workspaceId });
+            if (!claimed.ok) return jsonResponse({ ok: false, error: claimed.error }, 403);
+            newSessionCookie = buildSessionCookieHeader(claimed.sessionToken, url);
+          }
+        }
+
         const result = await stub.compileAndSaveTemplate({
           workspaceId,
           prompt,
@@ -571,7 +836,11 @@ const routes = {
           stage: ownInput ? "real_run" : "sample_run",
           context: `slots:${result.template.slots.length}`,
         });
-        return jsonResponse({ ok: true, ...result });
+        return jsonResponse(
+          { ok: true, ...result },
+          200,
+          newSessionCookie ? { "Set-Cookie": newSessionCookie } : undefined,
+        );
       }
 
       // 6. Create Signed External Client Portal Link
@@ -601,6 +870,22 @@ const routes = {
         }
 
         const stub = getWorkspaceStub(env, workspaceId);
+        let newSessionCookie: string | null = null;
+        let issuedSessionToken: string | undefined;
+        if (workspaceId !== PUBLIC_DEMO_WORKSPACE_ID) {
+          const existingSession = await resolveWorkspaceReviewerSession(env, workspaceId, request);
+          if (!existingSession) {
+            const existsInfo = await stub.workspaceExists(workspaceId);
+            if (existsInfo.exists || /^monday-/i.test(workspaceId)) {
+              return jsonResponse({ ok: false, error: "Workspace reviewer session required to issue portals in this workspace." }, 403);
+            }
+            const claimed = await stub.claimStandaloneWorkspace({ workspaceId });
+            if (!claimed.ok) return jsonResponse({ ok: false, error: claimed.error }, 403);
+            issuedSessionToken = claimed.sessionToken;
+            newSessionCookie = buildSessionCookieHeader(claimed.sessionToken, url);
+          }
+        }
+
         const portal = await stub.createPortal({
           workspaceId,
           templateId,
@@ -614,7 +899,11 @@ const routes = {
         if (evalToken && !markedTraffic(body) && !samplePortal(portal)) capture(ctx, request, evalToken, {
           action: "create", itemCount: portal.slots.length,
         });
-        return jsonResponse({ ok: true, portal }, 201);
+        return jsonResponse(
+          { ok: true, portal, ...(issuedSessionToken ? { reviewerSessionToken: issuedSessionToken } : {}) },
+          201,
+          newSessionCookie ? { "Set-Cookie": newSessionCookie } : undefined,
+        );
       }
 
       // 7. Polar.sh / Dodo / monday.com MoR Entitlements & Billing Webhook
@@ -694,7 +983,7 @@ const routes = {
       }
 
       // 8. External Client Portal Interactive APIs (/api/v1/portal/:token/*)
-      const portalApiMatch = /^\/api\/v1\/portal\/([^/]+)(?:\/(upload|chat|exception|finalize|packet))?$/.exec(
+      const portalApiMatch = /^\/api\/v1\/portal\/([^/]+)(?:\/(upload|chat|exception|finalize|packet|apply-proposal|sync-retry|export\/(?:xlsx|csv|followup|audit-html)))?$/.exec(
         pathname,
       );
       if (portalApiMatch) {
@@ -708,13 +997,15 @@ const routes = {
           );
         }
         const stub = getWorkspaceStub(env, routed.workspaceId);
+        const reviewerSession = await resolveWorkspaceReviewerSession(env, routed.workspaceId, request);
+        const callerRole: "client" | "reviewer" = reviewerSession ? "reviewer" : "client";
 
         if (method === "GET" && action === "inspect") {
           const portal = await stub.getPortalByToken(token);
           if (!portal) {
             return jsonResponse({ ok: false, error: "Client portal link is expired, revoked, or invalid." }, 404);
           }
-          return jsonResponse({ ok: true, portal });
+          return jsonResponse({ ok: true, portal: projectPortalSnapshot(portal, callerRole) });
         }
 
         if (method === "GET" && action === "packet") {
@@ -722,35 +1013,106 @@ const routes = {
           if (!portal) {
             return jsonResponse({ ok: false, error: "Client portal link is expired, revoked, or invalid." }, 404);
           }
-          if (!portal.packet) {
+          const projected = projectPortalSnapshot(portal, callerRole);
+          if (!projected.packet) {
             return jsonResponse(
               {
                 ok: false,
-                error: "Structured packet has not been finalized yet — verify or log exceptions for all required slots first.",
+                error: "Structured packet has not been finalized yet — verify or log reviewer-approved waivers for all required slots first.",
               },
               409,
             );
           }
-          return jsonResponse(portal.packet, 200, {
-            "Content-Disposition": `attachment; filename="${portal.packet.packetId}.json"`,
+          return jsonResponse(projected.packet, 200, {
+            "Content-Disposition": `attachment; filename="${projected.packet.packetId}.json"`,
+            "Cache-Control": "private, no-store",
           });
         }
 
+        if (method === "GET" && action.startsWith("export/")) {
+          const portal = await stub.getPortalByToken(token);
+          if (!portal) {
+            return jsonResponse({ ok: false, error: "Client portal link is expired, revoked, or invalid." }, 404);
+          }
+          const format = action.slice(7);
+          const safeSlug = portal.clientEntityName.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "client";
+          if (format === "xlsx") {
+            const bytes = buildReadinessTrackerXlsx(portal, callerRole);
+            return new Response(bytes as BodyInit, {
+              status: 200,
+              headers: {
+                "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "Content-Disposition": `attachment; filename="${safeSlug}_intake_tracker.xlsx"`,
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Cache-Control": "private, no-store",
+              },
+            });
+          }
+          if (format === "csv") {
+            const csvText = buildMondayImportCsv(portal, callerRole);
+            return new Response(csvText, {
+              status: 200,
+              headers: {
+                "Content-Type": "text/csv; charset=utf-8",
+                "Content-Disposition": `attachment; filename="${safeSlug}_monday_import.csv"`,
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Cache-Control": "private, no-store",
+              },
+            });
+          }
+          if (format === "followup") {
+            const emailText = buildClientFollowUpEmail(portal, url.origin, callerRole);
+            return new Response(emailText, {
+              status: 200,
+              headers: {
+                "Content-Type": "text/plain; charset=utf-8",
+                "Content-Disposition": `attachment; filename="${safeSlug}_followup_email.txt"`,
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Cache-Control": "private, no-store",
+              },
+            });
+          }
+          if (format === "audit-html") {
+            const auditHtml = buildComplianceAuditHtml(portal, callerRole);
+            return buildAuditHtmlResponse(auditHtml, `${safeSlug}_compliance_audit.html`);
+          }
+        }
+
         if (method === "POST" && action === "upload") {
+          // Authenticate portal BEFORE expensive multipart/ZIP/PDF parsing
+          const existingPortal = await stub.getPortalByToken(token);
+          if (!existingPortal) {
+            return jsonResponse({ ok: false, error: "Client portal link is expired, revoked, or invalid." }, 404);
+          }
+
           let slotId = "";
           let filename = "document.txt";
           let contentText = "";
           let csvUpload = false;
-          let spreadsheet = false;
           let fileSha256: string | undefined;
+          let hashBasis: "original_bytes" | "extracted_text" | "pasted_text" = "pasted_text";
+          let pageCountVerified: number | null | undefined;
           let forceDeterministic = false;
           let marked = false;
+          let idempotencyKey: string | undefined;
 
           const ct = request.headers.get("content-type") || "";
           if (ct.includes("multipart/form-data")) {
-            const form = await request.formData();
+            // Bound total multipart payload BEFORE calling formData()
+            const rawMultipart = await readBoundedBytes(request, MAX_MULTIPART_BYTES);
+            const boundedReq = new Request(request.url, {
+              method: "POST",
+              headers: { "Content-Type": ct },
+              body: rawMultipart,
+            });
+            const form = await boundedReq.formData();
             marked = markedTraffic(Object.fromEntries(form));
             slotId = String(form.get("slotId") ?? "").trim();
+            const rawIdem = form.get("idempotencyKey");
+            if (typeof rawIdem === "string" && rawIdem.trim()) idempotencyKey = rawIdem.trim().slice(0, 128);
             const fileField = form.get("file");
             if (fileField instanceof File) {
               if (fileField.size > MAX_BODY_BYTES) {
@@ -759,18 +1121,57 @@ const routes = {
               filename = fileField.name || filename;
               const bytes = await fileField.arrayBuffer();
               fileSha256 = await sha256Hex(bytes);
-              spreadsheet = fileField.type.includes("spreadsheetml");
-              if (/\.csv$/i.test(filename) || fileField.type === "text/csv") {
+              hashBasis = "original_bytes";
+              const isXlsx =
+                fileField.type.includes("spreadsheetml") || /\.xlsx$/i.test(filename);
+              const isLegacyXls = /\.xls$/i.test(filename) && !isXlsx;
+              if (isLegacyXls) {
+                return jsonResponse(
+                  { ok: false, error: "Legacy .xls files are not supported. Save as .xlsx or CSV with a Date column." },
+                  415,
+                );
+              }
+              if (isXlsx) {
+                const parsedWb = await parseXlsxWorkbook(bytes);
+                if (!parsedWb.ok) {
+                  return jsonResponse(
+                    {
+                      ok: false,
+                      error: `${parsedWb.error} Export Excel statements as CSV with a Date column (YYYY-MM-DD), or upload a valid .xlsx workbook.`,
+                    },
+                    415,
+                  );
+                }
+                csvUpload = parsedWb.isTransactionLedger;
+                contentText = parsedWb.normalizedText;
+              } else if (/\.csv$/i.test(filename) || fileField.type === "text/csv") {
                 csvUpload = true;
                 contentText = decodeCsv(bytes);
               } else if (/\.pdf$/i.test(filename) || fileField.type === "application/pdf") {
-                contentText = pdfText(bytes);
+                const extractedPdf = await extractPdfText(bytes);
+                pageCountVerified = extractedPdf.pageCount;
+                contentText = extractedPdf.text;
+                if (extractedPdf.status === "scanned" || extractedPdf.status === "unsupported") {
+                  contentText = extractedPdf.text; // Will fail legibility cleanly with actionable guidance
+                }
               } else {
                 contentText = new TextDecoder().decode(bytes);
+                if (contentText.startsWith("PK\x03\x04")) {
+                  const parsedWb = await parseXlsxWorkbook(bytes);
+                  if (!parsedWb.ok) {
+                    return jsonResponse(
+                      { ok: false, error: "Export Excel statements as CSV with a Date column (YYYY-MM-DD), or upload a valid .xlsx workbook." },
+                      415,
+                    );
+                  }
+                  csvUpload = parsedWb.isTransactionLedger;
+                  contentText = parsedWb.normalizedText;
+                }
               }
             } else {
               filename = String(form.get("filename") ?? filename).trim();
               contentText = String(form.get("contentText") ?? "");
+              hashBasis = "pasted_text";
             }
           } else {
             const body = await readBoundedJson(request);
@@ -779,14 +1180,21 @@ const routes = {
             filename = typeof body.filename === "string" && body.filename.trim() ? body.filename.trim() : filename;
             contentText = typeof body.contentText === "string" ? body.contentText : "";
             forceDeterministic = body.forceDeterministic === true;
+            if (typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()) {
+              idempotencyKey = body.idempotencyKey.trim().slice(0, 128);
+            }
+            if (/\.xlsx?$/i.test(filename) || contentText.startsWith("PK\x03\x04")) {
+              return jsonResponse(
+                { ok: false, error: "Upload .xlsx files directly via file picker (multipart), or export Excel statements as CSV with a Date column." },
+                415,
+              );
+            }
           }
 
           if (!slotId) {
             return jsonResponse({ ok: false, error: "Specify slotId for the document being verified." }, 400);
           }
-          if (spreadsheet || /\.xlsx?$/i.test(filename) || contentText.startsWith("PK\x03\x04")) {
-            return jsonResponse({ ok: false, error: "Export Excel statements as CSV with a Date column (YYYY-MM-DD), or paste the statement period as text." }, 415);
-          }
+
           const { ownInput, firstSuccess, ...result } = await stub.uploadDocumentByToken({
             eligibleRun: !excludedRunRequest(request) && !marked && !markedTraffic({ filename }) &&
               (request.headers.get("user-agent") ?? "").trim().length >= 8,
@@ -796,7 +1204,12 @@ const routes = {
             filename,
             contentText,
             fileSha256,
+            hashBasis,
+            pageCountVerified,
             forceDeterministic,
+            idempotencyKey,
+            actorRole: callerRole,
+            actorName: reviewerSession ? reviewerSession.actor : existingPortal.clientName,
           });
           if (evalToken && ownInput && !samplePortal(result.portal)) capture(ctx, request, evalToken, {
             action: "upload", itemCount: 1, findingCount: result.uploadedDocument.checks.length,
@@ -818,13 +1231,66 @@ const routes = {
                 kind: "friction",
                 route: "/api/v1/portal/:token/upload",
                 category: "verifier_fail",
-                // Custom slot IDs may be derived from a client-provided title.
                 rule: `${check.check}:${DEMO_TEMPLATES.some(t => t.slots.some(s => s.slotId === slotId)) ? slotId : "custom"}`,
                 message: verificationDetail(check),
               });
             }
           }
-          return jsonResponse({ ok: true, ...result });
+          return jsonResponse({
+            ok: true,
+            ...result,
+            uploadedDocument: projectDocumentRecord(result.uploadedDocument, callerRole),
+            portal: projectPortalSnapshot(result.portal, callerRole),
+          });
+        }
+
+        if (method === "POST" && action === "apply-proposal") {
+          const body = await readBoundedJson(request);
+          const proposalToken = typeof body.proposalToken === "string" ? body.proposalToken.trim() : "";
+          const expectedRevision = typeof body.expectedRevision === "number" ? body.expectedRevision : Number(body.expectedRevision);
+          const idempotencyKey = typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()
+            ? body.idempotencyKey.trim().slice(0, 128)
+            : undefined;
+          if (!proposalToken || !Number.isInteger(expectedRevision) || expectedRevision < 1) {
+            return jsonResponse({ ok: false, error: "Provide proposalToken and valid integer expectedRevision." }, 400);
+          }
+          const applied = await stub.applySignedProposalByToken({
+            token,
+            proposalToken,
+            expectedRevision,
+            callerRole,
+            callerActor: reviewerSession ? reviewerSession.actor : "External Client",
+            idempotencyKey,
+          });
+          if (!applied.ok) {
+            return jsonResponse(
+              {
+                ok: false,
+                error: applied.error,
+                ...(applied.portal ? { portal: projectPortalSnapshot(applied.portal, callerRole) } : {}),
+              },
+              applied.status,
+            );
+          }
+          return jsonResponse({
+            ok: true,
+            portal: projectPortalSnapshot(applied.portal, callerRole),
+            appliedDecision: applied.appliedDecision,
+          });
+        }
+
+        if (method === "POST" && action === "sync-retry") {
+          if (callerRole !== "reviewer") {
+            return jsonResponse({ ok: false, error: "Workspace reviewer session required to retry monday.com sync." }, 403);
+          }
+          const body = await readBoundedJson(request);
+          const mondayApiTokenOverride =
+            typeof body.mondayApiToken === "string" ? body.mondayApiToken : undefined;
+          const retryRes = await stub.retryMondaySyncByToken({ token, mondayApiTokenOverride });
+          if (!retryRes.ok) {
+            return jsonResponse({ ok: false, error: retryRes.error }, retryRes.status);
+          }
+          return jsonResponse({ ok: true, portal: projectPortalSnapshot(retryRes.portal, "reviewer") });
         }
 
         if (method === "POST" && action === "chat") {
@@ -838,16 +1304,28 @@ const routes = {
             token,
             message,
             logExceptionSlotId,
+            actorRole: callerRole,
             forceDeterministic,
           });
-          return jsonResponse({ ok: true, ...result });
+          return jsonResponse({
+            ok: true,
+            ...result,
+            portal: projectPortalSnapshot(result.portal, callerRole),
+          });
         }
 
         if (method === "POST" && action === "exception") {
           const body = await readBoundedJson(request);
           const slotId = typeof body.slotId === "string" ? body.slotId.trim() : "";
           const reason = typeof body.reason === "string" ? body.reason : "";
-          const reportedBy = typeof body.reportedBy === "string" ? body.reportedBy : undefined;
+          const reportedBy = reviewerSession
+            ? reviewerSession.actor
+            : typeof body.reportedBy === "string"
+              ? body.reportedBy
+              : undefined;
+          const idempotencyKey = typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()
+            ? body.idempotencyKey.trim().slice(0, 128)
+            : undefined;
           if (!slotId) {
             return jsonResponse({ ok: false, error: "Specify slotId when logging an exception explanation." }, 400);
           }
@@ -856,17 +1334,32 @@ const routes = {
             slotId,
             reason,
             reportedBy,
+            actorRole: callerRole,
+            idempotencyKey,
           });
-          return jsonResponse({ ok: true, ...result });
+          return jsonResponse({
+            ok: true,
+            ...result,
+            portal: projectPortalSnapshot(result.portal, callerRole),
+          });
         }
 
         if (method === "POST" && action === "finalize") {
           const body = await readBoundedJson(request);
+          // Restrict mondayApiToken override strictly to authenticated workspace reviewers
           const mondayApiTokenOverride =
-            typeof body.mondayApiToken === "string" ? body.mondayApiToken : undefined;
+            callerRole === "reviewer" && typeof body.mondayApiToken === "string"
+              ? body.mondayApiToken
+              : undefined;
+          const idempotencyKey = typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()
+            ? body.idempotencyKey.trim().slice(0, 128)
+            : undefined;
           const result = await stub.finalizePortalByToken({
             token,
             mondayApiTokenOverride,
+            idempotencyKey,
+            actorRole: callerRole,
+            actorName: reviewerSession ? reviewerSession.actor : undefined,
           });
           const ownInput = !excludedRunRequest(request) && !markedTraffic(body) &&
             result.portal.slots.some(slot => slot.uploads.length > 0) && !sampleDocuments(result.portal);
@@ -879,7 +1372,12 @@ const routes = {
             stage: ownInput ? "real_run" : "sample_run",
             context: "packet_finalized",
           });
-          return jsonResponse({ ok: true, ...result });
+          const projected = projectPortalSnapshot(result.portal, callerRole);
+          return jsonResponse({
+            ok: true,
+            portal: projected,
+            packet: projected.packet ?? result.packet,
+          });
         }
       }
 
@@ -897,7 +1395,7 @@ const routes = {
             ? 413
             : err instanceof Error && /invalid|expired|revoked/i.test(err.message)
               ? 404
-              : err instanceof Error && /Cannot finalize yet/i.test(err.message)
+              : err instanceof Error && /Cannot finalize yet|Idempotency key was already used|Portal is already finalized/i.test(err.message)
                 ? 409
                 : expected
                   ? 400

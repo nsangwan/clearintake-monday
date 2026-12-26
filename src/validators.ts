@@ -2,7 +2,9 @@ import { repairLinks } from "./upgrade";
 import { parse } from "csv-parse/sync";
 import type {
   CheckFinding,
+  EntityMatchGrade,
   ExtractedDocumentFields,
+  InsurancePolicyEvidence,
   TaxIdType,
   VerificationSlotSpec,
 } from "./types";
@@ -884,7 +886,7 @@ export function verifyLegibility(text: string): CheckFinding {
 }
 
 /**
- * Legal entity name normalization & matching across documents.
+ * Legal entity name normalization & role-aware matching across documents (Legal Name + DBA).
  */
 const LEGAL_SUFFIX_TOKENS = new Set([
   "pvt", "private", "ltd", "limited", "llc", "inc", "incorporated",
@@ -892,20 +894,87 @@ const LEGAL_SUFFIX_TOKENS = new Set([
   "bv", "nv", "sa", "sarl", "pty", "the", "and",
 ]);
 
-export function normalizeEntityCoreTokens(name: string): string[] {
+const ABBREVIATION_MAP: Record<string, string> = {
+  constr: "construction",
+  svcs: "services",
+  svc: "service",
+  mgmt: "management",
+  intl: "international",
+  tech: "technologies",
+  mfg: "manufacturing",
+  grp: "group",
+  assoc: "associates",
+  eng: "engineering",
+  log: "logistics",
+};
+
+export function normalizeEntityCoreTokens(name: string, expandAbbreviations = false): string[] {
   return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
-    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)
+    .map((tok) => (expandAbbreviations && ABBREVIATION_MAP[tok] ? ABBREVIATION_MAP[tok]! : tok))
     .filter((tok) => tok.length > 0 && !LEGAL_SUFFIX_TOKENS.has(tok));
 }
 
-export function extractDetectedEntityName(text: string): string | undefined {
-  const patterns = [
-    /(?:Account\s+Holder|Entity\s+Name|Legal\s+Name|Company\s+Name|Taxpayer\s+Name|Vendor\s+Name|Client\s+Name|Business\s+Name|Name\s+of\s+Assessee|Registered\s+Name)\s*[:#-]\s*([^\n\r|]{3,90})/i,
+export function extractDetectedEntityNameWithSource(
+  text: string,
+  documentKind?: string,
+): { name?: string; explicitHeader: boolean } {
+  const isCoiDoc =
+    documentKind === "insurance_certificate" ||
+    /\b(?:ACORD\s*25|COI|Certificate\s+of\s+(?:Liability\s+)?Insurance|Certificate\s+Holder)\b/i.test(text);
+  const headerPatterns = isCoiDoc
+    ? [/(?<![A-Za-z])(?<!Additional\s+)(?<!Additional\s+Named\s+)(?:Named\s+Insured|Insured)\s*[:#-]\s*([^\n\r|]{3,140})/i]
+    : [
+        /(?:^|\n)\s*(?<!Additional\s+)(?<!Additional\s+Named\s+)(?:Named\s+Insured|Insured)\s*[:#-]\s*([^\n\r|]{3,90})/i,
+        /(?:Account\s+Holder|Entity\s+Name|Legal\s+Name|Company\s+Name|Taxpayer\s+Name|Vendor\s+Name|Client\s+Name|Business\s+Name|Name\s+of\s+Assessee|Registered\s+Name|Organization\s+Name)\s*[:#-]\s*([^\n\r|]{3,90})/i,
+      ];
+  for (const regex of headerPatterns) {
+    const m = regex.exec(text);
+    if (m?.[1]) {
+      let rawVal = m[1].trim();
+      if (isCoiDoc) {
+        // Terminate primary insured extraction before subsequent COI sections/coverages in flattened PDFs
+        rawVal = rawVal.split(
+          /\b(?:Certificate\s+Holder|Producer|Additional\s+(?:Named\s+)?Insured|Insurer\s+[A-F]|Insurers?\s+Affording|Policy\s+(?:Number|No|Eff|Exp)|Commercial\s+General\s+Liability|General\s+Liability|Workers['’]?\s*Comp|Automobile\s+Liability|Umbrella|Coverages?)\b/i,
+        )[0]!.trim();
+      }
+      const cleaned = rawVal
+        .replace(/((?:Pvt\.?\s*Ltd\.?|Private\s+Limited|LLC|L\.L\.C\.|Inc\.?|Incorporated|Corporation|Corp\.?|LLP|GmbH|Limited))\s*,\s*[^,\n\r]+$/i, "$1")
+        .replace(/[.,;]+$/, "");
+      if (cleaned.length >= 2) {
+        return { name: cleaned, explicitHeader: true };
+      }
+    }
+  }
+  // On COI documents, NEVER fall back to generic company suffix matching (which would match Certificate Holder!)
+  if (isCoiDoc) {
+    return { name: undefined, explicitHeader: false };
+  }
+  const fallbackPatterns = [
     /\bbetween\s+[^\n\r,]{2,60}\s+and\s+([A-Z][A-Za-z0-9&.,' -]{2,70}?(?:Pvt\.?\s*Ltd\.?|Private\s+Limited|LLC|Inc\.?|Corp\.?|LLP|GmbH|Limited))\b/i,
     /\b([A-Z][A-Za-z0-9&' -]{2,55}\s+(?:Pvt\.?\s*Ltd\.?|Private\s+Limited|LLC|L\.L\.C\.|Inc\.?|Incorporated|Corporation|Corp\.?|LLP|GmbH))\b/,
+  ];
+  for (const regex of fallbackPatterns) {
+    const m = regex.exec(text);
+    if (m?.[1]) {
+      return { name: m[1].trim().replace(/[.,;]+$/, ""), explicitHeader: false };
+    }
+  }
+  return { name: undefined, explicitHeader: false };
+}
+
+export function extractDetectedEntityName(text: string): string | undefined {
+  return extractDetectedEntityNameWithSource(text).name;
+}
+
+export function extractDetectedDbaName(text: string): string | undefined {
+  const patterns = [
+    /(?:Business\s+name\s*\/\s*disregarded\s+entity\s+name|DBA|d\/b\/a|Doing\s+Business\s+As|Trading\s+As|Trade\s+Name)\s*[:#-]?\s*([^\n\r|]{2,90})/i,
   ];
   for (const regex of patterns) {
     const m = regex.exec(text);
@@ -920,9 +989,12 @@ export function verifyEntityNameMatch(params: {
   text: string;
   expectedEntityName: string;
   detectedEntityName?: string;
+  documentKind?: string;
 }): {
   passed: boolean;
   detectedEntityName?: string;
+  dbaName?: string;
+  matchGrade: EntityMatchGrade;
   finding: CheckFinding;
 } {
   const expectedTrimmed = params.expectedEntityName.trim();
@@ -930,6 +1002,7 @@ export function verifyEntityNameMatch(params: {
     return {
       passed: true,
       detectedEntityName: params.detectedEntityName,
+      matchGrade: "exact_legal",
       finding: {
         check: "entity_name_match",
         passed: true,
@@ -938,64 +1011,148 @@ export function verifyEntityNameMatch(params: {
     };
   }
 
-  const coreTokens = normalizeEntityCoreTokens(expectedTrimmed);
-  const textLower = params.text.toLowerCase().replace(/[^a-z0-9\s]/g, " ");
-  const textTokenSet = new Set(textLower.split(/\s+/).filter(Boolean));
-  const detected = params.detectedEntityName ?? extractDetectedEntityName(params.text);
+  const coreTokens = normalizeEntityCoreTokens(expectedTrimmed, false);
+  const expandedCoreTokens = normalizeEntityCoreTokens(expectedTrimmed, true);
+  const extractedInfo = params.detectedEntityName
+    ? { name: params.detectedEntityName, explicitHeader: true }
+    : extractDetectedEntityNameWithSource(params.text, params.documentKind);
+  const detected = extractedInfo.name;
+  const dbaName = extractDetectedDbaName(params.text);
+  const isCoiDoc =
+    params.documentKind === "insurance_certificate" ||
+    /\b(?:ACORD\s*25|COI|Certificate\s+of\s+(?:Liability\s+)?Insurance|Certificate\s+Holder)\b/i.test(params.text);
+
+  const scoreOverlap = (candidate: string, expand: boolean) => {
+    const candTokens = normalizeEntityCoreTokens(candidate, expand);
+    const expTokens = expand ? expandedCoreTokens : coreTokens;
+    const matched = expTokens.filter((t) => candTokens.includes(t)).length;
+    const extraInCand = candTokens.filter((t) => !expTokens.includes(t));
+    const ratio = expTokens.length > 0 ? matched / expTokens.length : 1;
+    return { matched, ratio, extraInCand, candTokens };
+  };
 
   if (detected) {
-    const detectedCore = normalizeEntityCoreTokens(detected);
-    const matchedCount = coreTokens.filter((t) => detectedCore.includes(t)).length;
-    const overlapRatio = coreTokens.length > 0 ? matchedCount / coreTokens.length : 1;
-    if (overlapRatio >= 0.75 && matchedCount > 0) {
+    const exact = scoreOverlap(detected, false);
+    // Exact legal match: 100% of expected core tokens match with ZERO unverified extra qualifiers
+    if (exact.ratio === 1 && exact.matched > 0 && exact.extraInCand.length === 0) {
       return {
         passed: true,
         detectedEntityName: detected,
+        dbaName,
+        matchGrade: "exact_legal",
         finding: {
           check: "entity_name_match",
           passed: true,
           summary: `Entity name '${detected}' matches client record '${expectedTrimmed}'.`,
-          details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected },
+          details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected, matchGrade: "exact_legal" },
         },
       };
     }
-    // Check if the full expected entity still explicitly appears elsewhere in the document (e.g., dual-party agreement where 'between Firm and Client' picked Firm first)
-    const allCoreInText = coreTokens.length > 0 && coreTokens.every((t) => textTokenSet.has(t));
-    if (allCoreInText) {
+
+    // Explicit DBA match: document explicitly binds detected legal entity to a DBA matching expected entity
+    if (dbaName) {
+      const dbaScore = scoreOverlap(dbaName, false);
+      if (dbaScore.ratio >= 0.85 && dbaScore.matched > 0 && dbaScore.extraInCand.length === 0) {
+        return {
+          passed: true,
+          detectedEntityName: detected,
+          dbaName,
+          matchGrade: "explicit_dba",
+          finding: {
+            check: "entity_name_match",
+            passed: true,
+            summary: `Explicit DBA '${dbaName}' (Legal Entity: '${detected}') matches client record '${expectedTrimmed}'.`,
+            details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected, dbaName, matchGrade: "explicit_dba" },
+          },
+        };
+      }
+    }
+
+    // Abbreviated or extra-qualifier candidate: flag for reviewer confirmation
+    const expanded = scoreOverlap(detected, true);
+    if (expanded.ratio >= 0.85 && expanded.matched > 0 && expanded.extraInCand.length <= 1) {
       return {
-        passed: true,
-        detectedEntityName: expectedTrimmed,
+        passed: false,
+        detectedEntityName: detected,
+        dbaName,
+        matchGrade: "abbreviated_candidate",
         finding: {
           check: "entity_name_match",
-          passed: true,
-          summary: `Client entity '${expectedTrimmed}' verified inside document body.`,
-          details: { expectedEntityName: expectedTrimmed, alsoMentioned: detected },
+          passed: false,
+          summary: `Abbreviated or subsidiary entity name '${detected}' resembles '${expectedTrimmed}' but requires reviewer confirmation.`,
+          details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected, matchGrade: "abbreviated_candidate" },
         },
       };
     }
+
+    // When detected came from an unlabeled body match (e.g., supplier row in a CSV ledger) or a dual-party agreement,
+    // allow body verification of expected entity — never override an explicit conflicting COI/Account header!
+    if (!isCoiDoc && (!extractedInfo.explicitHeader || /\b(?:agreement|contract|engagement\s+letter|msa)\b/i.test(params.text))) {
+      const textLower = params.text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ");
+      const textTokenSet = new Set(textLower.split(/\s+/).filter(Boolean));
+      const allCoreInText = coreTokens.length > 0 && coreTokens.every((t) => textTokenSet.has(t));
+      if (allCoreInText) {
+        return {
+          passed: true,
+          detectedEntityName: expectedTrimmed,
+          dbaName,
+          matchGrade: "exact_legal",
+          finding: {
+            check: "entity_name_match",
+            passed: true,
+            summary: `Client entity '${expectedTrimmed}' verified inside document body.`,
+            details: { expectedEntityName: expectedTrimmed, alsoMentioned: detected, matchGrade: "exact_legal" },
+          },
+        };
+      }
+    }
+
     return {
       passed: false,
       detectedEntityName: detected,
+      dbaName,
+      matchGrade: "mismatch",
       finding: {
         check: "entity_name_match",
         passed: false,
         summary: `Entity mismatch: document belongs to '${detected}', which does not match expected client record '${expectedTrimmed}'.`,
-        details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected },
+        details: { expectedEntityName: expectedTrimmed, detectedEntityName: detected, matchGrade: "mismatch" },
       },
     };
   }
 
+  // On COI documents, NEVER fall back to body token matching when no primary Insured header was found!
+  if (isCoiDoc) {
+    return {
+      passed: false,
+      detectedEntityName: undefined,
+      dbaName,
+      matchGrade: "mismatch",
+      finding: {
+        check: "entity_name_match",
+        passed: false,
+        summary: `No primary Insured entity matching '${expectedTrimmed}' was found on this Certificate of Insurance.`,
+        details: { expectedEntityName: expectedTrimmed, matchGrade: "mismatch" },
+      },
+    };
+  }
+
+  // No explicit header found — fall back to body token match
+  const textLower = params.text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ");
+  const textTokenSet = new Set(textLower.split(/\s+/).filter(Boolean));
   const matchedInBody = coreTokens.filter((t) => textTokenSet.has(t)).length;
   const bodyRatio = coreTokens.length > 0 ? matchedInBody / coreTokens.length : 1;
-  if (bodyRatio >= 0.8 && matchedInBody > 0) {
+  if (bodyRatio >= 0.85 && matchedInBody > 0) {
     return {
       passed: true,
       detectedEntityName: expectedTrimmed,
+      dbaName,
+      matchGrade: "exact_legal",
       finding: {
         check: "entity_name_match",
         passed: true,
         summary: `Client entity '${expectedTrimmed}' verified in document text.`,
-        details: { expectedEntityName: expectedTrimmed },
+        details: { expectedEntityName: expectedTrimmed, matchGrade: "exact_legal" },
       },
     };
   }
@@ -1003,11 +1160,228 @@ export function verifyEntityNameMatch(params: {
   return {
     passed: false,
     detectedEntityName: undefined,
+    dbaName,
+    matchGrade: "mismatch",
     finding: {
       check: "entity_name_match",
       passed: false,
       summary: `Expected client entity '${expectedTrimmed}' was not found on this document. Upload a document issued to '${expectedTrimmed}' or explain any DBA/subsidiary name in chat.`,
-      details: { expectedEntityName: expectedTrimmed },
+      details: { expectedEntityName: expectedTrimmed, matchGrade: "mismatch" },
+    },
+  };
+}
+
+function parseStrictIsoCivilDate(raw: string): string | null {
+  const trimmed = raw.trim();
+  let y = 0;
+  let m = 0;
+  let d = 0;
+
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (iso) {
+    y = Number(iso[1]);
+    m = Number(iso[2]);
+    d = Number(iso[3]);
+  } else {
+    // US MM/DD/YYYY (standard ACORD 25 format)
+    const slash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+    if (slash) {
+      m = Number(slash[1]);
+      d = Number(slash[2]);
+      y = Number(slash[3]);
+    } else {
+      const normalized = normalizeToIsoDate(trimmed);
+      const iso2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
+      if (!iso2) return null;
+      y = Number(iso2[1]);
+      m = Number(iso2[2]);
+      d = Number(iso2[3]);
+    }
+  }
+
+  if (y < 1990 || y > 2099 || m < 1 || m > 12) return null;
+  const maxDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (d < 1 || d > maxDay) return null;
+  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+function parseLimitAmount(raw: string): number | undefined {
+  const num = Number.parseFloat(raw.replace(/[$,\s]/g, ""));
+  return Number.isFinite(num) && num > 0 ? num : undefined;
+}
+
+/**
+ * Extracts multi-policy insurance evidence from ACORD 25 / COI documents.
+ * Segments text strictly from each coverage heading up to the next coverage heading
+ * so flattened PDF text NEVER assigns one policy's expiration date to another policy.
+ */
+export function extractInsurancePolicies(text: string): InsurancePolicyEvidence[] {
+  const policies: InsurancePolicyEvidence[] = [];
+  const dateValRe = "(20\\d{2}-\\d{2}-\\d{2}|\\d{1,2}\\/\\d{1,2}\\/20\\d{2}|[A-Za-z]{3,9}\\s+\\d{1,2},\\s*20\\d{2})";
+  const coverageHeadingRe =
+    /\b((?:Commercial\s+)?General\s+Liability|CGL|Workers['’]?\s*Comp(?:ensation)?|Auto(?:mobile)?\s+Liability|(?:Umbrella|Excess)\s+Liab(?:ility)?)\b/gi;
+
+  const normalizeCovLabel = (raw: string): string => {
+    if (/general\s+liability|^cgl$/i.test(raw)) return "General Liability";
+    if (/workers/i.test(raw)) return "Workers Compensation";
+    if (/auto/i.test(raw)) return "Automobile Liability";
+    return "Umbrella / Excess";
+  };
+
+  const headings: Array<{ label: string; index: number }> = [];
+  for (const m of text.matchAll(coverageHeadingRe)) {
+    headings.push({ label: normalizeCovLabel(m[1]!), index: m.index! });
+  }
+
+  for (let i = 0; i < headings.length; i++) {
+    const start = headings[i]!.index;
+    const end = i + 1 < headings.length ? headings[i + 1]!.index : Math.min(text.length, start + 360);
+    const segment = text.slice(start, end);
+
+    const effMatch = new RegExp(`(?:Policy\\s+)?Eff(?:ective)?(?:\\s+Date)?\\s*[:#-]?\\s*${dateValRe}`, "i").exec(segment);
+    const expMatch = new RegExp(`(?:Policy\\s+)?Exp(?:iration|ires)?(?:\\s+Date)?\\s*[:#-]?\\s*${dateValRe}`, "i").exec(segment);
+    const occMatch = /Each\s+Occurrence\s*[:#-]?\s*\$?\s*([0-9,]+(?:\.[0-9]{2})?)/i.exec(segment);
+    const aggMatch = /General\s+Aggregate\s*[:#-]?\s*\$?\s*([0-9,]+(?:\.[0-9]{2})?)/i.exec(segment);
+
+    const effectiveDate = effMatch?.[1] ? parseStrictIsoCivilDate(effMatch[1]) ?? undefined : undefined;
+    const expirationDate = expMatch?.[1] ? parseStrictIsoCivilDate(expMatch[1]) ?? undefined : undefined;
+
+    if (effectiveDate || expirationDate || occMatch || aggMatch) {
+      policies.push({
+        coverageType: headings[i]!.label,
+        effectiveDate,
+        expirationDate,
+        limits: {
+          eachOccurrence: occMatch?.[1] ? parseLimitAmount(occMatch[1]) : undefined,
+          generalAggregate: aggMatch?.[1] ? parseLimitAmount(aggMatch[1]) : undefined,
+          currency: occMatch || aggMatch ? "USD" : undefined,
+        },
+      });
+    }
+  }
+
+  // Fallback: generic single Policy Expiration Date if no named coverage heading matched
+  if (policies.length === 0) {
+    const effMatch = new RegExp(`(?:Policy\\s+)?Effective\\s+Date\\s*[:#-]?\\s*${dateValRe}`, "i").exec(text);
+    const expMatch = new RegExp(`(?:Policy\\s+)?Exp(?:iration|ires)\\s*(?:Date)?\\s*[:#-]?\\s*${dateValRe}`, "i").exec(text);
+    const occMatch = /Each\s+Occurrence\s*[:#-]?\s*\$?\s*([0-9,]+(?:\.[0-9]{2})?)/i.exec(text);
+    const aggMatch = /General\s+Aggregate\s*[:#-]?\s*\$?\s*([0-9,]+(?:\.[0-9]{2})?)/i.exec(text);
+    const effectiveDate = effMatch?.[1] ? parseStrictIsoCivilDate(effMatch[1]) ?? undefined : undefined;
+    const expirationDate = expMatch?.[1] ? parseStrictIsoCivilDate(expMatch[1]) ?? undefined : undefined;
+    if (expirationDate || effectiveDate) {
+      policies.push({
+        coverageType: "General Policy",
+        effectiveDate,
+        expirationDate,
+        limits: {
+          eachOccurrence: occMatch?.[1] ? parseLimitAmount(occMatch[1]) : undefined,
+          generalAggregate: aggMatch?.[1] ? parseLimitAmount(aggMatch[1]) : undefined,
+          currency: occMatch || aggMatch ? "USD" : undefined,
+        },
+      });
+    }
+  }
+
+  return policies;
+}
+
+/**
+ * Evaluates multi-policy COI expiration against a civil UTC date (`YYYY-MM-DD`).
+ * Fails if any required or present policy is expired or not yet effective.
+ */
+export function verifyPolicyExpiration(params: {
+  policies: InsurancePolicyEvidence[];
+  requiredCoverageTypes?: string[];
+  referenceDateIso?: string;
+}): {
+  passed: boolean;
+  earliestExpiration?: string;
+  maxLimit?: number;
+  finding: CheckFinding;
+} {
+  const refIso = params.referenceDateIso ?? new Date().toISOString().slice(0, 10);
+  const refMs = Date.parse(`${refIso}T00:00:00Z`);
+  const warnWindowMs = 30 * 86_400_000;
+
+  if (params.policies.length === 0) {
+    return {
+      passed: false,
+      finding: {
+        check: "expiration_date",
+        passed: false,
+        summary: "No policy expiration date found on this certificate. Upload a COI showing active Policy Effective and Expiration dates.",
+      },
+    };
+  }
+
+  const expired: string[] = [];
+  const notYetEffective: string[] = [];
+  const expiringSoon: string[] = [];
+  const missingExp: string[] = [];
+  let earliestExpiration: string | undefined;
+  let maxLimit: number | undefined;
+
+  for (const p of params.policies) {
+    if (p.limits.eachOccurrence !== undefined) {
+      maxLimit = Math.max(maxLimit ?? 0, p.limits.eachOccurrence);
+    }
+    if (p.limits.generalAggregate !== undefined) {
+      maxLimit = Math.max(maxLimit ?? 0, p.limits.generalAggregate);
+    }
+    if (!p.expirationDate) {
+      missingExp.push(p.coverageType);
+      continue;
+    }
+    if (!earliestExpiration || p.expirationDate < earliestExpiration) {
+      earliestExpiration = p.expirationDate;
+    }
+    const expMs = Date.parse(`${p.expirationDate}T00:00:00Z`);
+    if (expMs < refMs) {
+      expired.push(`${p.coverageType} (expired ${p.expirationDate})`);
+    } else if (expMs - refMs <= warnWindowMs) {
+      expiringSoon.push(`${p.coverageType} (expires ${p.expirationDate})`);
+    }
+    if (p.effectiveDate) {
+      const effMs = Date.parse(`${p.effectiveDate}T00:00:00Z`);
+      if (effMs > refMs) {
+        notYetEffective.push(`${p.coverageType} (effective ${p.effectiveDate})`);
+      }
+    }
+  }
+
+  const missingRequiredTypes = (params.requiredCoverageTypes ?? []).filter(
+    (req) => !params.policies.some((p) => p.coverageType.toLowerCase().includes(req.toLowerCase())),
+  );
+
+  if (expired.length > 0 || notYetEffective.length > 0 || missingRequiredTypes.length > 0 || missingExp.length > 0) {
+    const reasons: string[] = [];
+    if (expired.length > 0) reasons.push(`Expired policy: ${expired.join(", ")}`);
+    if (notYetEffective.length > 0) reasons.push(`Not yet effective: ${notYetEffective.join(", ")}`);
+    if (missingRequiredTypes.length > 0) reasons.push(`Missing required coverage: ${missingRequiredTypes.join(", ")}`);
+    if (missingExp.length > 0) reasons.push(`Missing expiration date on: ${missingExp.join(", ")}`);
+    return {
+      passed: false,
+      earliestExpiration,
+      maxLimit,
+      finding: {
+        check: "expiration_date",
+        passed: false,
+        summary: `${reasons.join("; ")}. Upload a current, active certificate.`,
+        details: { referenceDate: refIso, earliestExpiration },
+      },
+    };
+  }
+
+  const soonNote = expiringSoon.length > 0 ? ` Note: expiring within 30 days (${expiringSoon.join(", ")}).` : "";
+  return {
+    passed: true,
+    earliestExpiration,
+    maxLimit,
+    finding: {
+      check: "expiration_date",
+      passed: true,
+      summary: `Active coverage verified across ${params.policies.length} policy line(s) (earliest expiration ${earliestExpiration}).${soonNote}`,
+      details: { referenceDate: refIso, earliestExpiration, maxLimit },
     },
   };
 }
@@ -1125,6 +1499,8 @@ export function evaluateDocumentAgainstSlot(params: {
   expectedEntityName: string;
   csvUpload?: boolean;
   priorSlotCoveredMonths?: string[];
+  pageCountVerified?: number | null;
+  referenceDateIso?: string;
 }): DeterministicDocumentEvaluation {
   const checks: CheckFinding[] = [];
   const extracted: ExtractedDocumentFields = {};
@@ -1136,35 +1512,52 @@ export function evaluateDocumentAgainstSlot(params: {
     return { passedSingleDocChecks: false, checks, extracted };
   }
 
-  // 2. Page count check
+  // 2. Page count check (never let an unknown verified PDF page count silently satisfy minPages > 1)
   const estimatedPages = estimatePageCount(params.text);
   extracted.estimatedPages = estimatedPages;
+  if (params.pageCountVerified !== undefined) {
+    extracted.pageCountVerified = params.pageCountVerified;
+  }
   if (params.slot.minPages > 1) {
-    const pagesOk = estimatedPages >= params.slot.minPages;
-    checks.push({
-      check: "min_pages",
-      passed: pagesOk,
-      summary: pagesOk
-        ? `Page count requirement satisfied (${estimatedPages} pages detected; minimum ${params.slot.minPages}).`
-        : `Incomplete document length: detected ${estimatedPages} page(s), but at least ${params.slot.minPages} pages are required.`,
-      details: { estimatedPages, minPages: params.slot.minPages },
-    });
+    if (params.pageCountVerified === null) {
+      checks.push({
+        check: "min_pages",
+        passed: false,
+        summary: `Page count could not be verified from this PDF structure (minimum ${params.slot.minPages} pages required). Upload a standard searchable PDF or full text.`,
+        details: { estimatedPages, minPages: params.slot.minPages, pageCountVerified: null },
+      });
+    } else {
+      const effectivePages = params.pageCountVerified ?? estimatedPages;
+      const pagesOk = effectivePages >= params.slot.minPages;
+      checks.push({
+        check: "min_pages",
+        passed: pagesOk,
+        summary: pagesOk
+          ? `Page count requirement satisfied (${effectivePages} pages detected; minimum ${params.slot.minPages}).`
+          : `Incomplete document length: detected ${effectivePages} page(s), but at least ${params.slot.minPages} pages are required.`,
+        details: { estimatedPages: effectivePages, minPages: params.slot.minPages },
+      });
+    }
   }
 
   // 3. Entity name match
-  const detectedEntity = extractDetectedEntityName(params.text);
-  if (detectedEntity) {
-    extracted.entityName = detectedEntity;
+  const detectedEntityInfo = extractDetectedEntityNameWithSource(params.text, params.slot.documentKind);
+  if (detectedEntityInfo.name) {
+    extracted.entityName = detectedEntityInfo.name;
   }
   if (params.slot.requireEntityNameMatch && params.expectedEntityName.trim().length > 0) {
     const entityRes = verifyEntityNameMatch({
       text: params.text,
       expectedEntityName: params.expectedEntityName,
-      detectedEntityName: detectedEntity,
+      documentKind: params.slot.documentKind,
     });
     if (entityRes.detectedEntityName) {
       extracted.entityName = entityRes.detectedEntityName;
     }
+    if (entityRes.dbaName) {
+      extracted.dbaName = entityRes.dbaName;
+    }
+    extracted.entityMatchGrade = entityRes.matchGrade;
     checks.push(entityRes.finding);
   }
 
@@ -1240,6 +1633,22 @@ export function evaluateDocumentAgainstSlot(params: {
     if (balance.currency) extracted.currency = balance.currency;
   }
 
+  // 6b. Multi-policy COI / expiration verification
+  if (params.slot.requireUnexpired || params.slot.documentKind === "insurance_certificate") {
+    const policies = extractInsurancePolicies(params.text);
+    if (policies.length > 0) {
+      extracted.policies = policies;
+    }
+    const expRes = verifyPolicyExpiration({
+      policies,
+      requiredCoverageTypes: params.slot.requiredCoverageTypes,
+      referenceDateIso: params.referenceDateIso,
+    });
+    if (expRes.earliestExpiration) extracted.expirationDate = expRes.earliestExpiration;
+    if (expRes.maxLimit !== undefined) extracted.coverageLimit = expRes.maxLimit;
+    checks.push(expRes.finding);
+  }
+
   // 7. Contiguous month coverage check (combining prior uploads in this slot if present)
   const docMonths = extractCoveredMonths(params.text, params.csvUpload);
   if (docMonths.length > 0) {
@@ -1306,8 +1715,12 @@ export function buildCanonicalFilename(params: {
     const first = params.extracted.coveredMonths[0]!;
     const last = params.extracted.coveredMonths[params.extracted.coveredMonths.length - 1]!;
     qualifier = first === last ? first : `${first}_to_${last}`;
+  } else if (params.extracted.expirationDate) {
+    qualifier = `exp_${params.extracted.expirationDate}`;
   } else if (params.extracted.taxId) {
-    qualifier = slugify(params.extracted.taxId);
+    // Never embed raw Tax IDs in filenames; keep only type + last-4 suffix
+    const last4 = params.extracted.taxId.replace(/[^A-Za-z0-9]/g, "").slice(-4);
+    qualifier = `${slugify(params.extracted.taxIdType ?? "id")}_${last4 || "verified"}`;
   } else if (params.extracted.signedDate) {
     qualifier = params.extracted.signedDate;
   }

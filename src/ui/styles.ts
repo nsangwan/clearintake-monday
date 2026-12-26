@@ -1169,4 +1169,82 @@ dialog::backdrop {
 .price-feedback label { display: grid; gap: 0.25rem; min-width: 0; }
 .price-feedback button { justify-self: start; }
 #wise-invoice-form + details { margin-top: 14px; }
+.ci-dropzone {
+  border: 2px dashed var(--studio-indigo-border);
+  background: var(--surface-subtle);
+  border-radius: 0.75rem;
+  padding: 1.1rem;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  margin-block-end: 0.65rem;
+}
+.ci-dropzone:hover, .ci-dropzone.is-dragover {
+  border-color: var(--studio-indigo);
+  background: var(--studio-indigo-soft);
+}
+.ci-dropzone-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+.ci-dropzone-label strong { color: var(--studio-navy); font-size: 0.92rem; }
+.ci-dropzone-label span { color: var(--text-muted); font-size: 0.82rem; }
+.ci-paste-disclosure {
+  margin-block-start: 0.5rem;
+  font-size: 0.85rem;
+}
+.ci-paste-disclosure summary {
+  cursor: pointer;
+  color: var(--studio-indigo);
+  font-weight: 600;
+}
+.ci-batch-status { display: flex; flex-direction: column; gap: 0.25rem; margin-block-end: 0.4rem; }
+.ci-batch-item { font-size: 0.82rem; padding: 0.3rem 0.55rem; border-radius: 0.4rem; }
+.ci-batch-item.is-ok { background: var(--success-soft); color: var(--success); }
+.ci-batch-item.is-warn { background: var(--warn-soft); color: var(--warn); }
+.ci-batch-item.is-err { background: var(--danger-soft); color: var(--danger); }
+
+.ci-export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.85rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
+}
+.ci-export-label { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+.ci-export-link { font-size: 0.8rem; padding: 0.35rem 0.65rem; text-decoration: none; }
+
+.ci-advisor-dialog { width: min(92vw, 38rem); border-radius: 0.9rem; border: 1px solid var(--border); padding: 1.1rem; }
+.ci-chat-shell { display: flex; flex-direction: column; gap: 0.65rem; }
+.ci-chat-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.ci-chat-role-badge { font-size: 0.76rem; font-weight: 700; color: var(--studio-indigo); background: var(--studio-indigo-soft); padding: 0.2rem 0.55rem; border-radius: 999px; }
+.ci-chat-toolbar-actions { display: flex; gap: 0.4rem; }
+.ci-chat-mini-btn { font-size: 0.78rem; padding: 0.3rem 0.6rem; }
+.ci-chat-log { max-block-size: 24rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.65rem; padding: 0.5rem; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 0.65rem; }
+.ci-chat-empty { font-size: 0.86rem; color: var(--text-muted); }
+.ci-chat-chips { display: flex; flex-direction: column; gap: 0.4rem; margin-block-start: 0.5rem; }
+.ci-chat-chip { text-align: left; font-size: 0.8rem; padding: 0.45rem 0.65rem; border-radius: 0.5rem; border: 1px solid var(--studio-indigo-border); background: #fff; color: var(--studio-navy); cursor: pointer; }
+.ci-chat-chip:hover { background: var(--studio-indigo-soft); }
+.ci-chat-text-part { margin: 0 0 0.35rem; white-space: pre-wrap; }
+.ci-tool-progress { font-size: 0.78rem; color: var(--text-muted); background: #f1f5f9; border-radius: 0.4rem; padding: 0.25rem 0.5rem; margin-block: 0.25rem; display: inline-flex; gap: 0.35rem; }
+.ci-proposal-card { border: 1px solid var(--studio-indigo-border); background: #fff; border-radius: 0.6rem; padding: 0.65rem; margin-block: 0.4rem; }
+.ci-proposal-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.86rem; }
+.ci-proposal-tag { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); }
+.ci-proposal-reason { font-size: 0.84rem; margin: 0.35rem 0 0.55rem; color: var(--text); }
+.ci-proposal-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.ci-proposal-status { font-size: 0.8rem; font-weight: 600; margin: 0; }
+.ci-proposal-status.is-applied { color: var(--success); }
+.ci-proposal-status.is-error { color: var(--danger); }
+.ci-followup-pre { font-family: var(--font-mono); font-size: 0.76rem; background: var(--surface-subtle); padding: 0.5rem; border-radius: 0.4rem; white-space: pre-wrap; max-block-size: 12rem; overflow-y: auto; }
+.ci-typing-indicator { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--text-muted); }
+.ci-dot { inline-size: 0.38rem; block-size: 0.38rem; border-radius: 50%; background: var(--studio-indigo); animation: ci-pulse 1.2s infinite ease-in-out; }
+.ci-dot:nth-child(2) { animation-delay: 0.2s; }
+.ci-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes ci-pulse { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+.ci-chat-form { display: flex; gap: 0.5rem; align-items: flex-end; }
+.ci-chat-form textarea { flex: 1; min-block-size: 2.6rem; resize: vertical; }
+.status-exception_pending_review { background: var(--warn-soft); color: var(--warn); border: 1px solid #fcd34d; }
 `;

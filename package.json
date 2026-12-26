@@ -10,18 +10,27 @@
   "scripts": {
     "types": "wrangler types",
     "build:client": "node scripts/build-client.mjs",
-    "build": "npm run build:client && tsc --noEmit && wrangler deploy --dry-run",
+    "build": "npm run build:client && tsc --noEmit && tsc -p tsconfig.client.json --noEmit && wrangler deploy --dry-run",
     "dev": "npm run build:client && wrangler dev --infer-origin-from-routes=false",
     "test": "vitest run",
     "deploy": "npm run build:client && wrangler deploy"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.216",
+    "@cloudflare/ai-chat": "^0.13.0",
+    "agents": "^0.38.1",
+    "ai": "^7.1.20",
     "csv-parse": "^7.0.3",
-    "monday-sdk-js": "^0.5.6"
+    "monday-sdk-js": "^0.5.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@types/node": "^22.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.0",
     "typescript": "^5.8.0",
     "vitest": "^5.1.2",

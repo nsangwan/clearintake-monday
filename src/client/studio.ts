@@ -36,8 +36,9 @@ interface CompiledTemplate {
 
 interface PortalSummary {
   portalId: string;
-  token: string;
-  portalUrlPath: string;
+  token: string | null;
+  portalUrlPath: string | null;
+  redacted?: boolean;
   clientName: string;
   clientEntityName: string;
   templateName: string;
@@ -186,7 +187,9 @@ function setupDialogLightDismissFallback(): void {
   }
 }
 
-function initMondayContext(onContext: (ctx: { workspaceId?: string; boardId?: string; itemId?: string }) => void): void {
+function initMondayContext(
+  onContext: (ctx: { workspaceId?: string; boardId?: string; itemId?: string; sessionToken?: string }) => void,
+): void {
   const badge = document.getElementById("monday-sdk-status");
   const isEmbedded = window.self !== window.top;
   if (!isEmbedded) {
@@ -199,6 +202,24 @@ function initMondayContext(onContext: (ctx: { workspaceId?: string; boardId?: st
 
   try {
     const monday = mondaySdk();
+    const exchangeSession = async (): Promise<string | undefined> => {
+      try {
+        const res = (await monday.get("sessionToken")) as { data?: string };
+        const jwt = typeof res?.data === "string" ? res.data : "";
+        if (!jwt) return undefined;
+        const authRes = await fetch("/api/v1/session/monday", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionToken: jwt }),
+        });
+        if (!authRes.ok) return undefined;
+        const payload = (await authRes.json()) as { sessionToken?: string };
+        return payload.sessionToken;
+      } catch {
+        return undefined;
+      }
+    };
+
     monday.listen("context", (res: { data?: Record<string, unknown> }) => {
       const data = res?.data;
       if (!data) return;
@@ -209,7 +230,9 @@ function initMondayContext(onContext: (ctx: { workspaceId?: string; boardId?: st
       if (badge) {
         badge.textContent = `Connected to monday.com Board ${boardId || "active"}${itemId ? ` · Item ${itemId}` : ""}`;
       }
-      onContext({ workspaceId, boardId, itemId });
+      void exchangeSession().then((sessionToken) => {
+        onContext({ workspaceId, boardId, itemId, sessionToken });
+      });
     });
   } catch {
     if (badge) {
@@ -250,6 +273,11 @@ async function bootStudio(): Promise<void> {
   const specDialogBody = document.getElementById("spec-dialog-body");
 
   let latestTemplates: CompiledTemplate[] = [];
+  let reviewerSessionToken: string | null = null;
+  const authHeaders = (extra?: Record<string, string>): Record<string, string> => ({
+    ...(extra ?? {}),
+    ...(reviewerSessionToken ? { "X-Reviewer-Token": reviewerSessionToken } : {}),
+  });
 
   const renderSpecCard = (tpl: CompiledTemplate): string => {
     const slotsHtml = tpl.slots
@@ -298,8 +326,10 @@ async function bootStudio(): Promise<void> {
   };
 
   const refreshWorkspace = async () => {
-    const wsId = wsInput?.value.trim() || "ws-default";
-    const res = await fetch(`/api/v1/workspace/${encodeURIComponent(wsId)}/overview`);
+    const wsId = wsInput?.value.trim() || "ws-clearintake-demo";
+    const res = await fetch(`/api/v1/workspace/${encodeURIComponent(wsId)}/overview`, {
+      headers: authHeaders(),
+    });
     if (!res.ok) return;
     const data = (await res.json()) as WorkspaceOverviewPayload;
     latestTemplates = data.templates;
@@ -339,7 +369,11 @@ async function bootStudio(): Promise<void> {
               <td><code>${escapeHtml(p.mondayBoardId)} / ${escapeHtml(p.mondayItemId)}</code></td>
               <td><span class="status-pill status-${escapeHtml(p.status)}">${escapeHtml(p.status.replace(/_/g, " "))} (${p.completedSlots}/${p.totalRequiredSlots} · ${p.completionPercent}%)</span></td>
               <td>
-                <a class="action-link" href="${escapeHtml(p.portalUrlPath)}" target="_blank" rel="noopener">Open zero-login client portal to inspect or test uploads →</a>
+                ${
+                  p.portalUrlPath
+                    ? `<a class="action-link" href="${escapeHtml(p.portalUrlPath)}" target="_blank" rel="noopener">Open zero-login client portal to inspect or test uploads →</a>`
+                    : `<span class="hint">Protected — sign in as workspace reviewer to view link</span>`
+                }
               </td>
             </tr>`,
           )
@@ -402,7 +436,7 @@ async function bootStudio(): Promise<void> {
         const wsId = wsInput?.value.trim() || "ws-default";
         const res = await fetch("/api/v1/compile-template", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             workspaceId: wsId,
             name: tplNameInput?.value.trim() || undefined,
@@ -458,7 +492,7 @@ async function bootStudio(): Promise<void> {
 
         const res = await fetch("/api/v1/portals", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             workspaceId: wsId,
             templateId: portalTemplateSelect?.value || "tpl_demo_accounting_tax_bank",
@@ -472,8 +506,12 @@ async function bootStudio(): Promise<void> {
         const payload = (await res.json()) as {
           ok?: boolean;
           error?: string;
+          reviewerSessionToken?: string;
           portal?: { portalUrlPath: string; clientEntityName: string; token: string };
         };
+        if (payload.reviewerSessionToken) {
+          reviewerSessionToken = payload.reviewerSessionToken;
+        }
         if (!res.ok || !payload.portal) {
           if (portalCreatedBanner) {
             portalCreatedBanner.innerHTML = `<p class="banner-error">Could not issue client portal link: ${escapeHtml(payload.error || "Verify all required client details.")}</p>`;
@@ -689,11 +727,54 @@ async function bootStudio(): Promise<void> {
     }
   }
 
+  // Lazy-loaded Studio Intake Assistant drawer (zero cold-load React cost!)
+  const openAdvisorBtn = document.getElementById("open-studio-advisor-btn");
+  const advisorDialog = document.getElementById("studio-advisor-dialog") as HTMLDialogElement | null;
+  const closeAdvisorBtn = document.getElementById("close-studio-advisor-btn");
+  const advisorRoot = document.getElementById("studio-advisor-root");
+  let advisorMounted = false;
+
+  if (openAdvisorBtn && advisorDialog && advisorRoot) {
+    openAdvisorBtn.addEventListener("click", () => {
+      advisorDialog.showModal();
+      if (!advisorMounted) {
+        advisorMounted = true;
+        advisorRoot.innerHTML = '<p class="hint">Loading verification assistant...</p>';
+        const mountNow = () => {
+          const api = (window as unknown as {
+            ClearIntakeChatIsland?: { mount: (el: HTMLElement, cfg: Record<string, unknown>) => void };
+          }).ClearIntakeChatIsland;
+          api?.mount(advisorRoot, {
+            mode: "studio",
+            workspaceId: wsInput?.value.trim() || "ws-clearintake-demo",
+          });
+        };
+        if ((window as unknown as { ClearIntakeChatIsland?: unknown }).ClearIntakeChatIsland) {
+          mountNow();
+        } else {
+          const script = document.createElement("script");
+          script.src = "/assets/chat-island.js";
+          script.async = true;
+          script.onload = mountNow;
+          script.onerror = () => {
+            advisorRoot.innerHTML = '<p class="banner-error">Could not load assistant script.</p>';
+            advisorMounted = false;
+          };
+          document.head.appendChild(script);
+        }
+      }
+    });
+  }
+  if (closeAdvisorBtn && advisorDialog) {
+    closeAdvisorBtn.addEventListener("click", () => advisorDialog.close());
+  }
+
   wsInput?.addEventListener("change", () => {
     void refreshWorkspace();
   });
 
   initMondayContext((ctx) => {
+    if (ctx.sessionToken) reviewerSessionToken = ctx.sessionToken;
     if (ctx.workspaceId && wsInput) wsInput.value = ctx.workspaceId;
     if (ctx.boardId && boardIdInput) boardIdInput.value = ctx.boardId;
     if (ctx.itemId && itemIdInput) itemIdInput.value = ctx.itemId;

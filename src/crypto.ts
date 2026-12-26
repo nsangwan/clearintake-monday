@@ -200,3 +200,245 @@ export async function verifyStandardWebhook(secret: string, headers: Headers, bo
   }
   return false;
 }
+
+/**
+ * Signed Workspace Reviewer Session Token:
+ * rvs1.<base64url(jsonPayload)>.<hmacHex>
+ */
+export interface ReviewerSessionPayload {
+  workspaceId: string;
+  actor: string;
+  role: "reviewer";
+  source: "standalone" | "monday";
+  exp: number; // epoch ms
+}
+
+export async function signReviewerSession(params: {
+  payload: ReviewerSessionPayload;
+  signingKeyHex: string;
+  pepper?: string;
+}): Promise<string> {
+  const encoded = encodeBase64Url(JSON.stringify(params.payload));
+  const key = await importHmacKey(`rvs1:${params.signingKeyHex}:${params.pepper ?? ""}`);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded));
+  return `rvs1.${encoded}.${bytesToHex(new Uint8Array(sig))}`;
+}
+
+export function parseReviewerSessionRouting(token: string): ReviewerSessionPayload | null {
+  const parts = token.trim().split(".");
+  if (parts.length !== 3 || parts[0] !== "rvs1") return null;
+  const decoded = decodeBase64Url(parts[1]!);
+  if (!decoded) return null;
+  try {
+    const parsed = JSON.parse(decoded) as Partial<ReviewerSessionPayload>;
+    if (
+      typeof parsed.workspaceId !== "string" ||
+      typeof parsed.actor !== "string" ||
+      parsed.role !== "reviewer" ||
+      (parsed.source !== "standalone" && parsed.source !== "monday") ||
+      typeof parsed.exp !== "number"
+    ) {
+      return null;
+    }
+    return parsed as ReviewerSessionPayload;
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyReviewerSession(params: {
+  token: string;
+  expectedWorkspaceId: string;
+  signingKeyHex: string;
+  pepper?: string;
+  nowMs?: number;
+}): Promise<ReviewerSessionPayload | null> {
+  const parts = params.token.trim().split(".");
+  if (parts.length !== 3 || parts[0] !== "rvs1") return null;
+  const payload = parseReviewerSessionRouting(params.token);
+  if (!payload || payload.workspaceId !== params.expectedWorkspaceId) return null;
+  if (payload.exp <= (params.nowMs ?? Date.now())) return null;
+  const sigBytes = hexToBytes(parts[2]!);
+  if (!sigBytes || sigBytes.length !== 32) return null;
+  const key = await importHmacKey(`rvs1:${params.signingKeyHex}:${params.pepper ?? ""}`);
+  const ok = await crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(parts[1]!));
+  return ok ? payload : null;
+}
+
+/**
+ * Verifies a monday.com sessionToken JWT signed with HS256 using MONDAY_SIGNING_SECRET.
+ */
+export async function verifyMondaySessionJwt(
+  jwt: string,
+  signingSecret: string,
+  nowSec = Math.floor(Date.now() / 1000),
+): Promise<{ accountId: string; userId: string } | null> {
+  if (!signingSecret.trim()) return null;
+  const parts = jwt.trim().split(".");
+  if (parts.length !== 3) return null;
+  const headerStr = decodeBase64Url(parts[0]!);
+  const payloadStr = decodeBase64Url(parts[1]!);
+  const sigBase64 = parts[2]!.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((parts[2]!.length + 3) % 4);
+  const sigBytes = decodeBase64(sigBase64);
+  if (!headerStr || !payloadStr || !sigBytes) return null;
+  try {
+    const header = JSON.parse(headerStr) as { alg?: string };
+    if (header.alg !== "HS256") return null;
+    const key = await importHmacKey(signingSecret);
+    const ok = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      sigBytes,
+      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+    );
+    if (!ok) return null;
+    const payload = JSON.parse(payloadStr) as {
+      exp?: number;
+      dat?: { account_id?: string | number; user_id?: string | number };
+      account_id?: string | number;
+      user_id?: string | number;
+    };
+    if (typeof payload.exp !== "number" || payload.exp <= nowSec) return null;
+    const accountId = payload.dat?.account_id ?? payload.account_id;
+    const userId = payload.dat?.user_id ?? payload.user_id;
+    if (!accountId || !userId) return null;
+    return { accountId: String(accountId), userId: String(userId) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Derives an opaque, deterministic advisor room ID without ever leaking bearer tokens.
+ */
+export async function deriveAdvisorRoomId(params: {
+  workspaceId: string;
+  scopeId: string; // portalId or "studio"
+  audience: "client" | "reviewer" | "demo";
+  secretMaterial: string;
+}): Promise<string> {
+  const key = await importHmacKey(`room:${params.secretMaterial}`);
+  const data = new TextEncoder().encode(`${params.audience}:${params.workspaceId}:${params.scopeId}`);
+  const sig = await crypto.subtle.sign("HMAC", key, data);
+  const hex24 = bytesToHex(new Uint8Array(sig)).slice(0, 24);
+  return `${params.audience}_${hex24}`;
+}
+
+export interface AdvisorTicketPayload {
+  roomId: string;
+  workspaceId: string;
+  portalId: string | null;
+  audience: "client" | "reviewer" | "demo";
+  actor: string;
+  exp: number;
+}
+
+export async function signAdvisorTicket(
+  payload: AdvisorTicketPayload,
+  secretMaterial: string,
+): Promise<string> {
+  const encoded = encodeBase64Url(JSON.stringify(payload));
+  const key = await importHmacKey(`adv1:${secretMaterial}`);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded));
+  return `adv1.${encoded}.${bytesToHex(new Uint8Array(sig))}`;
+}
+
+export async function verifyAdvisorTicket(
+  ticket: string,
+  secretMaterial: string,
+  nowMs = Date.now(),
+): Promise<AdvisorTicketPayload | null> {
+  const parts = ticket.trim().split(".");
+  if (parts.length !== 3 || parts[0] !== "adv1") return null;
+  const decoded = decodeBase64Url(parts[1]!);
+  const sigBytes = hexToBytes(parts[2]!);
+  if (!decoded || !sigBytes || sigBytes.length !== 32) return null;
+  const key = await importHmacKey(`adv1:${secretMaterial}`);
+  const ok = await crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(parts[1]!));
+  if (!ok) return null;
+  try {
+    const parsed = JSON.parse(decoded) as Partial<AdvisorTicketPayload>;
+    if (
+      typeof parsed.roomId !== "string" ||
+      typeof parsed.workspaceId !== "string" ||
+      (parsed.audience !== "client" && parsed.audience !== "reviewer" && parsed.audience !== "demo") ||
+      typeof parsed.actor !== "string" ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp <= nowMs
+    ) {
+      return null;
+    }
+    return {
+      roomId: parsed.roomId,
+      workspaceId: parsed.workspaceId,
+      portalId: typeof parsed.portalId === "string" ? parsed.portalId : null,
+      audience: parsed.audience,
+      actor: parsed.actor,
+      exp: parsed.exp,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface SignedProposalPayload {
+  proposalId: string;
+  action: "client_exception" | "reviewer_waiver" | "verify_override" | "flag_deficiency";
+  workspaceId: string;
+  portalId: string;
+  slotId: string;
+  evidenceUploadId?: string;
+  evidenceHash?: string;
+  reason: string;
+  overrideFields?: {
+    entityName?: string;
+    expirationDate?: string;
+    taxId?: string;
+  };
+  expectedRevision: number;
+  exp: number;
+}
+
+export async function signProposalToken(
+  payload: SignedProposalPayload,
+  secretMaterial: string,
+): Promise<string> {
+  const encoded = encodeBase64Url(JSON.stringify(payload));
+  const key = await importHmacKey(`prop1:${secretMaterial}`);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded));
+  return `prop1.${encoded}.${bytesToHex(new Uint8Array(sig))}`;
+}
+
+export async function verifyProposalToken(
+  token: string,
+  secretMaterial: string,
+  nowMs = Date.now(),
+): Promise<SignedProposalPayload | null> {
+  const parts = token.trim().split(".");
+  if (parts.length !== 3 || parts[0] !== "prop1") return null;
+  const decoded = decodeBase64Url(parts[1]!);
+  const sigBytes = hexToBytes(parts[2]!);
+  if (!decoded || !sigBytes || sigBytes.length !== 32) return null;
+  const key = await importHmacKey(`prop1:${secretMaterial}`);
+  const ok = await crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(parts[1]!));
+  if (!ok) return null;
+  try {
+    const parsed = JSON.parse(decoded) as Partial<SignedProposalPayload>;
+    if (
+      typeof parsed.proposalId !== "string" ||
+      typeof parsed.action !== "string" ||
+      typeof parsed.workspaceId !== "string" ||
+      typeof parsed.portalId !== "string" ||
+      typeof parsed.slotId !== "string" ||
+      typeof parsed.reason !== "string" ||
+      typeof parsed.expectedRevision !== "number" ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp <= nowMs
+    ) {
+      return null;
+    }
+    return parsed as SignedProposalPayload;
+  } catch {
+    return null;
+  }
+}

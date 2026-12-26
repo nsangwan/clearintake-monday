@@ -13,7 +13,9 @@ export type ExtractableFieldKey =
   | "iban"
   | "signed_date"
   | "signatory_name"
-  | "covered_months";
+  | "covered_months"
+  | "expiration_date"
+  | "coverage_limit";
 
 export type MappedFieldKey = ExtractableFieldKey | "intake_status";
 
@@ -35,6 +37,7 @@ export type DocumentKind =
   | "tax_certificate"
   | "signed_agreement"
   | "bank_payout_proof"
+  | "insurance_certificate"
   | "generic";
 
 export interface VerificationSlotSpec {
@@ -47,6 +50,8 @@ export interface VerificationSlotSpec {
   allowedTaxIdTypes?: TaxIdType[];
   requireEntityNameMatch: boolean;
   requireSignature: boolean;
+  requireUnexpired?: boolean;
+  requiredCoverageTypes?: string[];
   minPages: number;
   extractFields: ExtractableFieldKey[];
 }
@@ -68,7 +73,27 @@ export type CheckCategory =
   | "month_coverage"
   | "entity_name_match"
   | "signature"
-  | "min_pages";
+  | "min_pages"
+  | "expiration_date";
+
+export interface InsurancePolicyEvidence {
+  coverageType: string;
+  effectiveDate?: string;
+  expirationDate?: string;
+  policyNumberMasked?: string;
+  limits: {
+    eachOccurrence?: number;
+    generalAggregate?: number;
+    currency?: string;
+  };
+  sourceDocumentId?: string;
+}
+
+export type EntityMatchGrade =
+  | "exact_legal"
+  | "explicit_dba"
+  | "abbreviated_candidate"
+  | "mismatch";
 
 export interface CheckFinding {
   check: CheckCategory;
@@ -85,6 +110,8 @@ export interface CheckFinding {
 
 export interface ExtractedDocumentFields {
   entityName?: string;
+  dbaName?: string;
+  entityMatchGrade?: EntityMatchGrade;
   taxId?: string;
   taxIdType?: TaxIdType;
   iban?: string;
@@ -94,13 +121,20 @@ export interface ExtractedDocumentFields {
   signatoryName?: string;
   coveredMonths?: string[];
   estimatedPages?: number;
+  pageCountVerified?: number | null;
+  expirationDate?: string;
+  coverageLimit?: number;
+  policies?: InsurancePolicyEvidence[];
 }
 
 export type SlotStatusValue =
   | "pending"
   | "needs_attention"
   | "verified"
+  | "exception_pending_review"
   | "exception_logged";
+
+export type HashBasis = "original_bytes" | "extracted_text" | "pasted_text";
 
 export interface PortalDocumentRecord {
   id: string;
@@ -110,10 +144,37 @@ export interface PortalDocumentRecord {
   renamedFilename: string;
   contentPreview: string;
   contentSha256: string;
+  hashBasis: HashBasis;
+  pageCountVerified?: number | null;
   verificationStatus: "verified" | "needs_attention" | "rejected";
   checks: CheckFinding[];
   extracted: ExtractedDocumentFields;
   aiInspectionNote?: string;
+  createdAt: string;
+}
+
+export type DecisionType =
+  | "client_exception"
+  | "reviewer_waiver"
+  | "verify_override"
+  | "flag_deficiency";
+
+export interface PortalDecisionRecord {
+  id: string;
+  portalId: string;
+  slotId: string;
+  decisionType: DecisionType;
+  actorRole: "client" | "reviewer";
+  actorName: string;
+  reason: string;
+  evidenceUploadId?: string;
+  evidenceHash?: string;
+  overrideFields?: {
+    entityName?: string;
+    expirationDate?: string;
+    taxId?: string;
+  };
+  active: boolean;
   createdAt: string;
 }
 
@@ -143,6 +204,8 @@ export interface PortalSlotState {
   missingMonths: string[];
   missingMonthsSummary: string | null;
   exception: PortalExceptionRecord | null;
+  activeDecision?: PortalDecisionRecord | null;
+  decisions?: PortalDecisionRecord[];
   latestChecks: CheckFinding[];
   extracted: ExtractedDocumentFields;
 }
@@ -196,9 +259,12 @@ export interface VerifiedPacket {
   mondaySync: MondaySyncReceipt;
 }
 
+export type MondaySyncStatus = "none" | "pending" | "synced" | "dry_run_ready" | "failed";
+
 export interface PortalSnapshot {
   portalId: string;
   workspaceId: string;
+  revision: number;
   token: string;
   portalUrlPath: string;
   clientName: string;
@@ -207,6 +273,7 @@ export interface PortalSnapshot {
   mondayBoardId: string;
   mondayItemId: string;
   status: PortalLifecycleStatus;
+  mondaySyncStatus: MondaySyncStatus;
   completionPercent: number;
   completedSlots: number;
   totalRequiredSlots: number;
@@ -253,8 +320,9 @@ export interface WorkspaceOverview {
   templates: CompiledTemplateSpec[];
   portals: Array<{
     portalId: string;
-    token: string;
-    portalUrlPath: string;
+    token: string | null;
+    portalUrlPath: string | null;
+    redacted?: boolean;
     clientName: string;
     clientEntityName: string;
     templateName: string;

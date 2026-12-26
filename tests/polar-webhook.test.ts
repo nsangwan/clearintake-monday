@@ -248,10 +248,15 @@ describe("Polar webhook (local in-memory bindings)", () => {
 
   it("applies purchased AI headroom, then restores Free without allowing public resets", async () => {
     const stub = env.INTAKE_PORTAL_DO.getByName(workspace);
+    const claim = await stub.claimStandaloneWorkspace({ workspaceId: workspace });
+    expect(claim.ok).toBe(true);
+    const sessionToken = claim.ok ? claim.sessionToken : "";
     await stub.setMonthlyTokenCap({ workspaceId: workspace, monthlyTokenCap: 150000, simulatedTokensUsed: 160000 });
     const budget = async () => {
       const res = await worker.fetch(new Request(`https://clearintake.example/api/v1/workspace/${workspace}/token-cap`, {
-        method: "POST", body: JSON.stringify({ monthlyTokenCap: 9999999, simulatedTokensUsed: 0 }),
+        method: "POST",
+        headers: { "X-Reviewer-Token": sessionToken },
+        body: JSON.stringify({ monthlyTokenCap: 9999999, simulatedTokensUsed: 0 }),
       }), env, createExecutionContext());
       return (await res.json<{ tokenBudget: object }>()).tokenBudget;
     };
