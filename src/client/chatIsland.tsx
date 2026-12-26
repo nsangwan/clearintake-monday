@@ -94,6 +94,9 @@ function ConnectedChat({
 
   const { messages, sendMessage, clearHistory, status, stop, error } = useAgentChat({
     agent,
+    headers: {
+      "X-Advisor-Ticket": session.advisorTicket,
+    },
     body: {
       advisorTicket: session.advisorTicket,
       requestHost: window.location.hostname,
