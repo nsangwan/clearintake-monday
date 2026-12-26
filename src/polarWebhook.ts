@@ -1,12 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { verifyStandardWebhook } from "./crypto";
-import { sendPolarPayment } from "./telemetry";
+import { PRODUCTION_HOSTS, sendPolarPayment, shouldSkipTelemetry, type PolarPayment } from "./telemetry";
 import { POLAR_PRODUCT_ID } from "./polar";
 
 type Event = {
   delivery: string;
   purchase: string;
   order?: string;
+  payment?: PolarPayment;
   customer?: string;
   workspace?: string;
   action: "grant" | "schedule" | "revoke";
@@ -24,6 +25,18 @@ type RecordState = {
 
 function id(value: unknown) {
   return typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value) ? value : undefined;
+}
+
+function nonProduction(fields: Record<string, unknown> | null | undefined) {
+  return Object.entries(fields ?? {}).some(([key, value]) => {
+    const flag = key.replace(/[_-]/g, "").toLowerCase();
+    if (/^(is)?(internal|sandbox|test|synthetic|qa)(mode|order|purchase|event)?$/.test(flag)) {
+      return value != null && !/^(false|0)$/i.test(String(value));
+    }
+    if (["live", "livemode", "production", "isproduction"].includes(flag)) return value !== true;
+    if (["environment", "env", "mode"].includes(flag)) return !/^(production|live)$/i.test(String(value));
+    return false;
+  });
 }
 
 export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string }, request: Request, bytes: Uint8Array) {
@@ -71,8 +84,24 @@ export async function receivePolar(env: Env & { POLAR_WEBHOOK_SECRET?: string },
     return ignored;
   }
 
+  // Only signed orders for the live product can enter the Ops outbox.
+  const url = new URL(request.url);
+  const payment = type === "order.paid" && data.paid === true && data.status === "paid" &&
+    product === POLAR_PRODUCT_ID && url.protocol === "https:" && PRODUCTION_HOSTS.has(url.hostname) &&
+    !shouldSkipTelemetry(request) && ![Object.fromEntries(url.searchParams), payload, payload.metadata,
+      data, data.metadata, data.customer, data.customer?.metadata, data.product, data.subscription,
+      data.subscription?.metadata, data.discount?.metadata].some(nonProduction) &&
+    (data.order_id == null || data.order_id === source) &&
+    !/@(?:[^@.]+\.)*(?:pistacks\.com|preps\.in|example\.(?:com|org|net))$/i.test(data.customer?.email ?? data.customer_email ?? "") &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[47][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(source) &&
+    Number.isSafeInteger(data.total_amount) && data.total_amount > 0 &&
+    !(data.discount?.basis_points >= 10000 || data.discount?.percentage >= 100 ||
+      (data.subtotal_amount > 0 && data.discount_amount >= data.subtotal_amount))
+      ? { order_id: source, totalAmountCents: data.total_amount } : undefined;
+
   const workspace = data.metadata?.workspace_id ?? data.metadata?.workspaceId ?? data.custom_field_data?.workspace_id;
   await env.POLAR_LEDGER.getByName("clearintake").apply({
+    payment,
     delivery: headers.get("webhook-id")!,
     purchase: sub ? `subscription:${sub}` : `order:${source}`,
     order: order ? source : undefined,
@@ -134,7 +163,7 @@ export class PolarLedger extends DurableObject<Env> {
         return;
       }
       if (pending && event.action === "grant" && (event.order || pending.time >= event.time)) {
-        event = { ...pending, order: event.order, workspace: pending.workspace ?? event.workspace, customer: pending.customer ?? event.customer };
+        event = { ...pending, payment: event.payment, order: event.order, workspace: pending.workspace ?? event.workspace, customer: pending.customer ?? event.customer };
       }
       db.delete(pendingKey);
 
@@ -166,8 +195,9 @@ export class PolarLedger extends DurableObject<Env> {
         await this.env.POLAR_ENTITLEMENTS.put(key, snapshot);
         db.put("published:" + key, snapshot);
       }
-      const paid = event.order && state.active && (state.expires === null || state.expires > Date.now())
-        ? "paid:order:" + event.order : undefined;
+      const payment = event.payment;
+      const paid = payment && state.active && (state.expires === null || state.expires > Date.now())
+        ? "paid:order:" + payment.order_id : undefined;
       // Arm before committing the delivery. A crash can leave a harmless empty alarm,
       // but cannot leave an acknowledged payment without a recovery path.
       const storage = this.ctx.storage;
@@ -177,7 +207,7 @@ export class PolarLedger extends DurableObject<Env> {
       storage.transactionSync(() => {
         if (paid && !db.get(paid)) {
           db.put(paid, true);
-          db.put("ops:" + Date.now() + ":" + paid, paid);
+          db.put("ops:" + Date.now() + ":" + paid, payment);
         }
         db.put(delivery, true);
       });
@@ -187,16 +217,21 @@ export class PolarLedger extends DurableObject<Env> {
   async alarm() {
     const storage = this.ctx.storage;
     const db = storage.kv;
-    const batch = [...db.list<string>({ prefix: "ops:", limit: 5 })];
+    const batch = [...db.list<PolarPayment | string>({ prefix: "ops:", limit: 5 })];
     if (!batch.length) return;
     // Only the alarm sends. Pre-arm recovery even for a reset during outbound I/O.
     await storage.setAlarm(Date.now() + 60000);
-    await Promise.all(batch.map(async ([key, paid]) => {
-      const sent = await sendPolarPayment(paid);
+    await Promise.all(batch.map(async ([key, payment]) => {
+      // Legacy string entries have no amount or production evidence.
+      if (typeof payment === "string") {
+        db.delete(key);
+        return;
+      }
+      const sent = await sendPolarPayment(payment);
       storage.transactionSync(() => {
         db.delete(key);
         // Move failures behind newer payments so one outage cannot starve the queue.
-        if (!sent) db.put("ops:" + Date.now() + ":" + paid, paid);
+        if (!sent) db.put("ops:" + Date.now() + ":paid:order:" + payment.order_id, payment);
       });
     }));
     if (![...db.list({ prefix: "ops:", limit: 1 })].length) await storage.deleteAlarm();

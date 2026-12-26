@@ -430,3 +430,26 @@ describe("Plain-English Checklist Compiler, Cryptographic Tokens & monday.com Gr
     expect(built.summaryUpdateBody).toContain("Account closed on 28 June 2026");
   });
 });
+
+it("distinguishes prior March coverage from February in the current statement", () => {
+  const slot = { ...DEMO_TEMPLATES[0]!.slots[0]!, monthCoverage: {
+    expectedStartMonth: "2026-01", expectedEndMonth: "2026-04",
+    requiredMonths: expandMonthRange("2026-01", "2026-04"),
+  } };
+  const input = { slot, expectedEntityName: "Sample Ltd", priorSlotCoveredMonths: ["2026-03"],
+    text: "Account Holder: Sample Ltd\nStatement Period: Feb 2026 - Feb 2026\nClosing Balance: USD 100.00" };
+  const gap = evaluateDocumentAgainstSlot(input).checks.find(c => c.check === "month_coverage")!;
+  expect(gap.detail).toBe("Detected in file 2026-02 / prior only 2026-03 / required 2026-01,2026-02,2026-03,2026-04 / missing 2026-01,2026-04");
+  const rejected = evaluateDocumentAgainstSlot({ ...input, slot: { ...slot, minPages: 2, requireSignature: true },
+    pageCountVerified: null });
+  expect(rejected.checks.find(c => c.check === "month_coverage")?.repairHint?.missingMonths)
+    .toEqual(["2026-01", "2026-02", "2026-04"]);
+  for (const rule of ["min_pages", "signature"]) {
+    const check = rejected.checks.find(c => c.check === rule)!;
+    expect(check.detail).toContain(rule === "signature" ? "Signature missing" : "unverified");
+    expect(check.repairHint).toMatchObject({ proPlan: expect.stringContaining("$49/mo"),
+      checkoutUrl: "https://clearintake.pistacks.com/checkout/pro",
+      wiseB2bInvoiceUrl: "https://clearintake.pistacks.com/?wise=1", recommendedAction: expect.stringContaining("Upload") });
+    expect(JSON.stringify(check)).not.toContain("Sample Ltd");
+  }
+});

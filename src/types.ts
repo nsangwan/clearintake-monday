@@ -99,6 +99,7 @@ export interface CheckFinding {
   check: CheckCategory;
   passed: boolean;
   summary: string;
+  detail?: string;
   repairHint?: typeof import("./upgrade").repairLinks & {
     detectedMonths?: string[];
     coveredRequired?: string[];

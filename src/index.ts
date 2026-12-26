@@ -45,7 +45,8 @@ import {
 import { IntakePortalDO, PUBLIC_DEMO_WORKSPACE_ID } from "./portalDo";
 import { emitOpsTelemetry, reportUnhandledWorkerError, sanitizeTelemetryRoute, shouldSkipTelemetry, trackCheckout } from "./telemetry";
 import { DEMO_TEMPLATES } from "./templates";
-import type { CheckFinding, PlanTier } from "./types";
+import { verificationDetail } from "./validators";
+import type { PlanTier } from "./types";
 import {
   buildLlmsTxt,
   buildRobotsTxt,
@@ -232,18 +233,7 @@ function htmlResponse(request: Request, html: string, status = 200): Response {
   });
 }
 
-// Ops stores message as friction detail. Never forward summaries or document text.
-export function verificationDetail(check: CheckFinding): string {
-  const hint = check.repairHint;
-  if (check.check !== "month_coverage" || !hint) return "Document verification failed.";
-  const months = (values: string[] = []) =>
-    values.filter(m => typeof m === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(m));
-  const detected = months(hint.detectedMonths);
-  const missing = months(hint.missingMonths);
-  const required = [...months(hint.coveredRequired), ...missing].sort();
-  const list = (values: string[]) => values.length > 12 ? String(values.length) : values.join(",") || "none";
-  return 'Detected ' + list(detected) + ' / required ' + list(required) + ' / missing ' + list(missing);
-}
+export { verificationDetail } from "./validators";
 
 function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
@@ -276,7 +266,7 @@ function isExpectedClientError(err: unknown): boolean {
   );
 }
 
-async function applyProviderBilling(request: Request, env: Env, ctx: ExecutionContext, payload: Record<string, unknown>) {
+async function applyProviderBilling(env: Env, payload: Record<string, unknown>) {
   const billingProvider = payload.provider;
   if ((billingProvider !== "monday_mor" && billingProvider !== "dodo") ||
       typeof payload.workspaceId !== "string" || typeof payload.status !== "string" ||
@@ -296,15 +286,6 @@ async function applyProviderBilling(request: Request, env: Env, ctx: ExecutionCo
     billingSubscriptionId:
       typeof subscriptionId === "string" ? subscriptionId : null,
   });
-  if (active && planTier !== "free") {
-    emitOpsTelemetry(request, ctx, {
-      kind: "funnel",
-      route: "/api/v1/webhooks/billing",
-      stage: "checkout_paid",
-      context: `${billingProvider}:${planTier}`,
-      isBot: false,
-    });
-  }
   return jsonResponse({ ok: true, entitlement });
 }
 
@@ -346,7 +327,7 @@ const routes = {
             if (secret && await verifyBillingWebhook(secret, request.headers, raw)) {
               const payload = JSON.parse(raw);
               if (payload?.provider === "monday_mor" || payload?.provider === "dodo") {
-                return await applyProviderBilling(request, env, ctx, payload);
+                return await applyProviderBilling(env, payload);
               }
               // Preserve Standard deliveries to the old endpoint during secret migration.
               const polarSecret = (env as Env & { POLAR_WEBHOOK_SECRET?: string }).POLAR_WEBHOOK_SECRET;
@@ -362,8 +343,10 @@ const routes = {
 
       if (method === "GET" && /^\/(?:api\/)?checkout\/(?:pro|firm-pro|polar)\/?$/.test(pathname)) {
         const checkout = resolvePublicPolarCheckoutUrl(env as ConversionBindings);
-        const response = checkout && new URL(checkout).hostname === "buy.polar.sh"
-          ? new Response(null, { status: 307, headers: { Location: checkout } })
+        const target = checkout ? new URL(checkout) : null;
+        target?.searchParams.set("reference_id", crypto.randomUUID());
+        const response = target?.hostname === "buy.polar.sh"
+          ? new Response(null, { status: 307, headers: { Location: target.href } })
           : htmlResponse(request, renderPricingPage({ polarCheckoutUrl: null }));
         response.headers.set("Cache-Control", "no-store");
         trackCheckout(request, ctx, response);
@@ -947,15 +930,6 @@ const routes = {
           webhookUrl: typeof body.webhookUrl === "string" ? body.webhookUrl : undefined,
           mondayBoardId: typeof body.mondayBoardId === "string" ? body.mondayBoardId : undefined,
         });
-        if (planTier !== "free") {
-          emitOpsTelemetry(request, ctx, {
-            kind: "funnel",
-            route: "/api/v1/entitlements",
-            stage: "checkout_paid",
-            context: `${billingProvider}:${planTier}`,
-            isBot: false,
-          });
-        }
         return jsonResponse({ ok: true, entitlement });
       }
 

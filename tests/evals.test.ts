@@ -235,14 +235,14 @@ describe("funnel attribution", () => {
     expect(gap.verificationStatus).toBe("needs_attention");
     const check = gap.checks.find(c => c.check === "month_coverage")!;
     expect(check.summary).toContain("Still missing across uploads: 2026-07, 2026-08, 2026-09");
-    const detail = "Detected 2026-04,2026-05,2026-06 / required 2026-04,2026-05,2026-06,2026-07,2026-08,2026-09 / missing 2026-07,2026-08,2026-09";
+    const detail = "Detected in file 2026-04,2026-05,2026-06 / prior only none / required 2026-04,2026-05,2026-06,2026-07,2026-08,2026-09 / missing 2026-07,2026-08,2026-09";
     const friction = () => ops.mock.calls.filter(([url]) => url === "https://ops.pistacks.com/v1/ingest")
       .map(([, init]) => JSON.parse(String(init?.body))).filter(e => e.kind === "friction");
     expect(friction()).toMatchObject([{ rule: "month_coverage:bank_statements", message: detail }]);
     expect(JSON.stringify(friction())).not.toMatch(/River|12345678|87432|\.ci1/);
     check.repairHint!.detectedMonths!.push("River", "2026-13", "2026-07-01", "12345678");
     expect(verificationDetail(check)).toBe(detail);
-    expect(verificationDetail({ ...check, check: "legibility" })).toBe("Document verification failed.");
+    expect(verificationDetail({ ...check, check: "legibility" })).toContain("Text unreadable");
     const page = await send("/p/" + portal.token, undefined, headers);
     expect(page.status).toBe(200);
     const html = await page.text();

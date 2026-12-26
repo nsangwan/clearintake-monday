@@ -820,6 +820,46 @@ export function verifyMonthCoverage(params: {
   };
 }
 
+// Ops stores this text. Never interpolate a summary, a filename or an identifier.
+export function verificationDetail(check: CheckFinding): string {
+  switch (check.check) {
+    case "month_coverage": {
+      const months = (values: string[] = []) =>
+        values.filter(m => typeof m === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(m));
+      const hint = check.repairHint;
+      if (!hint) return "Upload statements for the missing months.";
+      const detected = months(hint.detectedMonths);
+      const covered = months(hint.coveredRequired);
+      const priorOnly = covered.filter(m => !detected.includes(m));
+      const missing = months(hint.missingMonths);
+      const list = (values: string[]) => values.length > 12 ? values.length + " months" : values.join(",") || "none";
+      return "Detected in file " + list(detected) + " / prior only " + list(priorOnly) +
+        " / required " + list([...covered, ...missing].sort()) + " / missing " + list(missing);
+    }
+    case "min_pages": {
+      const { estimatedPages, minPages, pageCountVerified } = check.details ?? {};
+      const count = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 10000 ? n : "unknown";
+      return "Pages detected " + (pageCountVerified === null ? "unverified" : count(estimatedPages)) +
+        " / minimum " + count(minPages) + ". Upload all pages in a searchable PDF.";
+    }
+    case "signature": return "Signature missing. Upload the signed copy with the signature page or e-signature certificate.";
+    case "tax_id_checksum": return check.details?.type
+      ? "Identifier check failed. Check every character against the original and upload the corrected copy."
+      : "No valid identifier found. Upload a readable copy showing the full identifier.";
+    case "legibility": return "Text unreadable. Upload a searchable copy or paste the full text.";
+    case "entity_name_match": return "Name could not be matched. Upload a copy showing the full legal name.";
+    case "expiration_date": return "Coverage could not be verified. Upload a current policy showing the coverage and expiry date.";
+  }
+}
+
+function addFailureDetails(checks: CheckFinding[]) {
+  for (const check of checks) {
+    if (check.passed) continue;
+    check.detail = verificationDetail(check);
+    check.repairHint ??= { ...repairLinks, recommendedAction: check.detail };
+  }
+}
+
 /**
  * File legibility & page count checks.
  */
@@ -1509,6 +1549,7 @@ export function evaluateDocumentAgainstSlot(params: {
   const legibility = verifyLegibility(params.text);
   checks.push(legibility);
   if (!legibility.passed) {
+    addFailureDetails(checks);
     return { passedSingleDocChecks: false, checks, extracted };
   }
 
@@ -1596,7 +1637,9 @@ export function evaluateDocumentAgainstSlot(params: {
       checks.push({
         check: "tax_id_checksum",
         passed: false,
-        summary: `${firstBad.type} validation failed for '${firstBad.normalized}': ${firstBad.reason}`,
+        summary: firstBad.reason.includes("Mod-36 checksum mismatch") ? "GSTIN Mod-36 checksum mismatch."
+          : firstBad.reason.includes("Mod-97 checksum failed") ? "Mod-97 checksum failed."
+          : "Identifier validation failed. Check the original document and upload a corrected copy.",
         ...(firstBad.type === "GSTIN" && {
           repairHint: {
             ...repairLinks,
@@ -1604,7 +1647,7 @@ export function evaluateDocumentAgainstSlot(params: {
           },
         }),
         details: {
-          failedCandidate: `${firstBad.type}:${firstBad.normalized}`,
+          type: firstBad.type,
           allowedTypes: params.slot.allowedTaxIdTypes,
         },
       });
@@ -1655,8 +1698,10 @@ export function evaluateDocumentAgainstSlot(params: {
     extracted.coveredMonths = docMonths;
   }
   if (params.slot.monthCoverage) {
+    // Match the slot snapshot: other failed checks disqualify this file's months.
+    const eligible = checks.every(c => c.passed);
     const combinedMonths = Array.from(
-      new Set([...(params.priorSlotCoveredMonths ?? []), ...docMonths]),
+      new Set([...(params.priorSlotCoveredMonths ?? []), ...(eligible ? docMonths : [])]),
     ).sort();
     const covRes = verifyMonthCoverage({
       requiredMonths: params.slot.monthCoverage.requiredMonths,
@@ -1665,6 +1710,7 @@ export function evaluateDocumentAgainstSlot(params: {
     if (!covRes.passed) {
       const recommendedAction = [
         "Detected in this file: " + (docMonths.join(", ") || "none") + ".",
+        ...(eligible ? [] : ["Fix the other issues before this file can count toward coverage."]),
         "Still missing across uploads: " + covRes.missingMonths.join(", ") + ".",
         "Upload the missing statements here or paste their actual Statement Period: Month YYYY - Month YYYY.",
         "Use YYYY-MM, DD MMM YYYY or unambiguous DD/MM/YYYY or MM/DD/YYYY dates.",
@@ -1682,6 +1728,7 @@ export function evaluateDocumentAgainstSlot(params: {
     checks.push(covRes.finding);
   }
 
+  addFailureDetails(checks);
   const allPassed = checks.every((c) => c.passed);
   return {
     passedSingleDocChecks: allPassed,

@@ -7,7 +7,9 @@ export const DEFAULT_SENTRY_DSN =
   "https://b3fd1dcd26cddf9f902c90889f5a3044@o4511750465650688.ingest.de.sentry.io/4512593907089488";
 
 // Authenticated Polar orders have no browser or user-agent attribution.
-export async function sendPolarPayment(payment: string): Promise<boolean> {
+export type PolarPayment = { order_id: string; totalAmountCents: number };
+
+export async function sendPolarPayment(payment: PolarPayment): Promise<boolean> {
   try {
     const result = await fetch("https://ops.pistacks.com/v1/event", {
       method: "POST",
@@ -15,10 +17,11 @@ export async function sendPolarPayment(payment: string): Promise<boolean> {
       signal: AbortSignal.timeout(5000),
       headers: {
         "Content-Type": "application/json",
-        "Idempotency-Key": await sha256Hex(CLEARINTAKE_APP_SLUG + ":" + payment),
+        "Idempotency-Key": await sha256Hex(CLEARINTAKE_APP_SLUG + ":paid:order:" + payment.order_id),
       },
       body: JSON.stringify({
         app: CLEARINTAKE_APP_SLUG, kind: "funnel", stage: "checkout_paid",
+        order_id: payment.order_id, totalAmountCents: payment.totalAmountCents,
         route: "/api/webhooks/polar", context: "polar:pro", isBot: false,
       }),
     });
@@ -221,7 +224,7 @@ function buildSentryEnvelopeBody(params: {
   return `${envelopeHeader}\n${itemHeader}\n${JSON.stringify(eventItem)}\n`;
 }
 
-const PRODUCTION_HOSTS = new Set(["clearintake.pistacks.com", "clearintake.preps.in"]);
+export const PRODUCTION_HOSTS = new Set(["clearintake.pistacks.com", "clearintake.preps.in"]);
 
 export function isCrawlerRequest(request: Request, knownMcpClient = false) {
   const ua = request.headers.get("user-agent") ?? "";

@@ -5,8 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { POLAR_PRODUCT_ID } from "../src/polar";
 
-const endpoint = "https://clearintake.example/api/webhooks/polar";
+const endpoint = "https://clearintake.pistacks.com/api/webhooks/polar";
 const product = { product_id: POLAR_PRODUCT_ID };
+const paidOrder = { ...product, paid: true, status: "paid", total_amount: 4900 };
+const first = crypto.randomUUID();
+const second = crypto.randomUUID();
 const plain = "test-secret";
 const workspace = "ws-webhook";
 const metadata = { workspace_id: workspace };
@@ -48,8 +51,8 @@ describe("Polar webhook (local in-memory bindings)", () => {
     const ledger = env.POLAR_LEDGER.getByName("clearintake");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
     await Promise.all(["one", "one", "two"].map(delivery =>
-      send("order.paid", { ...product, id: "first", subscription_id: "sub" }, delivery)));
-    await send("order.paid", { ...product, id: "second", subscription_id: "sub" });
+      send("order.paid", { ...paidOrder, id: first, subscription_id: "sub" }, delivery)));
+    await send("order.paid", { ...paidOrder, id: second, subscription_id: "sub" });
     expect(spy).not.toHaveBeenCalled();
     expect(await runDurableObjectAlarm(ledger)).toBe(true);
     expect(spy).toHaveBeenCalledTimes(2);
@@ -58,29 +61,46 @@ describe("Polar webhook (local in-memory bindings)", () => {
       expect(init?.redirect).toBe("manual");
       expect(JSON.parse(String(init?.body))).toMatchObject({
         app: "clearintake-monday", kind: "funnel", stage: "checkout_paid", isBot: false,
+        order_id: expect.stringMatching(new RegExp("^(" + first + "|" + second + ")$")), totalAmountCents: 4900,
       });
     }
-    await send("order.paid", { ...product, id: "first", subscription_id: "sub" });
+    await send("order.paid", { ...paidOrder, id: first, subscription_id: "sub" });
     expect(await runDurableObjectAlarm(ledger)).toBe(false);
   });
 
-  it("recovers failed Ops delivery without replaying fulfillment or filtering the webhook UA", async () => {
+  it("keeps incomplete, internal, test and discounted orders out of Ops", async () => {
+    for (const change of [
+      { id: "bad" }, { paid: false }, { paid: undefined }, { status: "pending" },
+      { total_amount: 0 }, { total_amount: -1 }, { total_amount: 0.5 }, { total_amount: "4900" },
+      { total_amount: undefined }, { metadata: { internal: "true" } }, { environment: "sandbox" },
+      { is_test: true }, { customer: { email: "qa@pistacks.com" } }, { discount: { basis_points: 10000 } },
+    ]) await send("order.paid", { ...paidOrder, id: crypto.randomUUID(), ...change });
+    const body = JSON.stringify({ type: "order.paid", data: { ...paidOrder, id: first } });
+    expect((await post(body, { ...sign(body), "x-pistack-internal": "1" })).status).toBe(200);
+    const preview = new Request("https://clearintake.example/api/webhooks/polar", {
+      method: "POST", body, headers: { ...sign(body), "x-ops-telemetry-test": "1" },
+    });
+    expect((await worker.fetch(preview, { ...env, POLAR_WEBHOOK_SECRET: plain } as Env, createExecutionContext())).status).toBe(200);
+    expect(await runDurableObjectAlarm(env.POLAR_LEDGER.getByName("clearintake"))).toBe(false);
+  });
+
+  it("recovers failed Ops delivery without replaying fulfillment", async () => {
     const ledger = env.POLAR_LEDGER.getByName("clearintake");
     const spy = vi.spyOn(globalThis, "fetch")
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(new Response(null, { status: 202 }));
-    const data = { id: "retry", product: { id: POLAR_PRODUCT_ID }, metadata };
+    const data = { ...paidOrder, id: first, product: { id: POLAR_PRODUCT_ID }, metadata };
     const body = JSON.stringify({ type: "order.paid", data });
-    expect((await post(body, { ...sign(body), "user-agent": "PiStackVerifier bot" })).status).toBe(200);
+    expect((await post(body, { ...sign(body), "user-agent": "Polar webhook bot" })).status).toBe(200);
     for (let i = 0; i < 3; i++) {
       expect(await runDurableObjectAlarm(ledger)).toBe(true);
       expect(await plan()).toBe("pro_polar");
-      expect(await env.POLAR_ENTITLEMENTS.get("order:retry", "json")).toMatchObject({ active: true });
+      expect(await env.POLAR_ENTITLEMENTS.get("order:" + first, "json")).toMatchObject({ active: true });
     }
     expect(spy).toHaveBeenCalledTimes(3);
     const keys = spy.mock.calls.map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
-    expect(keys[0]).toBe(createHash("sha256").update("clearintake-monday:paid:order:retry").digest("hex"));
+    expect(keys[0]).toBe(createHash("sha256").update("clearintake-monday:paid:order:" + first).digest("hex"));
     for (const [, init] of spy.mock.calls) {
       expect(JSON.parse(String(init?.body))).toMatchObject({ stage: "checkout_paid", isBot: false });
     }

@@ -445,11 +445,19 @@ it("offers a repair for missing tool names", async () => {
 });
 
 it.each(["pro", "firm-pro", "polar"])("redirects checkout/%s only to Polar", async tier => {
-  const result = await exports.default.fetch("https://clearintake.example/checkout/" + tier + "?next=https://invalid.example", {
-    redirect: "manual",
-  });
-  expect(result.status).toBe(307);
-  expect(result.headers.get("location")).toBe(DEFAULT_POLAR_PRO_CHECKOUT_URL);
+  const seen = new Set<string>();
+  for (const prefix of ["", "", "/api", "/api"]) {
+    const result = await exports.default.fetch("https://clearintake.example" + prefix + "/checkout/" + tier +
+      "?next=https://invalid.example&reference_id=caller&recovery=private", { redirect: "manual" });
+    expect(result.status).toBe(307);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    const target = new URL(result.headers.get("location")!);
+    const reference = target.searchParams.get("reference_id")!;
+    expect(reference).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+    expect(target.href).toBe(DEFAULT_POLAR_PRO_CHECKOUT_URL + "?reference_id=" + reference);
+    seen.add(reference);
+  }
+  expect(seen.size).toBe(4);
 });
 
 it("normalizes wrapped fiscal-year months and labeled GSTINs without changing the checksum", async () => {

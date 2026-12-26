@@ -130,6 +130,9 @@ describe("Security Guards, Edge-Case Verification & Live Sync Contracts", () => 
     const slot = body.portal.slots.find((s) => s.slot.slotId === "gstin_vat_certificate")!;
     expect(slot.status).toBe("needs_attention");
     expect(body.assistantMessage.content).toContain("Mod-36 checksum mismatch");
+    const failure = slot.latestChecks.find(c => c.check === "tax_id_checksum")!;
+    expect(failure.detail).toContain("Identifier check failed");
+    expect(JSON.stringify(failure)).not.toMatch(/27AABCS1234K1Z0|Sethi/);
     expect(slot.latestChecks.find(c => c.check === "tax_id_checksum")?.repairHint).toMatchObject({
       recommendedAction: expect.stringContaining("GST certificate"),
       checkoutUrl: "https://clearintake.pistacks.com/checkout/pro",
