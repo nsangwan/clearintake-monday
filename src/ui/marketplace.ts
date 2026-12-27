@@ -28,14 +28,14 @@ export function renderMondayPricingBodyHtml(): string {
       </div>
 
       <div tabindex="0" role="region" aria-labelledby="ci-monday-pricing-caption" class="table-wrapper" style="margin-block-end:14px;">
-        <table style="--label-2:'Internal Team Seats';--label-3:'Monthly Price';--label-4:'Included Workers AI';--label-5:'What Happens on Use & Why It Matters';">
+        <table style="--label-2:'Internal Team Seats';--label-3:'Monthly Price';--label-4:'Included AI Allowance';--label-5:'What Happens on Use & Why It Matters';">
           <caption id="ci-monday-pricing-caption">Native monday.com Marketplace seat-tier pricing plans for ClearIntake</caption>
           <thead>
             <tr>
               <th scope="col">monday.com Plan Tier</th>
               <th scope="col">Seat Allowance</th>
               <th scope="col">Monthly Price (USD)</th>
-              <th scope="col">Included Workers AI</th>
+              <th scope="col">Included AI Allowance</th>
               <th scope="col">What Is Included &amp; Why It Matters</th>
             </tr>
           </thead>
@@ -44,29 +44,29 @@ export function renderMondayPricingBodyHtml(): string {
               <th scope="row">Free</th>
               <td>Up to 3 users</td>
               <td><strong>$0/mo</strong></td>
-              <td>150,000 tokens/mo (0 monday credits)</td>
+              <td>Starter checklist creation (0 monday credits)</td>
               <td>Compile plain-English checklists, issue HMAC-SHA256 signed zero-login client portals, run contiguous month &amp; PAN/GSTIN/EIN/VAT/IBAN checksum checks, and sync verified fields to monday.com.</td>
             </tr>
             <tr>
               <th scope="row">Team</th>
               <td>Up to 15 users</td>
               <td><strong>$19/mo</strong></td>
-              <td>500,000 tokens/mo (0 monday credits)</td>
+              <td>Team checklists & exception waivers (0 monday credits)</td>
               <td>Unlimited active client verification portals, conversational missing-document exception waivers, canonical packet file renaming, and automated monday.com Item Update receipts.</td>
             </tr>
             <tr>
               <th scope="row">Pro</th>
               <td>Up to 50 users</td>
               <td><strong>$39/mo</strong></td>
-              <td>1,500,000 tokens/mo (0 monday credits)</td>
-              <td>Multi-board KYC/tax/onboarding templates, automated Durable Object portal expiry alarms, SHA-256 packet manifests, and priority 4-business-hour engineering support.</td>
+              <td>High-volume firm checklists (0 monday credits)</td>
+              <td>Multi-board KYC/tax/onboarding templates, automated portal expiry reminders, SHA-256 packet manifests, and priority 4-business-hour engineering support.</td>
             </tr>
             <tr>
               <th scope="row">Enterprise</th>
               <td>Unlimited users</td>
               <td><strong>$79/mo</strong></td>
-              <td>5,000,000 tokens/mo (0 monday credits)</td>
-              <td>Unlimited internal monday.com seats across all firm boards, isolated per-workspace SQLite Durable Object compliance ledgers, and dedicated onboarding SLA.</td>
+              <td>Enterprise firm allowance (0 monday credits)</td>
+              <td>Unlimited internal monday.com seats across all firm boards, isolated per-workspace compliance records, and dedicated onboarding SLA.</td>
             </tr>
           </tbody>
         </table>
@@ -76,7 +76,7 @@ export function renderMondayPricingBodyHtml(): string {
       <h2>How Native monday.com Billing Works</h2>
       <ul>
         <li><strong>Manage Plans Inside monday.com:</strong> Upgrade, downgrade, or inspect active seat tiers directly inside monday.com's native app subscription manager.</li>
-        <li><strong>Continuous Check Guarantee:</strong> Even if your workspace reaches its monthly Workers AI assistant token cap, automated Tax ID checksums, contiguous month-coverage verification, and monday.com GraphQL column sync continue running uninterrupted at zero extra charge.</li>
+        <li><strong>Continuous Check Guarantee:</strong> Even if your workspace reaches its monthly AI assistant allowance, automated Tax ID checksums, contiguous month-coverage verification, and monday.com GraphQL column sync continue running uninterrupted at zero extra charge.</li>
         <li><strong>Support &amp; Enterprise Questions:</strong> Contact PiStack engineering at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</li>
       </ul>
 
@@ -99,43 +99,35 @@ function escapeAttr(raw: string): string {
 
 export function renderDualPricingBodyHtml(polarCheckoutUrl?: string | null): string {
   const polarCtaHtml = polarCheckoutUrl
-    ? `<a class="btn-primary" href="${escapeAttr(polarCheckoutUrl)}" target="_blank" rel="noopener noreferrer" data-intent-source="pricing-page" data-intent-tier="pro">Upgrade to Standalone Firm Pro ($49/mo via Polar.sh)</a>`
+    ? `<a class="btn-primary" href="${escapeAttr(polarCheckoutUrl)}" target="_blank" rel="noopener noreferrer" data-intent-source="pricing-page" data-intent-tier="pro">Upgrade to Standalone Firm Pro ($49/mo via Polar)</a>`
     : "";
 
   return `
-    <article class="prose-card" style="max-inline-size:1040px;">
-      <span class="badge-chip">Dual Deployment Pricing • monday.com Native Billing vs Standalone Web Studio</span>
-      <h1 style="margin-block-top:0.55rem;">ClearIntake Pricing — monday.com Workspaces &amp; Standalone Web</h1>
+    <article class="prose-card" style="max-inline-size:960px;">
+      <span class="badge-chip">Simple Plans · 0 Seats Needed for External Clients</span>
+      <h1 style="margin-block-top:0.55rem;">Simple Plans for Client Document Verification</h1>
       <p>
-        ClearIntake runs both as an embedded <strong>monday.com Marketplace app</strong> and as a <strong>standalone Web Firm Verification Studio</strong>.
-        Choose the billing path that matches where your onboarding team operates:
+        External clients never create logins or take up seats. Choose standalone web billing for your firm or manage seats directly inside monday.com.
       </p>
-
-      <h2>monday.com workspace plans</h2>
-      <p>
-        Teams using ClearIntake inside monday.com Board Views and Item Views subscribe natively through monday.com Marketplace monetization
-        (<strong>Free: up to 3 users &middot; $0/mo</strong>, <strong>Team: up to 15 users &middot; $19/mo</strong>,
-        <strong>Pro: up to 50 users &middot; $39/mo</strong>, <strong>Enterprise: unlimited users &middot; $79/mo</strong>),
-        consolidated onto your existing monday.com invoice with 0 monday.com AI credits required.
-      </p>
-      <div class="upgrade-bar-actions">
-        <a class="btn-secondary" href="/monday-pricing">View monday.com seat pricing</a>
-        ${feedback}
-      </div>
 
       <h2>Standalone plans for firms</h2>
-      <p>
-        Pay by card through Polar or request a Wise B2B invoice in USD, EUR, GBP or CAD.
-      </p>
       <ul>
-        <li><strong>Standalone Free Starter ($0/mo):</strong> 3 templates for identity, tax and bank documents, plus 25 MCP checks per month.</li>
-        <li><strong>Standalone Firm Pro ($49/mo via Polar.sh):</strong> Hosted client portals, automatic packet delivery and support within 4 business hours (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
+        <li><strong>Free Starter ($0/mo):</strong> 3 onboarding templates for identity, tax, and bank statements, plus 25 automated Tax ID &amp; statement-month checks per month.</li>
+        <li><strong>Firm Pro ($49/mo):</strong> Unlimited zero-login client portals, missing-month reminders, renamed packet handoff, and 4-business-hour support (<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>).</li>
       </ul>
-      <div class="upgrade-bar-actions" style="margin-block-start:1.1rem;">
+      <div class="upgrade-bar-actions" style="margin-block-start:1rem;">
         ${polarCtaHtml}
         ${polarCtaHtml ? feedback : ""}
         <a class="btn-secondary" href="/?wise=1" data-intent-source="pricing-wise-cta" data-intent-tier="pro">Request Wise B2B Invoice (USD / EUR / GBP / CAD)</a>
         ${polarCtaHtml ? "" : feedback}
+      </div>
+
+      <h2>Using ClearIntake inside monday.com?</h2>
+      <p>
+        monday.com teams subscribe directly inside their workspace invoice (<strong>Free $0/mo</strong> up to 3 seats · <strong>Team $19/mo</strong> up to 15 seats · <strong>Pro $39/mo</strong> up to 50 seats · <strong>Enterprise $79/mo</strong> unlimited seats) with 0 monday.com AI credits consumed.
+      </p>
+      <div class="upgrade-bar-actions">
+        <a class="btn-secondary" href="/monday-pricing">View monday.com seat plans</a>
       </div>
     </article>
   `;
@@ -242,11 +234,11 @@ Client Login  : NONE REQUIRED (0 monday.com seats)</div>
         </div>
 
         <div class="ci-frame ci-frame--2">
-          <span class="badge-chip" style="background:#fef3c7;color:#92400e;">STEP 2 OF 3 • WORKERS AI COMPILER &amp; AUTOMATED BEFORE &rarr; AFTER VERIFIER</span>
+          <span class="badge-chip" style="background:#fef3c7;color:#92400e;">STEP 2 OF 3 • CHECKLIST BUILDER &amp; AUTOMATED DOCUMENT VERIFIER</span>
           <h2 style="color:#fff;margin:0.55rem 0 0.25rem;">Catches Missing Statement Months &amp; Bad Tax ID Check Digits Instantly</h2>
           <div class="ci-cols">
             <div class="ci-panel">
-              <h3>Compiled Automated Slot Rules (Zero eval())</h3>
+              <h3>Automated Document Slot Rules</h3>
               <div class="ci-code">Slot 1 (bank_statements): Apr 2026..Sep 2026 (6 contiguous mos)
 Slot 2 (tax_certificate): PAN / Mod-36 GSTIN / EIN / VAT / IBAN
 Slot 3 (engagement_ltr) : Entity match + execution signature</div>
@@ -269,10 +261,10 @@ Signed MSA Upload      : Verified -&gt; 100% Ready to Finalize</div>
               <h3>Canonical File Renaming &amp; SHA-256 Digest</h3>
               <div class="ci-code">scan_q1.pdf -&gt; Acme_Logistics_bank_statements_01.pdf
 cert_final.pdf -&gt; Acme_Logistics_tax_certificate_01.pdf
-Packet Digest : sha256:8e31a9c04b12... (IntakePortalDO SQLite)</div>
+Packet Digest : sha256:8e31a9c04b12... (Isolated Workspace Record)</div>
             </div>
             <div class="ci-panel">
-              <h3>Automated monday.com GraphQL v2 Sync (0 LLM Tokens)</h3>
+              <h3>Automated monday.com GraphQL v2 Sync (0 AI Credits)</h3>
               <div class="ci-code">1. change_multiple_column_values (Item #99201455):
    { "tax_id": "27AABCU9603R1ZM", "closing_balance": 2052450 }
 2. create_update:

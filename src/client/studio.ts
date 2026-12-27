@@ -540,6 +540,8 @@ async function bootStudio(): Promise<void> {
             includeWiseOption: !isBoardView,
           })}`;
         }
+        const portalsDisc = document.getElementById("portals-list-disclosure") as HTMLDetailsElement | null;
+        if (portalsDisc) portalsDisc.open = true;
         await refreshWorkspace();
       } finally {
         if (submitBtn) submitBtn.disabled = false;
@@ -553,7 +555,9 @@ async function bootStudio(): Promise<void> {
     const input = document.getElementById("license-key") as HTMLInputElement;
     const status = document.getElementById("license-status")!;
     const button = form.querySelector("button")!;
-    licensePanel.hidden = false;
+    if (document.getElementById("checkout-success-banner")) {
+      licensePanel.hidden = false;
+    }
     wsInput.addEventListener("input", () => { status.textContent = ""; });
     form.addEventListener("submit", async (event) => {
       event.preventDefault();

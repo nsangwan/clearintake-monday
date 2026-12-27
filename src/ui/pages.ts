@@ -104,7 +104,7 @@ export function renderStudioPage(
 
   const standaloneUpgradeHtml = isBoardView
     ? ""
-    : `<section id="standalone-upgrade-bar" class="upgrade-bar" aria-labelledby="standalone-upgrade-heading">
+    : `<details class="panel-card" style="margin-block-top:1rem;"><summary style="cursor:pointer;font-weight:600;font-size:0.9rem;">Firm Pro ($49/mo), Wise B2B invoicing &amp; license key activation</summary><section id="standalone-upgrade-bar" class="upgrade-bar" style="margin-block-start:0.85rem;" aria-labelledby="standalone-upgrade-heading">
         <div>
           <h2 id="standalone-upgrade-heading">Standalone Firm Pro ($49/mo) &amp; Multi-Currency Invoicing</h2>
           <p class="hint" style="margin:0;">Unlimited client portals, missing-month gates, and JSON packet webhooks. Pay by card or request a Wise B2B invoice in USD, EUR, GBP, or CAD.</p>
@@ -128,7 +128,7 @@ export function renderStudioPage(
           >Request Wise B2B Invoice (USD / EUR / GBP / CAD)</button>
           ${polarCheckoutUrl ? "" : feedback}
         </div>
-      </section>`;
+      </section></details>`;
 
   const wiseDialogHtml = isBoardView
     ? ""
@@ -205,15 +205,15 @@ export function renderStudioPage(
       </div>
     </div>
 
-    <section class="hero-studio" aria-labelledby="hero-heading">
+    <section class="hero-studio" style="grid-template-columns:minmax(0,1fr);" aria-labelledby="hero-heading">
       <div class="hero-copy">
         <div>
-          <span class="eyebrow-pill">Client Packet Gate · monday.com &amp; Web</span>
-          <h1 id="hero-heading">Catch missing statement months and bad Tax IDs before client packets reach your team</h1>
-          <p>Clients upload partial bank statements or mistyped Tax IDs. ClearIntake issues a zero-login upload link that catches missing months and bad PAN, GSTIN, EIN, VAT, or IBAN check digits before files sync to monday.com.</p>
+          <span class="eyebrow-pill">Zero-Login Client Document Check</span>
+          <h1 id="hero-heading">Catch missing statement months and bad Tax IDs before client files reach your team</h1>
+          <p>Paste your document request list or pick a template below to issue a zero-login client upload link that checks contiguous bank months and PAN, GSTIN, EIN, VAT, or IBAN check digits automatically.</p>
         </div>
         <div class="preset-pill-bar">
-          <span class="preset-bar-label">Quick start with a realistic checklist</span>
+          <span class="preset-bar-label">Start with a ready-made onboarding checklist</span>
           <div class="preset-buttons">
             <button
               type="button"
@@ -225,44 +225,33 @@ export function renderStudioPage(
             ${presetChipsHtml}
           </div>
         </div>
+        <details style="margin-block-start:0.55rem;">
+          <summary style="cursor:pointer;font-weight:600;font-size:0.85rem;">See example caught missing bank months &amp; mistyped GSTIN</summary>
+          <aside class="intake-specimen" style="margin-block-start:0.6rem;" aria-label="Caught client packet defect specimen">
+            <div class="specimen-topbar">
+              <span class="specimen-entity">Acme Logistics Pvt Ltd · Priya Nair</span>
+              <span class="specimen-board-tag">3 Required Slots</span>
+            </div>
+            <div class="specimen-body">
+              <div class="specimen-slot">
+                <div class="specimen-slot-head">
+                  <span class="specimen-slot-title">1. Bank Statements (Apr–Sep 2026)</span>
+                  <span class="specimen-flag">HOLD · 3/6 MONTHS</span>
+                </div>
+                <p class="specimen-detail">Uploaded Apr–Jun statement — <strong>Jul–Sep 2026 missing</strong>. Client prompted for remaining months immediately.</p>
+              </div>
+              <div class="specimen-slot is-danger">
+                <div class="specimen-slot-head">
+                  <span class="specimen-slot-title">2. Corporate PAN / GSTIN Certificate</span>
+                  <span class="specimen-flag is-red">CHECK DIGIT CAUGHT</span>
+                </div>
+                <p class="specimen-detail">Caught mistyped <code>27AABCS1234K1Z0</code>; verified replacement <code>AABCA4829K</code> matched <strong>Acme Logistics Pvt Ltd</strong>.</p>
+              </div>
+            </div>
+          </aside>
+        </details>
       </div>
-
-      <aside class="intake-specimen" aria-label="Caught client packet defect and monday.com sync specimen">
-        <div class="specimen-topbar">
-          <span class="specimen-entity">Acme Logistics Pvt Ltd · Priya Nair</span>
-          <span class="specimen-board-tag">Board #78420190 · Item #99201455</span>
-        </div>
-        <div class="specimen-body">
-          <div class="specimen-slot">
-            <div class="specimen-slot-head">
-              <span class="specimen-slot-title">1. Bank Statements (Apr–Sep 2026)</span>
-              <span class="specimen-flag">HOLD · 3/6 MONTHS</span>
-            </div>
-            <p class="specimen-detail">Uploaded <code>hdfc_operating_apr_jun_2026.txt</code> — <strong>Jul–Sep 2026 missing</strong>. Client prompted for Q2 statement before reviewer alert.</p>
-          </div>
-          <div class="specimen-slot is-danger">
-            <div class="specimen-slot-head">
-              <span class="specimen-slot-title">2. Corporate PAN / GSTIN Certificate</span>
-              <span class="specimen-flag is-red">INVALID CHECK DIGIT</span>
-            </div>
-            <p class="specimen-detail">Blocked mistyped <code>27AABCS1234K1Z0</code> check digit; verified replacement <code>AABCA4829K</code> matched <strong>Acme Logistics Pvt Ltd</strong>.</p>
-          </div>
-          <div class="specimen-slot is-synced">
-            <div class="specimen-slot-head">
-              <span class="specimen-slot-title">monday.com Item #99201455 Sync</span>
-              <span class="specimen-flag is-green">3/3 VERIFIED</span>
-            </div>
-            <div class="specimen-cols">
-              <div class="specimen-col-cell"><span>Intake Status</span><strong>Verified</strong></div>
-              <div class="specimen-col-cell"><span>Verified Tax ID</span><strong>AABCA4829K</strong></div>
-              <div class="specimen-col-cell"><span>Closing Bal</span><strong>₹20,52,450</strong></div>
-            </div>
-          </div>
-        </div>
-      </aside>
     </section>
-
-    ${standaloneUpgradeHtml}
 
     <div class="studio-grid">
       <section class="panel-card" aria-labelledby="step1-heading">
@@ -319,8 +308,8 @@ export function renderStudioPage(
             </div>
 
             <div class="field">
-              <label for="checklist-prompt">Required documents, date windows &amp; Tax ID rules <span aria-hidden="true">*</span></label>
-              <span id="prompt-hint" class="hint">Plain English: statement months (Apr–Sep 2026), PAN/GSTIN/EIN/VAT/IBAN checks, and signatures.</span>
+              <label for="checklist-prompt">Paste your onboarding email or describe required documents <span aria-hidden="true">*</span></label>
+              <span id="prompt-hint" class="hint">Paste bullets from an email or spreadsheet, or write in plain English (statement months, PAN/GSTIN/EIN/VAT/IBAN, signatures).</span>
               <textarea
                 id="checklist-prompt"
                 name="prompt"
@@ -422,27 +411,32 @@ export function renderStudioPage(
       </section>
     </div>
 
-    <section aria-labelledby="portals-table-caption">
-      <div tabindex="0" role="region" aria-labelledby="portals-table-caption" class="table-wrapper">
-        <table>
-          <caption id="portals-table-caption">Client Verification Portals in This Workspace</caption>
-          <thead>
-            <tr>
-              <th scope="col">Client Entity &amp; Contact</th>
-              <th scope="col">Checklist</th>
-              <th scope="col">monday.com Board / Item</th>
-              <th scope="col">Slot Progress</th>
-              <th scope="col">Portal Link</th>
-            </tr>
-          </thead>
-          <tbody id="portals-tbody">
-            <tr>
-              <td colspan="5">Loading workspace portals...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <details class="panel-card" id="portals-list-disclosure" style="margin-block-top:1rem;">
+      <summary style="cursor:pointer;font-weight:600;font-size:0.9rem;">Issued client upload links in this workspace</summary>
+      <section aria-labelledby="portals-table-caption" style="margin-block-start:0.85rem;">
+        <div tabindex="0" role="region" aria-labelledby="portals-table-caption" class="table-wrapper">
+          <table>
+            <caption id="portals-table-caption">Client Verification Portals in This Workspace</caption>
+            <thead>
+              <tr>
+                <th scope="col">Client Entity &amp; Contact</th>
+                <th scope="col">Checklist</th>
+                <th scope="col">monday.com Board / Item</th>
+                <th scope="col">Slot Progress</th>
+                <th scope="col">Portal Link</th>
+              </tr>
+            </thead>
+            <tbody id="portals-tbody">
+              <tr>
+                <td colspan="5">Loading workspace portals...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </details>
+
+    ${standaloneUpgradeHtml}
 
     <dialog id="spec-dialog" closedby="any" aria-labelledby="spec-dialog-title">
       <h1 id="spec-dialog-title" style="font-size:1.2rem; margin-block-start:0;">Checklist Rule JSON</h1>
@@ -700,11 +694,16 @@ export function renderClientPortalPage(
         <p id="portal-progress-label" style="margin:0 0 0.5rem; font-weight:600;">${portal.completedSlots} of ${portal.totalRequiredSlots} required document slots verified or accounted for (${portal.completionPercent}% ready for packet handoff)</p>
         <progress id="portal-progress-bar" max="100" value="${portal.completionPercent}"></progress>
         <div class="ci-export-bar" aria-label="Download onboarding deliverables">
-          <span class="ci-export-label">Deliverables:</span>
-          <a class="btn-secondary ci-export-link" href="${exportBase}/xlsx">Readiness Tracker (.xlsx)</a>
-          <a class="btn-secondary ci-export-link" href="${exportBase}/csv">monday.com Import (.csv)</a>
-          <a class="btn-secondary ci-export-link" href="${exportBase}/followup">Client Follow-Up (.txt)</a>
-          <a class="btn-secondary ci-export-link" href="${exportBase}/audit-html">Compliance Audit (.html)</a>
+          <span class="ci-export-label">Exports:</span>
+          <a class="btn-secondary ci-export-link" href="${exportBase}/xlsx">Download Readiness Workbook</a>
+          <a class="btn-secondary ci-export-link" href="${exportBase}/csv">Download monday.com CSV</a>
+          <details style="display:inline-block;">
+            <summary style="cursor:pointer;font-size:0.82rem;font-weight:600;">More formats</summary>
+            <span style="display:inline-flex;flex-wrap:wrap;gap:0.45rem;margin-block-start:0.35rem;">
+              <a class="btn-secondary ci-export-link" href="${exportBase}/followup">Client Follow-Up Email Draft</a>
+              <a class="btn-secondary ci-export-link" href="${exportBase}/audit-html">Printable Compliance Summary</a>
+            </span>
+          </details>
         </div>
       </section>
 
